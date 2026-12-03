@@ -174,12 +174,21 @@ export class FisheryApiAdapter implements FisheryClient {
             return response.data;
         } catch (error) {
             if (axios.isAxiosError(error)) {
-                const status = error.response?.status || 500;
-                const message = error.response?.data || error.message;
-                this.logger.error(`Error HTTP ${status} al llamar a API PNA: ${message}`);
+                const status = error.response?.status;
+                const code = error.code;
+                const responseData = typeof error.response?.data === 'string'
+                    ? error.response.data.slice(0, 500)
+                    : error.response?.data
+                        ? JSON.stringify(error.response.data).slice(0, 500)
+                        : undefined;
+                const detail = responseData || error.message;
+                const statusLabel = status ? `HTTP ${status}` : (code || 'SIN_RESPUESTA');
+
+                this.logger.error(`Error ${statusLabel} al llamar a API PNA (${this.apiUrl}): ${detail}`);
                 throw new HttpException(
-                    'Error al obtener datos externos de buques',
-                    status >= 500 ? HttpStatus.BAD_GATEWAY : HttpStatus.BAD_REQUEST,
+                    `Error al obtener datos externos de buques (${statusLabel}): ${detail}`,
+                    status && status < 500 ? HttpStatus.BAD_REQUEST : HttpStatus.BAD_GATEWAY,
+                    { cause: error },
                 );
             }
             throw error;
@@ -196,7 +205,7 @@ export class FisheryApiAdapter implements FisheryClient {
 
             // Navegar por la estructura SOAP
             const soapBody =
-                jsonObj['soap12:Envelope']?.[' soap12:Body'] ||
+                jsonObj['soap12:Envelope']?.['soap12:Body'] ||
                 jsonObj['soap:Envelope']?.['soap:Body'];
 
             if (!soapBody) {
@@ -256,10 +265,14 @@ export class FisheryApiAdapter implements FisheryClient {
                 estado_reg: item.estado_reg,
             }));
         } catch (error) {
+            if (error instanceof HttpException) {
+                throw error;
+            }
             this.logger.error(`Error al parsear respuesta XML: ${error.message}`);
             throw new HttpException(
-                'Error al procesar respuesta de datos externos',
+                `Error al procesar respuesta de datos externos: ${error.message}`,
                 HttpStatus.INTERNAL_SERVER_ERROR,
+                { cause: error },
             );
         }
     }
