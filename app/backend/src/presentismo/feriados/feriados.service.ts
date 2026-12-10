@@ -1,5 +1,7 @@
 import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
+import { DateTime } from 'luxon';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DateUtils } from '../../common/utils/date.utils';
 import { CreateFeriadoDto } from './dto/create-feriado.dto';
 
 @Injectable()
@@ -8,6 +10,15 @@ export class FeriadosService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Normaliza una fecha de feriado al inicio del día (00:00:00) en la zona horaria de la aplicación.
+   */
+  private parseFechaFeriado(fecha: string): Date {
+    const tz = DateUtils.getTimezone();
+    const dt = DateTime.fromISO(fecha, { zone: tz }).startOf('day');
+    return dt.isValid ? dt.toJSDate() : DateUtils.parseToAppZone(fecha);
+  }
+
   async findAll() {
     return this.prisma.feriado.findMany({
       orderBy: { fecha: 'asc' },
@@ -15,8 +26,9 @@ export class FeriadosService {
   }
 
   async findByYear(year: number) {
-    const startOfYear = new Date(`${year}-01-01T00:00:00Z`);
-    const endOfYear = new Date(`${year}-12-31T23:59:59Z`);
+    const tz = DateUtils.getTimezone();
+    const startOfYear = DateTime.fromObject({ year, month: 1, day: 1 }, { zone: tz }).startOf('day').toJSDate();
+    const endOfYear = DateTime.fromObject({ year, month: 12, day: 31 }, { zone: tz }).endOf('day').toJSDate();
 
     return this.prisma.feriado.findMany({
       where: {
@@ -32,7 +44,7 @@ export class FeriadosService {
   async create(createFeriadoDto: CreateFeriadoDto) {
     return this.prisma.feriado.create({
       data: {
-        fecha: new Date(createFeriadoDto.fecha),
+        fecha: this.parseFechaFeriado(createFeriadoDto.fecha),
         nombre: createFeriadoDto.nombre,
         tipo: createFeriadoDto.tipo,
         origen: createFeriadoDto.origen || 'MANUAL',
@@ -42,7 +54,7 @@ export class FeriadosService {
 
   async update(fecha: string, updateFeriadoDto: Partial<CreateFeriadoDto>) {
     return this.prisma.feriado.update({
-      where: { fecha: new Date(fecha) },
+      where: { fecha: this.parseFechaFeriado(fecha) },
       data: {
         nombre: updateFeriadoDto.nombre,
         tipo: updateFeriadoDto.tipo,
@@ -53,7 +65,7 @@ export class FeriadosService {
 
   async delete(fecha: string) {
     return this.prisma.feriado.delete({
-      where: { fecha: new Date(fecha) },
+      where: { fecha: this.parseFechaFeriado(fecha) },
     });
   }
 
@@ -70,15 +82,16 @@ export class FeriadosService {
       let sincronizados = 0;
 
       for (const f of feriadosApi) {
+        const fechaNormalizada = this.parseFechaFeriado(f.fecha);
         await this.prisma.feriado.upsert({
-          where: { fecha: new Date(f.fecha) },
+          where: { fecha: fechaNormalizada },
           update: {
             nombre: f.nombre,
             tipo: f.tipo,
             origen: 'API',
           },
           create: {
-            fecha: new Date(f.fecha),
+            fecha: fechaNormalizada,
             nombre: f.nombre,
             tipo: f.tipo,
             origen: 'API',

@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import * as ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { DateTime } from 'luxon';
+import { DateUtils } from '../common/utils/date.utils';
 import { MareaEstado } from '../mareas/mareas.constants';
 import { evaluarEstadoDia } from '../utils/estado-observador.util';
 import { BatchUpsertRequerimientosDto } from './dto/requerimientos.dto';
@@ -361,7 +362,7 @@ export class PlanificacionService {
     });
     const feriados: Record<string, string> = {};
     feriadosDb.forEach(f => {
-      const fd = DateTime.fromJSDate(f.fecha, { zone: 'utc' });
+      const fd = DateTime.fromJSDate(f.fecha, { zone: DateUtils.getTimezone() });
       feriados[`${fd.year}-${fd.month}-${fd.day}`] = f.nombre;
     });
 

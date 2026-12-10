@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenAI } from '@google/genai';
 import { PrismaService } from '../prisma/prisma.service';
+import { DateUtils } from '../common/utils/date.utils';
+import { DateTime } from 'luxon';
 
 let pdfParse: any;
 try {
@@ -389,15 +391,17 @@ export class NovedadesAiService {
                         const end = new Date(periodo.fechaFin + 'T12:00:00Z');
 
                         // Obtener feriados en el rango
+                        const rangeStart = DateUtils.parseToAppZone(periodo.fechaInicio);
+                        const rangeEnd = DateTime.fromJSDate(DateUtils.parseToAppZone(periodo.fechaFin), { zone: DateUtils.getTimezone() }).endOf('day').toJSDate();
                         const feriados = await this.prisma.feriado.findMany({
                             where: {
                                 fecha: {
-                                    gte: new Date(periodo.fechaInicio + 'T00:00:00Z'),
-                                    lte: new Date(periodo.fechaFin + 'T23:59:59Z')
+                                    gte: rangeStart,
+                                    lte: rangeEnd
                                 }
                             }
                         });
-                        const feriadosSet = new Set(feriados.map(f => f.fecha.toISOString().split('T')[0]));
+                        const feriadosSet = new Set(feriados.map(f => DateUtils.toISODate(f.fecha)).filter((d): d is string => !!d));
 
                         let currentStart = null;
                         let currentEnd = null;

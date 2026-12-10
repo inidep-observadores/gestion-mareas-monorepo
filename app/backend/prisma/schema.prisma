@@ -970,7 +970,7 @@ model ObservadorNovedad {
 }
 
 model Feriado {
-  fecha  DateTime @id @db.Date
+  fecha  DateTime @id @db.Timestamptz(6)
   nombre String
   tipo   String
   origen String   @default("API")

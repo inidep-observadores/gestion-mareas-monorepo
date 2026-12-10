@@ -61,8 +61,8 @@ describe('PresentismoService', () => {
 
     it('debe identificar feriados y fines de semana', async () => {
       mockPrismaService.observador.findMany.mockResolvedValue([{ id: 'obs1', nombre: 'Juan' }]);
-      // 1 de enero 2025 (Miercoles)
-      mockPrismaService.feriado.findMany.mockResolvedValue([{ fecha: new Date('2025-01-01T00:00:00Z'), nombre: 'Año Nuevo' }]);
+      // 1 de enero 2025 00:00:00-03:00 (Miercoles) -> 03:00:00Z
+      mockPrismaService.feriado.findMany.mockResolvedValue([{ fecha: new Date('2025-01-01T03:00:00Z'), nombre: 'Año Nuevo' }]);
       mockPrismaService.observadorNovedad.findMany.mockResolvedValue([]);
       mockPrismaService.marea.findMany.mockResolvedValue([]);
 

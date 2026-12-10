@@ -38,7 +38,7 @@ export class PresentismoService {
 
     const feriados: Record<number, string> = {};
     feriadosDb.forEach(f => {
-      feriados[DateTime.fromJSDate(f.fecha, { zone: 'utc' }).day] = f.nombre;
+      feriados[DateTime.fromJSDate(f.fecha, { zone: DateUtils.getTimezone() }).day] = f.nombre;
     });
 
     // 3. Traer Novedades que se solapen con el mes

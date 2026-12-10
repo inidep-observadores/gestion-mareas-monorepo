@@ -74,6 +74,7 @@ import type { Feriado } from '../interfaces/feriados.interface';
 import { toast } from 'vue-sonner';
 import BaseModal from '@/components/common/BaseModal.vue';
 import DatePicker from '@/components/common/DatePicker.vue';
+import { toLocalISOString } from '@/utils/date.utils';
 
 const props = defineProps<{
     show: boolean;
@@ -102,7 +103,7 @@ watch(
         fieldErrors.value = {};
         if (newFeriado) {
             form.value = {
-                fecha: new Date(newFeriado.fecha).toISOString().split('T')[0],
+                fecha: toLocalISOString(newFeriado.fecha) || '',
                 nombre: newFeriado.nombre,
                 tipo: newFeriado.tipo,
                 origen: newFeriado.origen,
