@@ -2716,11 +2716,22 @@ export class MareasService {
                 additionalMareaData.fechaInicioObservador = null;
                 const stage1 = await tx.mareaEtapa.findFirst({
                     where: { mareaId: id, nroEtapa: 1 },
-                    include: { lances: { take: 1 } }
+                    include: {
+                        etapasObservadas: {
+                            take: 1,
+                            include: { lance_etapa: { take: 1 } }
+                        }
+                    }
                 });
 
+                const hasLotes = await tx.loteImportacion.count({ where: { mareaId: id } });
+                if (hasLotes > 0) {
+                    throw new BadRequestException('No se puede deshacer el inicio porque la marea ya tiene lotes de datos importados.');
+                }
+
                 if (stage1) {
-                    if (stage1.lances && stage1.lances.length > 0) {
+                    const hasLances = stage1.etapasObservadas?.some(eo => eo.lance_etapa && eo.lance_etapa.length > 0);
+                    if (hasLances) {
                         throw new BadRequestException('No se puede deshacer el inicio porque la marea ya tiene datos técnicos registrados (lances).');
                     }
                     await tx.mareaEtapaObservador.deleteMany({ where: { etapaId: stage1.id } });

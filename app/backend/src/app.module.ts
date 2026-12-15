@@ -34,6 +34,7 @@ import { auditConfig } from './common/config/audit.config';
 import { PlanificacionModule } from './planificacion/planificacion.module';
 import { ReportsModule } from './reports/reports.module';
 import { PresentismoModule } from './presentismo/presentismo.module';
+import { DatosMareaModule } from './datos-marea/datos-marea.module';
 
 @Module({
   imports: [
@@ -63,6 +64,7 @@ import { PresentismoModule } from './presentismo/presentismo.module';
     UsersModule,
 
     CatalogosModule,
+    DatosMareaModule,
     MareasModule,
     BackupModule,
     DataExportModule,

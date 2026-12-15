@@ -145,6 +145,26 @@ const router = createRouter({
       },
     },
     {
+      path: '/mareas/validacion-datos',
+      name: 'ValidacionDatos',
+      component: () => import('@/modules/datos-marea/views/ValidacionDatosView.vue'),
+      meta: {
+        title: 'Validación y Datos de Marea',
+        requiresAuth: true,
+        roles: [ValidRoles.admin, ValidRoles.coordinador, ValidRoles.tecnico]
+      },
+    },
+    {
+      path: '/mareas/validacion-datos/lote/:loteId',
+      name: 'CorreccionLote',
+      component: () => import('@/modules/datos-marea/views/CorreccionLoteView.vue'),
+      meta: {
+        title: 'Corrección de Datos de Marea',
+        requiresAuth: true,
+        roles: [ValidRoles.admin, ValidRoles.coordinador, ValidRoles.tecnico]
+      },
+    },
+    {
       path: '/mareas/protocolizacion',
       name: 'ProtocolizacionMareas',
       component: () => import('@/modules/mareas/views/ProtocolizacionView.vue'),

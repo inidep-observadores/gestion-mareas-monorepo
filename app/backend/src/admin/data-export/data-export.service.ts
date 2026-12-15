@@ -264,18 +264,6 @@ export class DataExportService {
                         puertoZarpada: true,
                         puertoArribo: true,
                         pesqueria: true,
-                        lances: {
-                            include: {
-                                capturas: { include: { especie: true } },
-                                muestras: {
-                                    include: {
-                                        especie: true,
-                                        submuestras: true,
-                                        detallesTalla: true
-                                    }
-                                }
-                            }
-                        },
                         observadores: {
                             include: { observador: true }
                         }
@@ -283,9 +271,6 @@ export class DataExportService {
                 },
                 movimientos: {
                     include: { estadoDesde: true, estadoHasta: true }
-                },
-                producciones: {
-                    include: { especie: true }
                 },
                 archivos: true
             }
@@ -316,38 +301,6 @@ export class DataExportService {
                         etapaId: undefined
                     })),
 
-                    lances: etapa.lances.map(lance => ({
-                        ...lance,
-                        capturas: lance.capturas.map(captura => ({
-                            ...captura,
-                            especieCodigo: captura.especie.codigo,
-                            id: undefined,
-                            especieId: undefined,
-                            especie: undefined,
-                            lanceId: undefined
-                        })),
-                        muestras: lance.muestras.map(muestra => ({
-                            ...muestra,
-                            especieCodigo: muestra.especie.codigo,
-                            submuestras: muestra.submuestras.map(sm => ({
-                                ...sm,
-                                id: undefined,
-                                muestraId: undefined
-                            })),
-                            detallesTalla: muestra.detallesTalla.map(dt => ({
-                                ...dt,
-                                id: undefined,
-                                muestraId: undefined
-                            })),
-                            id: undefined,
-                            especieId: undefined,
-                            especie: undefined,
-                            lanceId: undefined
-                        })),
-                        id: undefined,
-                        etapaId: undefined
-                    })),
-
                     // Cleanup Etapa
                     id: undefined,
                     puertoZarpadaId: undefined,
@@ -372,16 +325,6 @@ export class DataExportService {
                     mareaId: undefined,
                     estadoDesde: undefined,
                     estadoHasta: undefined
-                })),
-
-                producciones: m.producciones.map(prod => ({
-                    ...prod,
-                    especieCodigo: prod.especie.codigo,
-
-                    id: undefined,
-                    especieId: undefined,
-                    mareaId: undefined,
-                    especie: undefined
                 })),
 
                 archivos: m.archivos.map(arch => ({
@@ -716,78 +659,6 @@ export class DataExportService {
                         puertoArribo: et.puertoArriboCodigo ? { connect: { id: puertoCodeMap.get(et.puertoArriboCodigo) || puertoNameMap.get(et.puertoArriboCodigo) } } : undefined,
                         pesqueria: et.pesqueriaCodigo ? { connect: { id: pesqMap.get(et.pesqueriaCodigo) } } : undefined,
 
-                        lances: {
-                            create: et.lances?.map((l: any) => ({
-                                numeroLance: l.numeroLance,
-                                fecha: l.fecha ? new Date(l.fecha) : new Date(),
-                                codArtePesca: l.codArtePesca || m.artePrincipalCodigo || 1,
-                                tipoArtePesca: l.tipoArtePesca,
-                                horaInicio: l.horaInicio,
-                                latInicio: l.latInicio,
-                                longInicio: l.longInicio,
-                                profInicio: l.profInicio,
-                                horaFinal: l.horaFinal,
-                                latFinal: l.latFinal,
-                                longFinal: l.longFinal,
-                                profFinal: l.profFinal,
-                                rumbo: l.rumbo,
-                                distanciaRed: l.distanciaRed,
-                                velocidadArrastre: l.velocidadArrastre,
-                                tiempoRed: l.tiempoRed,
-                                estacionGral: l.estacionGral,
-                                calador: l.calador,
-                                fondoMin: l.fondoMin,
-                                fondoMax: l.fondoMax,
-                                tamiz: l.tamiz,
-                                areaBarrida: l.areaBarrida,
-                                capturaTotalKg: l.capturaTotalKg,
-                                descarteTotalKg: l.descarteTotalKg,
-                                observacionesLance: l.observacionesLance,
-                                mus: l.mus,
-                                fuenteDato: l.fuenteDato,
-
-                                capturas: {
-                                    create: l.capturas?.map((c: any) => ({
-                                        kgCaptura: c.kgCaptura || c.pesoKgs || 0,
-                                        kgDescarte: c.kgDescarte || 0,
-                                        observacionesCaptura: c.observacionesCaptura,
-                                        indiceOriginal: c.indiceOriginal || 0,
-                                        especie: { connect: { id: especieMap.get(c.especieCodigo) } }
-                                    }))
-                                },
-
-                                muestras: {
-                                    create: l.muestras?.map((mu: any) => ({
-                                        tipoMuestra: mu.tipoMuestra,
-                                        pesoMuestraKg: mu.pesoMuestraKg,
-                                        factPonderacion: mu.factPonderacion,
-                                        unidadLargo: mu.unidadLargo || 'MM',
-                                        primeraTalla: mu.primeraTalla,
-                                        ultimaTalla: mu.ultimaTalla,
-                                        intervaloMm: mu.intervaloMm,
-                                        totalMediciones: mu.totalMediciones,
-                                        observaciones: mu.observaciones,
-                                        especie: { connect: { id: especieMap.get(mu.especieCodigo) } },
-
-                                        submuestras: {
-                                            create: mu.submuestras?.map((sm: any) => ({
-                                                ...sm,
-                                                id: undefined,
-                                                muestraId: undefined
-                                            }))
-                                        },
-                                        detallesTalla: {
-                                            create: mu.detallesTalla?.map((dt: any) => ({
-                                                ...dt,
-                                                id: undefined,
-                                                muestraId: undefined
-                                            }))
-                                        }
-                                    }))
-                                }
-                            }))
-                        },
-
                         observadores: {
                             create: et.observadores?.map((eo: any) => ({
                                 rol: eo.rol,
@@ -807,18 +678,6 @@ export class DataExportService {
                         estadoHasta: mov.estadoHastaCodigo ? { connect: { id: estadoMap.get(mov.estadoHastaCodigo) } } : undefined,
                         detalle: mov.detalle || mov.comentario,
                         cantidadMuestrasOtolitos: mov.cantidadMuestrasOtolitos
-                    }))
-                },
-
-                producciones: {
-                    create: m.producciones?.map((p: any) => ({
-                        fecha: new Date(p.fecha),
-                        producto: p.producto,
-                        categoria: p.categoria,
-                        factorConversion: p.factorConversion,
-                        kgProduccion: p.kgProduccion || 0,
-                        operarios: p.operarios,
-                        especie: { connect: { id: especieMap.get(p.especieCodigo) } }
                     }))
                 },
 
@@ -873,16 +732,12 @@ export class DataExportService {
             'Alerta',
             'BuqueTrayectoriaPunto',
             'BuqueTrayectoria',
-            'MuestraDetalleTalla',
-            'Submuestra',
-            'Muestra',
-            'Captura',
-            'Lance',
+            'LoteImportacion',
+            'MareaDatos',
             'MareaArchivo',
             'MareaMovimiento',
             'MareaEtapaObservador',
             'MareaEtapa',
-            'Produccion',
             'Marea',
             'ObservadorPesqueria',
             'Observador',

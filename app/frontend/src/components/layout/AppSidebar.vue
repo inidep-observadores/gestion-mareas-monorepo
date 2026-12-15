@@ -175,6 +175,7 @@ const closeMobileSidebar = () => {
 const isAdmin = computed(() => !!authStore.user?.roles.includes(ValidRoles.admin))
 const isCoordinator = computed(() => !!authStore.user?.roles.includes(ValidRoles.coordinador))
 const isPlanificador = computed(() => !!authStore.user?.roles.includes(ValidRoles.planificador))
+const isTecnico = computed(() => !!authStore.user?.roles.includes(ValidRoles.tecnico))
 
 const navigationGroups = computed(() => {
   const groups = [
@@ -209,6 +210,12 @@ const navigationGroups = computed(() => {
           name: 'Flujo de Trabajo',
           to: { name: 'MareasWorkflow' },
           show: true,
+        },
+        {
+          icon: TaskIcon,
+          name: 'Validación y Datos',
+          to: { name: 'ValidacionDatos' },
+          show: isAdmin.value || isCoordinator.value || isTecnico.value,
         },
         {
           icon: DocsIcon,
