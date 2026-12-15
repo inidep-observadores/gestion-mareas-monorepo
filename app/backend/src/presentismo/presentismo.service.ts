@@ -529,11 +529,11 @@ export class PresentismoService {
         if (fechaZarpada) {
           fechasInicio.push(DateTime.fromJSDate(fechaZarpada, { zone: tz }).startOf('day').minus({ days: 10 }));
         }
-        const rangoInicio = fechasInicio.length > 0
+        const rangoInicio: DateTime = fechasInicio.length > 0
           ? fechasInicio.reduce((min, cur) => (cur < min ? cur : min))
           : startOfMonth;
 
-        let rangoFin = todayStart;
+        let rangoFin: DateTime = todayStart;
         if (!enCurso) {
           const fechasFin: DateTime[] = [];
           if (!mareaObs.isSecundario && mareaObs.fechaFinObservador) {
