@@ -49,6 +49,13 @@
             :icon="ShipIcon"
             color="info"
           />
+          <ObservadoresDashboardCard
+            title="Francos"
+            description="Listado mensual de francos compensatorios generados en fines de semana y feriados por marea."
+            :to="{ name: 'SistemaObservadoresFrancos' }"
+            :icon="CalenderIcon"
+            color="warning"
+          />
         </div>
       </section>
 

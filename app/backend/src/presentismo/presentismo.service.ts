@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanillaMensualResponseDto, ObservadorRowDto, DiaEstadoDto } from './dto/planilla-mensual-response.dto';
+import { PlanillaFrancosResponseDto, FrancoMareaRowDto, FrancoDiaDetalleDto } from './dto/planilla-francos-response.dto';
 import { DateTime } from 'luxon';
 import * as ExcelJS from 'exceljs';
 import { MareaEstado } from '../mareas/mareas.constants';
@@ -328,6 +329,359 @@ export class PresentismoService {
         }
       }
     });
+
+    return workbook;
+  }
+
+  /**
+   * Calcula el listado de observadores que estuvieron navegando en el mes seleccionado
+   * junto con los francos generados en el mes y el total acumulado en la marea.
+   */
+  async obtenerPlanillaFrancos(year: number, month: number): Promise<PlanillaFrancosResponseDto> {
+    const tz = DateUtils.getTimezone();
+    const startOfMonth = DateTime.fromObject({ year, month, day: 1 }, { zone: tz }).startOf('day');
+    const endOfMonth = startOfMonth.endOf('month');
+    const diasMes = startOfMonth.daysInMonth;
+    const todayStart = DateTime.fromJSDate(DateUtils.getNow(), { zone: tz }).startOf('day');
+
+    if (startOfMonth > todayStart) {
+      return { year, month, items: [] };
+    }
+
+    const observadores = await this.prisma.observador.findMany({
+      where: { activo: true },
+      select: { id: true, nombre: true, apellido: true, codigoInterno: true, tipoObservador: true, tipoContrato: true },
+      orderBy: [{ apellido: 'asc' }, { nombre: 'asc' }],
+    });
+
+    if (observadores.length === 0) {
+      return { year, month, items: [] };
+    }
+
+    const mareasDb = await this.prisma.marea.findMany({
+      where: {
+        activo: true,
+        OR: [
+          { fechaInicioObservador: { lte: endOfMonth.toJSDate() }, fechaFinObservador: { gte: startOfMonth.toJSDate() } },
+          { fechaInicioObservador: { lte: endOfMonth.toJSDate() }, fechaFinObservador: null },
+          {
+            etapas: {
+              some: {
+                fechaZarpada: { lte: endOfMonth.toJSDate() },
+                OR: [
+                  { fechaArribo: { gte: startOfMonth.toJSDate() } },
+                  { fechaArribo: null },
+                ],
+              },
+            },
+          },
+          {
+            fechaFinObservador: { gte: startOfMonth.toJSDate() },
+            etapas: {
+              some: {
+                fechaZarpada: { lte: endOfMonth.toJSDate() },
+              },
+            },
+          },
+        ],
+      },
+      include: {
+        estadoActual: true,
+        buque: { select: { id: true, nombreBuque: true } },
+        etapas: {
+          orderBy: { nroEtapa: 'asc' },
+          include: {
+            puertoArribo: true,
+            puertoZarpada: true,
+            observadores: true,
+          },
+        },
+        observadorPrincipal: true,
+      },
+    });
+
+    if (mareasDb.length === 0) {
+      return { year, month, items: [] };
+    }
+
+    // Determinar el rango global mínimo/máximo para cargar feriados y novedades en una sola consulta
+    let minInicioGlobal = startOfMonth;
+    for (const m of mareasDb) {
+      const candidatos: Date[] = [];
+      if (m.fechaInicioObservador) candidatos.push(m.fechaInicioObservador);
+      if (m.etapas?.[0]?.fechaZarpada) candidatos.push(m.etapas[0].fechaZarpada);
+      for (const f of candidatos) {
+        const dt = DateTime.fromJSDate(f, { zone: tz }).startOf('day').minus({ days: 15 });
+        if (dt < minInicioGlobal) minInicioGlobal = dt;
+      }
+    }
+    const maxFinGlobal = todayStart.endOf('day');
+
+    const [feriadosDb, novedadesDb] = await Promise.all([
+      this.prisma.feriado.findMany({
+        where: {
+          fecha: {
+            gte: minInicioGlobal.toJSDate(),
+            lte: maxFinGlobal.toJSDate(),
+          },
+        },
+      }),
+      this.prisma.observadorNovedad.findMany({
+        where: {
+          activo: true,
+          estadoAprobacion: 'APROBADA',
+          fechaInicio: { lte: maxFinGlobal.toJSDate() },
+          OR: [
+            { fechaFin: { gte: minInicioGlobal.toJSDate() } },
+            { fechaFin: null },
+          ],
+        },
+        include: { tipoNovedad: true },
+      }),
+    ]);
+
+    const feriadosPorFecha = new Map<string, string>();
+    for (const f of feriadosDb) {
+      const key = DateTime.fromJSDate(f.fecha, { zone: tz }).toISODate();
+      if (key) feriadosPorFecha.set(key, f.nombre);
+    }
+
+    const items: FrancoMareaRowDto[] = [];
+
+    for (const obs of observadores) {
+      const obsNovedades = novedadesDb.filter(n => n.observadorId === obs.id);
+      const obsMareas = mareasDb
+        .filter(m =>
+          m.observadorPrincipalId === obs.id ||
+          m.etapas.some(e => e.observadores.some(eo => eo.observadorId === obs.id))
+        )
+        .map(m => {
+          if (m.observadorPrincipalId === obs.id) {
+            return { ...m, isSecundario: false };
+          }
+          return {
+            ...m,
+            isSecundario: true,
+            fechaInicioObservador: null,
+            fechaFinObservador: null,
+            inicioValidado: false,
+            finValidado: false,
+            etapas: m.etapas.filter(e => e.observadores.some(eo => eo.observadorId === obs.id)),
+          };
+        })
+        .sort((a, b) => {
+          const aDate = a.etapas[0]?.fechaZarpada?.getTime() ?? a.fechaInicioObservador?.getTime() ?? 0;
+          const bDate = b.etapas[0]?.fechaZarpada?.getTime() ?? b.fechaInicioObservador?.getTime() ?? 0;
+          return bDate - aDate;
+        });
+
+      for (const mareaObs of obsMareas) {
+        if (mareaObs.etapas.length === 0) continue;
+
+        let navegoEnMes = false;
+        let francosMes = 0;
+
+        for (let dia = 1; dia <= diasMes; dia++) {
+          const currentDate = startOfMonth.set({ day: dia }).startOf('day');
+          if (currentDate > todayStart) break;
+
+          const isoDate = currentDate.toISODate();
+          const feriadoNombre = (isoDate ? feriadosPorFecha.get(isoDate) : null) || null;
+          const isFinSemana = currentDate.weekday === 6 || currentDate.weekday === 7;
+
+          const estadoDto = evaluarEstadoDia(
+            currentDate,
+            [mareaObs],
+            obsNovedades,
+            feriadoNombre,
+            isFinSemana
+          );
+
+          if (estadoDto.estado === 'NAVEGANDO') {
+            navegoEnMes = true;
+          }
+          if (estadoDto.computaFranco) {
+            francosMes++;
+          }
+        }
+
+        if (!navegoEnMes) continue;
+
+        const primeraEtapa = mareaObs.etapas[0];
+        const ultimaEtapa = mareaObs.etapas[mareaObs.etapas.length - 1];
+        const fechaZarpada = primeraEtapa?.fechaZarpada ?? null;
+        const fechaArribo = ultimaEtapa?.fechaArribo ?? null;
+        const estadoCodigo = mareaObs.estadoActual?.codigo;
+        const esMareaActiva =
+          estadoCodigo === MareaEstado.EN_EJECUCION ||
+          estadoCodigo === MareaEstado.DESIGNADA ||
+          estadoCodigo === MareaEstado.A_REASIGNAR;
+
+        const enCurso = mareaObs.isSecundario
+          ? !fechaArribo && estadoCodigo === MareaEstado.EN_EJECUCION
+          : !mareaObs.fechaFinObservador && esMareaActiva;
+
+        // Calcular rango total de la marea para obtener francosTotalesMarea
+        const fechasInicio: DateTime[] = [];
+        if (!mareaObs.isSecundario && mareaObs.fechaInicioObservador) {
+          fechasInicio.push(DateTime.fromJSDate(mareaObs.fechaInicioObservador, { zone: tz }).startOf('day'));
+        }
+        if (fechaZarpada) {
+          fechasInicio.push(DateTime.fromJSDate(fechaZarpada, { zone: tz }).startOf('day').minus({ days: 10 }));
+        }
+        const rangoInicio = fechasInicio.length > 0
+          ? fechasInicio.reduce((min, cur) => (cur < min ? cur : min))
+          : startOfMonth;
+
+        let rangoFin = todayStart;
+        if (!enCurso) {
+          const fechasFin: DateTime[] = [];
+          if (!mareaObs.isSecundario && mareaObs.fechaFinObservador) {
+            fechasFin.push(DateTime.fromJSDate(mareaObs.fechaFinObservador, { zone: tz }).startOf('day'));
+          }
+          if (fechaArribo) {
+            fechasFin.push(DateTime.fromJSDate(fechaArribo, { zone: tz }).startOf('day').plus({ days: 10 }));
+          }
+          if (fechasFin.length > 0) {
+            const maxFinMarea = fechasFin.reduce((max, cur) => (cur > max ? cur : max));
+            rangoFin = maxFinMarea < todayStart ? maxFinMarea : todayStart;
+          }
+        }
+
+        let francosTotalesMarea = 0;
+        const detalleFrancos: FrancoDiaDetalleDto[] = [];
+        let cursor = rangoInicio.startOf('day');
+        while (cursor <= rangoFin) {
+          const isoDate = cursor.toISODate();
+          const feriadoNombre = (isoDate ? feriadosPorFecha.get(isoDate) : null) || null;
+          const isFinSemana = cursor.weekday === 6 || cursor.weekday === 7;
+
+          const estadoDto = evaluarEstadoDia(
+            cursor,
+            [mareaObs],
+            obsNovedades,
+            feriadoNombre,
+            isFinSemana
+          );
+
+          if (estadoDto.computaFranco && isoDate) {
+            francosTotalesMarea++;
+            detalleFrancos.push({
+              fecha: isoDate,
+              estado: estadoDto.estado,
+              detalle: estadoDto.detalle,
+              esFinSemana: isFinSemana,
+              feriadoNombre,
+              enMesSeleccionado: cursor >= startOfMonth && cursor <= endOfMonth,
+            });
+          }
+
+          cursor = cursor.plus({ days: 1 });
+        }
+
+        const codigoMarea = `${mareaObs.tipoMarea}-${mareaObs.nroMarea}-${mareaObs.anioMarea.toString().slice(-2)}`;
+
+        items.push({
+          mareaId: mareaObs.id,
+          codigoMarea,
+          buqueNombre: mareaObs.buque?.nombreBuque,
+          esSecundario: mareaObs.isSecundario,
+          observador: obs,
+          fechaInicioObservador: mareaObs.fechaInicioObservador ?? null,
+          fechaFinObservador: mareaObs.fechaFinObservador ?? null,
+          fechaZarpada,
+          fechaArribo,
+          enCurso,
+          francosTotalesMarea,
+          francosMes,
+          detalleFrancos,
+        });
+      }
+    }
+
+    return {
+      year,
+      month,
+      items,
+    };
+  }
+
+  /**
+   * Exporta a Excel la planilla de francos generados en el mes seleccionado.
+   */
+  async exportFrancosToExcel(year: number, month: number, keys?: string[]) {
+    const planilla = await this.obtenerPlanillaFrancos(year, month);
+    const tz = DateUtils.getTimezone();
+
+    const itemsFiltrados = keys && keys.length > 0
+      ? planilla.items.filter(item => keys.includes(`${item.mareaId}_${item.observador.id}`))
+      : planilla.items;
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet(`Francos ${month.toString().padStart(2, '0')}-${year}`);
+
+    sheet.columns = [
+      { header: 'LEGAJO', key: 'legajo', width: 10 },
+      { header: 'OBSERVADOR', key: 'observador', width: 28 },
+      { header: 'TIPO OBS.', key: 'tipoObs', width: 14 },
+      { header: 'CONTRATO', key: 'contrato', width: 18 },
+      { header: 'MAREA', key: 'codigoMarea', width: 14 },
+      { header: 'BUQUE', key: 'buque', width: 22 },
+      { header: 'ROL', key: 'rol', width: 12 },
+      { header: 'INICIO OBS.', key: 'inicioObs', width: 14 },
+      { header: 'FIN OBS.', key: 'finObs', width: 14 },
+      { header: 'ZARPADA 1ª ETAPA', key: 'zarpada', width: 16 },
+      { header: 'ARRIBO ÚLT. ETAPA', key: 'arribo', width: 16 },
+      { header: 'FRANCOS DEL MES', key: 'francosMes', width: 16 },
+      { header: 'FRANCOS TOTALES MAREA', key: 'francosTotales', width: 20 },
+    ];
+
+    const headerRow = sheet.getRow(1);
+    headerRow.font = { bold: true };
+    headerRow.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFE0E0E0' },
+    };
+    headerRow.alignment = { horizontal: 'center', vertical: 'middle' };
+
+    const formatFecha = (val: Date | string | null): string => {
+      if (!val) return '-';
+      const dt = typeof val === 'string'
+        ? DateTime.fromISO(val, { zone: tz })
+        : DateTime.fromJSDate(val, { zone: tz });
+      return dt.isValid ? dt.toFormat('dd/MM/yyyy') : '-';
+    };
+
+    for (const item of itemsFiltrados) {
+      const row = sheet.addRow({
+        legajo: item.observador.codigoInterno,
+        observador: `${item.observador.apellido}, ${item.observador.nombre}`,
+        tipoObs: item.observador.tipoObservador,
+        contrato: item.observador.tipoContrato,
+        codigoMarea: item.codigoMarea,
+        buque: item.buqueNombre || '-',
+        rol: item.esSecundario ? 'Secundario' : 'Principal',
+        inicioObs: formatFecha(item.fechaInicioObservador),
+        finObs: item.fechaFinObservador ? formatFecha(item.fechaFinObservador) : (item.enCurso ? 'En curso' : '-'),
+        zarpada: formatFecha(item.fechaZarpada),
+        arribo: item.fechaArribo ? formatFecha(item.fechaArribo) : (item.enCurso ? 'En curso' : '-'),
+        francosMes: item.francosMes,
+        francosTotales: item.francosTotalesMarea,
+      });
+
+      row.getCell('legajo').alignment = { horizontal: 'center' };
+      row.getCell('codigoMarea').alignment = { horizontal: 'center' };
+      row.getCell('rol').alignment = { horizontal: 'center' };
+      row.getCell('inicioObs').alignment = { horizontal: 'center' };
+      row.getCell('finObs').alignment = { horizontal: 'center' };
+      row.getCell('zarpada').alignment = { horizontal: 'center' };
+      row.getCell('arribo').alignment = { horizontal: 'center' };
+      row.getCell('francosMes').alignment = { horizontal: 'center' };
+      row.getCell('francosMes').font = { bold: true };
+      row.getCell('francosTotales').alignment = { horizontal: 'center' };
+      row.getCell('francosTotales').font = { bold: true };
+    }
 
     return workbook;
   }

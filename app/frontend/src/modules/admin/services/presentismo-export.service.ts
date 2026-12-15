@@ -6,6 +6,12 @@ const presentismoExportService = {
       responseType: 'blob'
     });
     return data;
+  },
+  exportarFrancosAExcel: async (params: { year: number; month: number; keys?: string[] }): Promise<Blob> => {
+    const { data } = await httpClient.post('/presentismo/francos/export/excel', params, {
+      responseType: 'blob'
+    });
+    return data;
   }
 };
 
