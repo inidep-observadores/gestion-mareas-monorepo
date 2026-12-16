@@ -161,7 +161,7 @@
             <div class="bg-surface border border-border rounded-2xl p-8 shadow-sm">
               <h3 class="text-lg font-bold text-text mb-6 flex items-center gap-2">
                 <CalenderIcon class="w-5 h-5 text-primary" />
-                Fechas del Observador y Zona Austral
+                {{ esPrincipalMonotributista ? 'Fechas del Observador' : 'Fechas del Observador y Zona Austral' }}
               </h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="space-y-1.5">
@@ -186,13 +186,13 @@
                   </div>
                   <DatePicker v-model="marea.fecha_fin_observador" :show-time="false" :disabled="isReadOnly" />
                 </div>
-                <div class="space-y-1.5">
+                <div v-if="!esPrincipalMonotributista" class="space-y-1.5">
                   <label class="text-xs font-bold uppercase tracking-wider text-text-muted">Días Zona Austral</label>
                   <input v-model="marea.dias_zona_austral" type="number" @input="checkManualMode" :disabled="isReadOnly"
                     class="w-full px-4 py-3 bg-surface-muted border-none rounded-2xl focus:ring-2 focus:ring-primary/20 text-text transition-all font-medium outline-none disabled:opacity-60"
                     placeholder="0" />
                 </div>
-                <div class="space-y-1.5">
+                <div v-if="!esPrincipalMonotributista" class="space-y-1.5">
                   <label class="text-xs font-bold uppercase tracking-wider text-text-muted">Cálculo Zona Austral</label>
                   <div class="flex items-center gap-2 py-3 px-1">
                     <span v-if="marea.tipo_calculo_zona_austral === 'AUTOMATICO'"
@@ -208,7 +208,7 @@
                   </div>
                 </div>
                 <!-- Detalle Zona Austral -->
-                <div class="md:col-span-2">
+                <div v-if="!esPrincipalMonotributista" class="md:col-span-2">
                   <div class="flex items-center justify-between mb-2 px-1">
                     <span class="text-xs font-bold uppercase tracking-wider text-text-muted">Detalle de Cálculos</span>
                     <button v-if="!isReadOnly" @click="loadZonaAustralData" :disabled="loadingZonaAustral"
@@ -229,7 +229,7 @@
             </div>
 
             <!-- Francos Compensatorios -->
-            <div class="bg-surface border border-border rounded-2xl p-8 shadow-sm">
+            <div v-if="mostrarFichaFrancos" class="bg-surface border border-border rounded-2xl p-8 shadow-sm">
               <div class="flex items-center justify-between mb-6">
                 <h3 class="text-lg font-bold text-text flex items-center gap-2">
                   <CalenderIcon class="w-5 h-5 text-primary" />
@@ -727,6 +727,21 @@ const showZonaAustralBreakdown = ref(false);
 const francosData = ref<MareaFrancosResponse | null>(null);
 const loadingFrancos = ref(false);
 
+const esPrincipalMonotributista = computed(() => {
+  const obsPrincipal = observadorCatalog.value.find(o => o.id === marea.value.observador_principal_id);
+  return (obsPrincipal?.tipoContrato || '').toUpperCase() === 'MONOTRIBUTISTA';
+});
+
+const mostrarFichaFrancos = computed(() => {
+  if (loadingFrancos.value) {
+    return !esPrincipalMonotributista.value;
+  }
+  if (francosData.value) {
+    return francosData.value.observadores.length > 0;
+  }
+  return !esPrincipalMonotributista.value;
+});
+
 const puertoOptions = computed(() => puertos.value.map(p => ({ value: p.id, label: p.nombre })))
 
 const observadorCatalogOptions = computed(() => {
@@ -905,7 +920,7 @@ async function loadMarea() {
       version: file.version
     })) || []
 
-    if (marea.value.tipo_calculo_zona_austral === 'AUTOMATICO') {
+    if (marea.value.tipo_calculo_zona_austral === 'AUTOMATICO' && !esPrincipalMonotributista.value) {
       loadZonaAustralData();
     }
     loadFrancosData();

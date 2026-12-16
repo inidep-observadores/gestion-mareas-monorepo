@@ -155,4 +155,35 @@ describe('MareasService - Francos de Marea', () => {
             totalFrancos: 2,
         });
     });
+
+    it('debe excluir observadores con contrato MONOTRIBUTISTA', async () => {
+        mockPrismaService.marea.findUnique.mockResolvedValue({
+            id: 'm3',
+            tipoMarea: 'MC',
+            nroMarea: 3,
+            anioMarea: 2025,
+            observadorPrincipalId: 'obs-mono',
+            observadorPrincipal: { id: 'obs-mono', nombre: 'Carlos', apellido: 'Ruiz', tipoContrato: 'MONOTRIBUTISTA' },
+            fechaInicioObservador: new Date('2025-01-04T03:00:00Z'),
+            fechaFinObservador: new Date('2025-01-05T03:00:00Z'),
+            inicioValidado: true,
+            finValidado: true,
+            estadoActual: { codigo: 'FINALIZADA' },
+            etapas: [
+                {
+                    nroEtapa: 1,
+                    fechaZarpada: new Date('2025-01-04T03:00:00Z'),
+                    fechaArribo: new Date('2025-01-05T03:00:00Z'),
+                    puertoZarpada: { esLocal: true, nombre: 'Mar del Plata' },
+                    puertoArribo: { esLocal: true, nombre: 'Mar del Plata' },
+                    observadores: [],
+                },
+            ],
+        });
+
+        const result = await service.getFrancosMarea('m3');
+
+        expect(result.totalFrancos).toBe(0);
+        expect(result.observadores).toHaveLength(0);
+    });
 });

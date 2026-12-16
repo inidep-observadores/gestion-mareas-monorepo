@@ -3928,7 +3928,7 @@ export class MareasService {
             include: {
                 estadoActual: true,
                 observadorPrincipal: {
-                    select: { id: true, nombre: true, apellido: true }
+                    select: { id: true, nombre: true, apellido: true, tipoContrato: true }
                 },
                 etapas: {
                     orderBy: { nroEtapa: 'asc' },
@@ -3938,7 +3938,7 @@ export class MareasService {
                         observadores: {
                             include: {
                                 observador: {
-                                    select: { id: true, nombre: true, apellido: true }
+                                    select: { id: true, nombre: true, apellido: true, tipoContrato: true }
                                 }
                             }
                         }
@@ -3952,13 +3952,16 @@ export class MareasService {
         const tz = DateUtils.getTimezone();
         const todayStart = DateTime.fromJSDate(DateUtils.getNow(), { zone: tz }).startOf('day');
 
+        const esMonotributista = (tipoContrato?: string | null) =>
+            (tipoContrato || '').toUpperCase() === 'MONOTRIBUTISTA';
+
         const participaciones: Array<{
             observador: { id: string; nombre: string; apellido: string };
             isSecundario: boolean;
             mareaEval: any;
         }> = [];
 
-        if (marea.observadorPrincipal) {
+        if (marea.observadorPrincipal && !esMonotributista(marea.observadorPrincipal.tipoContrato)) {
             participaciones.push({
                 observador: marea.observadorPrincipal,
                 isSecundario: false,
@@ -3969,7 +3972,12 @@ export class MareasService {
         const secundariosMap = new Map<string, { id: string; nombre: string; apellido: string }>();
         for (const etapa of marea.etapas) {
             for (const eo of etapa.observadores) {
-                if (eo.observador && eo.observadorId !== marea.observadorPrincipalId && !secundariosMap.has(eo.observadorId)) {
+                if (
+                    eo.observador &&
+                    eo.observadorId !== marea.observadorPrincipalId &&
+                    !esMonotributista(eo.observador.tipoContrato) &&
+                    !secundariosMap.has(eo.observadorId)
+                ) {
                     secundariosMap.set(eo.observadorId, eo.observador);
                 }
             }
