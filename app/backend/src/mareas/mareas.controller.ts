@@ -161,6 +161,11 @@ export class MareasController {
         return this.mareasService.getZonaAustralDays(id);
     }
 
+    @Get(':id/francos')
+    getFrancos(@Param('id') id: string) {
+        return this.mareasService.getFrancosMarea(id);
+    }
+
     @Get('valida/buque/:id')
     async validarBuque(@Param('id') id: string) {
         return this.mareasService.checkVesselAvailability(id);

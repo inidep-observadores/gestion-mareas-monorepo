@@ -227,6 +227,27 @@
                 </div>
               </div>
             </div>
+
+            <!-- Francos Compensatorios -->
+            <div class="bg-surface border border-border rounded-2xl p-8 shadow-sm">
+              <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-bold text-text flex items-center gap-2">
+                  <CalenderIcon class="w-5 h-5 text-primary" />
+                  Francos Compensatorios
+                </h3>
+                <button
+                  type="button"
+                  @click="loadFrancosData"
+                  :disabled="loadingFrancos"
+                  class="text-[10px] font-black uppercase text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <RefreshIcon class="w-3 h-3" :class="{ 'animate-spin': loadingFrancos }" />
+                  {{ loadingFrancos ? 'Calculando...' : 'Actualizar' }}
+                </button>
+              </div>
+
+              <MareaFrancosDetalle :data="francosData" :loading="loadingFrancos" />
+            </div>
           </div>
 
           <!-- Sidebar on General Tab -->
@@ -608,6 +629,7 @@ import EditMareaDesignadaDialog from '../components/EditMareaDesignadaDialog.vue
 import mareasService from '../services/mareas.service';
 import NavigationStagesEditor from '../components/NavigationStagesEditor.vue'
 import ZonaAustralDetalle from '../components/ZonaAustralDetalle.vue'
+import MareaFrancosDetalle from '../components/MareaFrancosDetalle.vue'
 import catalogosService from '../services/catalogos.service'
 import { toast } from 'vue-sonner'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
@@ -641,7 +663,7 @@ import {
 } from '@/icons'
 import { TipoMarea, TipoEtapa, TIPO_MAREA_DESC } from '../types/enums';
 import { TipoCalculoZonaAustral } from '../types/marea.types';
-import type { ZonaAustralResponse } from '../types/marea.types';
+import type { ZonaAustralResponse, MareaFrancosResponse } from '../types/marea.types';
 const router = useRouter()
 const activeTab = ref('general')
 
@@ -702,6 +724,8 @@ const puertos = ref<any[]>([])
 const zonaAustralData = ref<ZonaAustralResponse | null>(null);
 const loadingZonaAustral = ref(false);
 const showZonaAustralBreakdown = ref(false);
+const francosData = ref<MareaFrancosResponse | null>(null);
+const loadingFrancos = ref(false);
 
 const puertoOptions = computed(() => puertos.value.map(p => ({ value: p.id, label: p.nombre })))
 
@@ -884,6 +908,7 @@ async function loadMarea() {
     if (marea.value.tipo_calculo_zona_austral === 'AUTOMATICO') {
       loadZonaAustralData();
     }
+    loadFrancosData();
 
   } catch (e) {
     console.error('Error loading Marea', e)
@@ -905,6 +930,18 @@ async function loadZonaAustralData() {
     toast.error('No se pudo calcular los días de Zona Austral');
   } finally {
     loadingZonaAustral.value = false;
+  }
+}
+
+async function loadFrancosData() {
+  if (!marea.value.id || typeof mareasService.getFrancosMarea !== 'function') return;
+  loadingFrancos.value = true;
+  try {
+    francosData.value = await mareasService.getFrancosMarea(marea.value.id);
+  } catch (e) {
+    console.error('Error loading Francos info', e);
+  } finally {
+    loadingFrancos.value = false;
   }
 }
 

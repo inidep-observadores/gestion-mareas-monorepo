@@ -17,6 +17,8 @@ import { ProtocolizacionLoteMetadata } from './interfaces/protocolizacion-lote-m
 import { MareaMetadata } from './types/marea-metadata.types';
 import { DateUtils } from '../common/utils/date.utils';
 import { MareaUtils } from '../common/utils/marea.utils';
+import { calcularRangoMareaObservador, calcularFrancosEnRango } from '../utils/estado-observador.util';
+import { MareaFrancosResponseDto, MareaFrancoObservadorDto } from './dto/marea-francos-response.dto';
 import { ConfigService } from '@nestjs/config';
 import * as ExcelJS from 'exceljs';
 import { DateTime } from 'luxon';
@@ -3913,6 +3915,185 @@ export class MareasService {
             totalDiasMarea: globalDetectedDays.size,
             diasDetectadosMarea: Array.from(globalDetectedDays).sort(),
             etapas: breakdownEtapas
+        };
+    }
+
+    /**
+     * Calcula los francos compensatorios generados durante toda la marea
+     * utilizando exactamente el mismo criterio que Presentismo y la planilla de Francos.
+     */
+    async getFrancosMarea(mareaId: string): Promise<MareaFrancosResponseDto> {
+        const marea = await this.prisma.marea.findUnique({
+            where: { id: mareaId },
+            include: {
+                estadoActual: true,
+                observadorPrincipal: {
+                    select: { id: true, nombre: true, apellido: true }
+                },
+                etapas: {
+                    orderBy: { nroEtapa: 'asc' },
+                    include: {
+                        puertoArribo: true,
+                        puertoZarpada: true,
+                        observadores: {
+                            include: {
+                                observador: {
+                                    select: { id: true, nombre: true, apellido: true }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        if (!marea) throw new NotFoundException('Marea no encontrada');
+
+        const tz = DateUtils.getTimezone();
+        const todayStart = DateTime.fromJSDate(DateUtils.getNow(), { zone: tz }).startOf('day');
+
+        const participaciones: Array<{
+            observador: { id: string; nombre: string; apellido: string };
+            isSecundario: boolean;
+            mareaEval: any;
+        }> = [];
+
+        if (marea.observadorPrincipal) {
+            participaciones.push({
+                observador: marea.observadorPrincipal,
+                isSecundario: false,
+                mareaEval: { ...marea, isSecundario: false },
+            });
+        }
+
+        const secundariosMap = new Map<string, { id: string; nombre: string; apellido: string }>();
+        for (const etapa of marea.etapas) {
+            for (const eo of etapa.observadores) {
+                if (eo.observador && eo.observadorId !== marea.observadorPrincipalId && !secundariosMap.has(eo.observadorId)) {
+                    secundariosMap.set(eo.observadorId, eo.observador);
+                }
+            }
+        }
+
+        for (const [obsId, obsData] of secundariosMap.entries()) {
+            participaciones.push({
+                observador: obsData,
+                isSecundario: true,
+                mareaEval: {
+                    ...marea,
+                    isSecundario: true,
+                    fechaInicioObservador: null,
+                    fechaFinObservador: null,
+                    inicioValidado: false,
+                    finValidado: false,
+                    etapas: marea.etapas.filter(e => e.observadores.some(eo => eo.observadorId === obsId)),
+                },
+            });
+        }
+
+        if (participaciones.length === 0) {
+            return { mareaId, totalFrancos: 0, observadores: [] };
+        }
+
+        const rangos = participaciones.map(p => {
+            const tieneInicio = (!p.isSecundario && p.mareaEval.fechaInicioObservador) || p.mareaEval.etapas?.[0]?.fechaZarpada;
+            if (!tieneInicio) return null;
+            return calcularRangoMareaObservador(p.mareaEval, tz, todayStart);
+        });
+
+        const rangosValidos = rangos.filter((r): r is NonNullable<typeof r> => r !== null);
+        if (rangosValidos.length === 0) {
+            return {
+                mareaId,
+                totalFrancos: 0,
+                observadores: participaciones.map(p => ({
+                    observadorId: p.observador.id,
+                    nombre: p.observador.nombre,
+                    apellido: p.observador.apellido,
+                    esSecundario: p.isSecundario,
+                    totalFrancos: 0,
+                    detalleFrancos: [],
+                })),
+            };
+        }
+
+        const minInicioGlobal = rangosValidos.reduce(
+            (min, cur) => (cur.rangoInicio < min ? cur.rangoInicio : min),
+            rangosValidos[0].rangoInicio,
+        );
+        const maxFinGlobal = todayStart.endOf('day');
+        const obsIds = participaciones.map(p => p.observador.id);
+
+        const [feriadosDb, novedadesDb] = await Promise.all([
+            this.prisma.feriado.findMany({
+                where: {
+                    fecha: {
+                        gte: minInicioGlobal.toJSDate(),
+                        lte: maxFinGlobal.toJSDate(),
+                    },
+                },
+            }),
+            this.prisma.observadorNovedad.findMany({
+                where: {
+                    observadorId: { in: obsIds },
+                    activo: true,
+                    estadoAprobacion: 'APROBADA',
+                    fechaInicio: { lte: maxFinGlobal.toJSDate() },
+                    OR: [
+                        { fechaFin: { gte: minInicioGlobal.toJSDate() } },
+                        { fechaFin: null },
+                    ],
+                },
+                include: { tipoNovedad: true },
+            }),
+        ]);
+
+        const feriadosPorFecha = new Map<string, string>();
+        for (const f of feriadosDb) {
+            const key = DateTime.fromJSDate(f.fecha, { zone: tz }).toISODate();
+            if (key) feriadosPorFecha.set(key, f.nombre);
+        }
+
+        const observadoresResult: MareaFrancoObservadorDto[] = participaciones.map((p, idx) => {
+            const rango = rangos[idx];
+            if (!rango) {
+                return {
+                    observadorId: p.observador.id,
+                    nombre: p.observador.nombre,
+                    apellido: p.observador.apellido,
+                    esSecundario: p.isSecundario,
+                    totalFrancos: 0,
+                    detalleFrancos: [],
+                };
+            }
+
+            const obsNovedades = novedadesDb.filter(n => n.observadorId === p.observador.id);
+            const calculados = calcularFrancosEnRango(
+                p.mareaEval,
+                obsNovedades,
+                feriadosPorFecha,
+                rango.rangoInicio,
+                rango.rangoFin,
+            );
+
+            return {
+                observadorId: p.observador.id,
+                nombre: p.observador.nombre,
+                apellido: p.observador.apellido,
+                esSecundario: p.isSecundario,
+                totalFrancos: calculados.length,
+                detalleFrancos: calculados.map(d => ({
+                    fecha: d.fecha,
+                    esFinSemana: d.esFinSemana,
+                    feriadoNombre: d.feriadoNombre,
+                })),
+            };
+        });
+
+        return {
+            mareaId,
+            totalFrancos: observadoresResult.reduce((acc, o) => acc + o.totalFrancos, 0),
+            observadores: observadoresResult,
         };
     }
 

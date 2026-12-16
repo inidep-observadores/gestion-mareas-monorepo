@@ -5,7 +5,7 @@ import { PlanillaFrancosResponseDto, FrancoMareaRowDto, FrancoDiaDetalleDto } fr
 import { DateTime } from 'luxon';
 import * as ExcelJS from 'exceljs';
 import { MareaEstado } from '../mareas/mareas.constants';
-import { evaluarEstadoDia } from '../utils/estado-observador.util';
+import { evaluarEstadoDia, calcularRangoMareaObservador, calcularFrancosEnRango } from '../utils/estado-observador.util';
 import { DateUtils } from '../common/utils/date.utils';
 
 @Injectable()
@@ -507,77 +507,23 @@ export class PresentismoService {
 
         if (!navegoEnMes) continue;
 
-        const primeraEtapa = mareaObs.etapas[0];
-        const ultimaEtapa = mareaObs.etapas[mareaObs.etapas.length - 1];
-        const fechaZarpada = primeraEtapa?.fechaZarpada ?? null;
-        const fechaArribo = ultimaEtapa?.fechaArribo ?? null;
-        const estadoCodigo = mareaObs.estadoActual?.codigo;
-        const esMareaActiva =
-          estadoCodigo === MareaEstado.EN_EJECUCION ||
-          estadoCodigo === MareaEstado.DESIGNADA ||
-          estadoCodigo === MareaEstado.A_REASIGNAR;
+        const { rangoInicio, rangoFin, enCurso, fechaZarpada, fechaArribo } = calcularRangoMareaObservador(
+          mareaObs,
+          tz,
+          todayStart,
+          startOfMonth,
+        );
 
-        const enCurso = mareaObs.isSecundario
-          ? !fechaArribo && estadoCodigo === MareaEstado.EN_EJECUCION
-          : !mareaObs.fechaFinObservador && esMareaActiva;
-
-        // Calcular rango total de la marea para obtener francosTotalesMarea
-        const fechasInicio: DateTime[] = [];
-        if (!mareaObs.isSecundario && mareaObs.fechaInicioObservador) {
-          fechasInicio.push(DateTime.fromJSDate(mareaObs.fechaInicioObservador, { zone: tz }).startOf('day'));
-        }
-        if (fechaZarpada) {
-          fechasInicio.push(DateTime.fromJSDate(fechaZarpada, { zone: tz }).startOf('day').minus({ days: 10 }));
-        }
-        const rangoInicio: DateTime = fechasInicio.length > 0
-          ? fechasInicio.reduce((min, cur) => (cur < min ? cur : min))
-          : startOfMonth;
-
-        let rangoFin: DateTime = todayStart;
-        if (!enCurso) {
-          const fechasFin: DateTime[] = [];
-          if (!mareaObs.isSecundario && mareaObs.fechaFinObservador) {
-            fechasFin.push(DateTime.fromJSDate(mareaObs.fechaFinObservador, { zone: tz }).startOf('day'));
-          }
-          if (fechaArribo) {
-            fechasFin.push(DateTime.fromJSDate(fechaArribo, { zone: tz }).startOf('day').plus({ days: 10 }));
-          }
-          if (fechasFin.length > 0) {
-            const maxFinMarea = fechasFin.reduce((max, cur) => (cur > max ? cur : max));
-            rangoFin = maxFinMarea < todayStart ? maxFinMarea : todayStart;
-          }
-        }
-
-        let francosTotalesMarea = 0;
-        const detalleFrancos: FrancoDiaDetalleDto[] = [];
-        let cursor = rangoInicio.startOf('day');
-        while (cursor <= rangoFin) {
-          const isoDate = cursor.toISODate();
-          const feriadoNombre = (isoDate ? feriadosPorFecha.get(isoDate) : null) || null;
-          const isFinSemana = cursor.weekday === 6 || cursor.weekday === 7;
-
-          const estadoDto = evaluarEstadoDia(
-            cursor,
-            [mareaObs],
-            obsNovedades,
-            feriadoNombre,
-            isFinSemana
-          );
-
-          if (estadoDto.computaFranco && isoDate) {
-            francosTotalesMarea++;
-            detalleFrancos.push({
-              fecha: isoDate,
-              estado: estadoDto.estado,
-              detalle: estadoDto.detalle,
-              esFinSemana: isFinSemana,
-              feriadoNombre,
-              enMesSeleccionado: cursor >= startOfMonth && cursor <= endOfMonth,
-            });
-          }
-
-          cursor = cursor.plus({ days: 1 });
-        }
+        const detalleFrancos: FrancoDiaDetalleDto[] = calcularFrancosEnRango(
+          mareaObs,
+          obsNovedades,
+          feriadosPorFecha,
+          rangoInicio,
+          rangoFin,
+          startOfMonth,
+          endOfMonth,
+        );
+        const francosTotalesMarea = detalleFrancos.length;
 
         const codigoMarea = `${mareaObs.tipoMarea}-${mareaObs.nroMarea}-${mareaObs.anioMarea.toString().slice(-2)}`;
 

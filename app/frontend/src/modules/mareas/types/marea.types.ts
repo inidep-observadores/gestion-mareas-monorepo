@@ -178,6 +178,27 @@ export interface ZonaAustralEtapa {
     metadata?: MareaEtapaMetadata;
 }
 
+export interface MareaFrancoDia {
+    fecha: string;
+    esFinSemana: boolean;
+    feriadoNombre: string | null;
+}
+
+export interface MareaFrancoObservador {
+    observadorId: string;
+    nombre: string;
+    apellido: string;
+    esSecundario: boolean;
+    totalFrancos: number;
+    detalleFrancos: MareaFrancoDia[];
+}
+
+export interface MareaFrancosResponse {
+    mareaId: string;
+    totalFrancos: number;
+    observadores: MareaFrancoObservador[];
+}
+
 export interface ZonaAustralResponse {
     mareaId: string;
     totalDiasMarea: number;
