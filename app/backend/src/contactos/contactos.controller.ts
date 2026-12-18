@@ -12,7 +12,6 @@ const ALLOWED_VIEWS = ['contactos', 'buques', 'designaciones'] as const;
   ValidRoles.admin,
   ValidRoles.coordinador,
   ValidRoles.asistente,
-  ValidRoles.tecnico,
 )
 export class ContactosController {
   constructor(private readonly contactosService: ContactosService) {}

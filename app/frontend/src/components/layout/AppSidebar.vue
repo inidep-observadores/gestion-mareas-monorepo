@@ -260,7 +260,7 @@ const navigationGroups = computed(() => {
           icon: UserGroupIcon,
           name: 'Contactos',
           to: { name: 'GestionContactos' },
-          show: true,
+          show: isAdmin.value || isCoordinator.value || !!authStore.user?.roles.includes(ValidRoles.asistente),
         },
       ],
     })

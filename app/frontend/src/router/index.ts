@@ -370,7 +370,7 @@ const router = createRouter({
       meta: {
         title: 'Gestión de Contactos',
         requiresAuth: true,
-        roles: [ValidRoles.admin, ValidRoles.coordinador, ValidRoles.asistente, ValidRoles.tecnico],
+        roles: [ValidRoles.admin, ValidRoles.coordinador, ValidRoles.asistente],
       },
     },
     {
