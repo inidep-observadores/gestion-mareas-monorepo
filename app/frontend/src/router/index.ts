@@ -364,6 +364,16 @@ const router = createRouter({
       },
     },
     {
+      path: '/sistema/contactos',
+      name: 'GestionContactos',
+      component: () => import('@/modules/contactos/views/ContactosView.vue'),
+      meta: {
+        title: 'Gestión de Contactos',
+        requiresAuth: true,
+        roles: [ValidRoles.admin, ValidRoles.coordinador, ValidRoles.asistente, ValidRoles.tecnico],
+      },
+    },
+    {
       path: '/admin/transiciones-estado',
       name: 'AdminTransicionesEstado',
       component: () => import('@/modules/admin/views/TransicionesEstadoView.vue'),

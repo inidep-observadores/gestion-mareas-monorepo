@@ -34,6 +34,7 @@ import { auditConfig } from './common/config/audit.config';
 import { PlanificacionModule } from './planificacion/planificacion.module';
 import { ReportsModule } from './reports/reports.module';
 import { PresentismoModule } from './presentismo/presentismo.module';
+import { ContactosModule } from './contactos/contactos.module';
 
 @Module({
   imports: [
@@ -76,6 +77,7 @@ import { PresentismoModule } from './presentismo/presentismo.module';
     PlanificacionModule,
     ReportsModule,
     PresentismoModule,
+    ContactosModule,
   ],
 
   providers: [
