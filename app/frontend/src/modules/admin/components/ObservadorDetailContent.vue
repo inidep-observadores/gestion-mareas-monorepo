@@ -1,25 +1,33 @@
 <template>
   <div class="flex flex-col h-full bg-surface text-text">
     <!-- Header Fijo -->
-    <div class="px-6 py-4 border-b border-border bg-surface flex items-center justify-between shrink-0">
-      <div class="flex items-center gap-3">
-        <img v-if="observador?.fotoUrl" :src="getFullImageUrl(observador.fotoUrl)" class="w-10 h-10 rounded-full object-cover border border-border" alt="Foto">
-        <div v-else class="w-10 h-10 rounded-full bg-surface-muted flex items-center justify-center border border-border">
-          <span class="text-text-muted font-bold">{{ observador?.nombre?.charAt(0) }}{{ observador?.apellido?.charAt(0) }}</span>
+    <div class="px-6 py-4 border-b border-border bg-surface flex items-start justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-4 min-w-0 flex-1">
+        <div class="w-28 h-28 shrink-0 rounded-full overflow-hidden bg-surface-muted flex items-center justify-center border-2 border-primary/30 shadow-sm">
+          <img
+            v-if="observador?.fotoUrl && !imageFailed"
+            :src="getFullImageUrl(observador.fotoUrl)"
+            class="w-full h-full object-cover"
+            alt="Foto"
+            @error="imageFailed = true"
+          >
+          <span v-else class="text-3xl font-black text-primary leading-none uppercase">
+            {{ observador?.nombre?.charAt(0) }}{{ observador?.apellido?.charAt(0) }}
+          </span>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
             <h2 class="text-base font-extrabold text-text leading-tight">
               {{ observador?.apellido }}, {{ observador?.nombre }}
             </h2>
             <ObservadorDocumentacionBadge :observador="observador" />
           </div>
-          <div class="text-[11px] text-text-muted font-medium mt-0.5 uppercase tracking-wider">
+          <div class="text-[11px] text-text-muted font-medium mt-1 uppercase tracking-wider">
             Legajo: {{ observador?.codigoInterno }}
           </div>
         </div>
       </div>
-      <button @click="$emit('close')" class="p-2 text-text-muted hover:text-text hover:bg-surface-muted rounded-full transition-colors focus:outline-none">
+      <button @click="$emit('close')" class="p-2 -mr-2 -mt-1 shrink-0 text-text-muted hover:text-text hover:bg-surface-muted rounded-full transition-colors focus:outline-none">
         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
         </svg>
@@ -57,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { getFullImageUrl } from '@/helpers/image.helper';
 import type { Observador } from '../interfaces/observador.interface';
 import ObservadorDocumentacionBadge from './ObservadorDocumentacionBadge.vue';
@@ -74,5 +82,10 @@ defineEmits<{
 }>();
 
 const activeTab = ref('historial');
+const imageFailed = ref(false);
+
+watch(() => props.observador?.id, () => {
+  imageFailed.value = false;
+});
 
 </script>
