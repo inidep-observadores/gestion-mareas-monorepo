@@ -390,7 +390,6 @@ describe('StatsService', () => {
                             fechaArribo: new Date('2024-01-20'),
                             pesqueria: { nombre: 'Merluza' },
                             observadores: [
-                                { observador: { id: 'obs-1', nombre: 'Juan', apellido: 'Perez', activo: true } },
                                 { observador: { id: 'obs-2', nombre: 'Ana', apellido: 'Gomez', activo: true } },
                             ]
                         }
@@ -402,10 +401,12 @@ describe('StatsService', () => {
             const shipResult = await service.getDashboardStats(year, 'CALENDAR', true, true, 'SHIP');
             expect(shipResult.totalDaysNavigated).toBe(20);
             expect(shipResult.fisheries.find(f => f.name === 'Merluza')?.days).toBe(20);
+            expect(shipResult.monthly.days[0]).toBe(20);
 
             const observerResult = await service.getDashboardStats(year, 'CALENDAR', true, true, 'OBSERVER');
             expect(observerResult.totalDaysNavigated).toBe(40);
             expect(observerResult.fisheries.find(f => f.name === 'Merluza')?.days).toBe(40);
+            expect(observerResult.monthly.days[0]).toBe(40);
         });
     });
     describe('getExportWorkbook - WORKFORCE', () => {

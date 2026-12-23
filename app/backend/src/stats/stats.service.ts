@@ -450,77 +450,14 @@ export class StatsService {
             // Distribute Days in Month
             if (daysCalculationMode === 'SHIP') {
                 if (days > 0) {
-                    // Existing logic for SHIP days distribution
-                    const normalized = intervals
-                        .map(i => {
-                            const s = new Date(i.start);
-                            const e = i.end ? new Date(i.end) : new Date(s);
-                            if (e > now) e.setTime(now.getTime());
-                            s.setUTCHours(0, 0, 0, 0);
-                            e.setUTCHours(0, 0, 0, 0);
-                            return { start: s, end: e };
-                        })
-                        .filter(i => !isNaN(i.start.getTime()) && !isNaN(i.end.getTime()) && i.end >= i.start)
-                        .sort((a, b) => a.start.getTime() - b.start.getTime());
-
-                    const merged: Array<{ start: Date; end: Date }> = [];
-                    if (normalized.length > 0) {
-                        let curr = normalized[0];
-                        for (let i = 1; i < normalized.length; i++) {
-                            if (normalized[i].start.getTime() <= curr.end.getTime()) {
-                                if (normalized[i].end.getTime() > curr.end.getTime()) curr.end = normalized[i].end;
-                            } else {
-                                merged.push(curr);
-                                curr = normalized[i];
-                            }
-                        }
-                        merged.push(curr);
-                    }
-
-                    for (const interval of merged) {
-                        let cursor = new Date(interval.start);
-                        if (mode === 'CALENDAR') {
-                            if (cursor < yearStart) cursor = new Date(yearStart);
-                        }
-                        const limitEndForDistribution = calculationLimit < interval.end ? calculationLimit : interval.end;
-
-                        while (cursor <= limitEndForDistribution) {
-                            if (cursor.getUTCFullYear() === year) {
-                                daysByMonth[cursor.getUTCMonth()]++;
-                            }
-                            cursor.setUTCDate(cursor.getUTCDate() + 1);
-                        }
-                    }
+                    this.distributeIntervalsToMonths(intervals, daysByMonth, year, yearStart, calculationLimit, mode, now);
                 }
             } else {
-                // OBSERVER MODE: Distribute DAYS * OBSERVERS
-                marea.etapas.forEach(etapa => {
-                    if (!etapa.fechaZarpada) return;
-                    const count = (etapa.observadores && etapa.observadores.length > 0)
-                        ? etapa.observadores.length
-                        : (marea.observadorPrincipal ? 1 : 0);
-
-                    if (count === 0) return;
-
-                    const s = new Date(etapa.fechaZarpada);
-                    const e = etapa.fechaArribo || (stateCode === 'EN_EJECUCION' ? now : null) || new Date(s);
-                    if (e > now) e.setTime(now.getTime());
-
-                    s.setUTCHours(0, 0, 0, 0);
-                    e.setUTCHours(0, 0, 0, 0);
-
-                    let cursor = new Date(s);
-                    if (mode === 'CALENDAR') {
-                        if (cursor < yearStart) cursor = new Date(yearStart);
-                    }
-                    const limitEnd = calculationLimit < e ? calculationLimit : e;
-
-                    while (cursor <= limitEnd) {
-                        if (cursor.getUTCFullYear() === year) {
-                            daysByMonth[cursor.getUTCMonth()] += count; // Add N days for this day
-                        }
-                        cursor.setUTCDate(cursor.getUTCDate() + 1);
-                    }
+                if (marea.observadorPrincipal && totalMareaDays > 0) {
+                    this.distributeIntervalsToMonths(intervals, daysByMonth, year, yearStart, calculationLimit, mode, now);
+                }
+                Object.values(additionalsMap).forEach(obsIntervals => {
+                    this.distributeIntervalsToMonths(obsIntervals, daysByMonth, year, yearStart, calculationLimit, mode, now);
                 });
             }
         }
@@ -568,6 +505,60 @@ export class StatsService {
             fleets: Object.values(byFleet).sort((a, b) => b.days - a.days),
             observers: Object.values(byObserver).sort((a, b) => b.days - a.days),
         };
+    }
+
+    /**
+     * Normaliza, fusiona intervalos superpuestos y distribuye los días únicos por mes.
+     */
+    private distributeIntervalsToMonths(
+        intervals: Array<{ start: Date; end: Date | null }>,
+        daysByMonth: number[],
+        year: number,
+        yearStart: Date,
+        calculationLimit: Date,
+        mode: 'CALENDAR' | 'TOTAL',
+        now: Date
+    ) {
+        const normalized = intervals
+            .map(i => {
+                const s = new Date(i.start);
+                const e = i.end ? new Date(i.end) : new Date(s);
+                if (e > now) e.setTime(now.getTime());
+                s.setUTCHours(0, 0, 0, 0);
+                e.setUTCHours(0, 0, 0, 0);
+                return { start: s, end: e };
+            })
+            .filter(i => !isNaN(i.start.getTime()) && !isNaN(i.end.getTime()) && i.end >= i.start)
+            .sort((a, b) => a.start.getTime() - b.start.getTime());
+
+        const merged: Array<{ start: Date; end: Date }> = [];
+        if (normalized.length > 0) {
+            let curr = normalized[0];
+            for (let i = 1; i < normalized.length; i++) {
+                if (normalized[i].start.getTime() <= curr.end.getTime()) {
+                    if (normalized[i].end.getTime() > curr.end.getTime()) curr.end = normalized[i].end;
+                } else {
+                    merged.push(curr);
+                    curr = normalized[i];
+                }
+            }
+            merged.push(curr);
+        }
+
+        for (const interval of merged) {
+            let cursor = new Date(interval.start);
+            if (mode === 'CALENDAR' && cursor < yearStart) {
+                cursor = new Date(yearStart);
+            }
+            const limitEnd = calculationLimit < interval.end ? calculationLimit : interval.end;
+
+            while (cursor <= limitEnd) {
+                if (cursor.getUTCFullYear() === year) {
+                    daysByMonth[cursor.getUTCMonth()]++;
+                }
+                cursor.setUTCDate(cursor.getUTCDate() + 1);
+            }
+        }
     }
 
     async getDashboardStatsDetail(
