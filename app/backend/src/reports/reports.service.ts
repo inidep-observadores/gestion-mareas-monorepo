@@ -79,7 +79,7 @@ export class ReportsService {
         // 1. Obtener estadísticas globales (Snapshot Histórico)
         const stats = await this.statsService.getDashboardStats(
             year, effectiveMode, includeNonProtocolized, includeProtocolizedOutOfPeriod,
-            'SHIP', includeCampaigns, startDate, endDate,
+            'OBSERVER', includeCampaigns, startDate, endDate,
             protocolizationStartDate, protocolizationEndDate,
             snapDate
         );
@@ -116,7 +116,7 @@ export class ReportsService {
         // 5. Obtener detalle de mareas (Snapshot Histórico)
         const detailItems = await this.statsService.getDashboardStatsDetail(
             year, effectiveMode, includeNonProtocolized, includeProtocolizedOutOfPeriod,
-            null, '', 'SHIP', includeCampaigns, startDate, endDate,
+            null, '', 'OBSERVER', includeCampaigns, startDate, endDate,
             protocolizationStartDate, protocolizationEndDate,
             snapDate
         );
@@ -189,7 +189,7 @@ export class ReportsService {
                 // Get ALL fisheries active in the entire year
                 const yearStats = await this.statsService.getDashboardStats(
                     year, mode, includeNonProtocolized, includeProtocolizedOutOfPeriod,
-                    'SHIP', includeCampaigns, undefined, undefined,
+                    'OBSERVER', includeCampaigns, undefined, undefined,
                     protocolizationStartDate, protocolizationEndDate,
                     snapDate
                 );
@@ -212,7 +212,7 @@ export class ReportsService {
                     
                     const qStats = await this.statsService.getDashboardStats(
                         year, 'CALENDAR', includeNonProtocolized, includeProtocolizedOutOfPeriod,
-                        'SHIP', includeCampaigns, qStartDateStr, qEndDateStr,
+                        'OBSERVER', includeCampaigns, qStartDateStr, qEndDateStr,
                         protocolizationStartDate, protocolizationEndDate,
                         snapDate
                     );

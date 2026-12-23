@@ -374,6 +374,39 @@ describe('StatsService', () => {
             expect(result.totalMareas).toBe(1);
             expect(result.totalDaysNavigated).toBe(20);
         });
+
+        it('should sum effort of principal and additional observers in both totalDaysNavigated and fishery days when mode is OBSERVER', async () => {
+            const year = 2024;
+            mockPrisma.marea.findMany.mockResolvedValue([
+                {
+                    id: 'm2',
+                    buqueId: 'vessel-1',
+                    buque: { id: 'vessel-1', tipoFlota: { nombre: 'Fresquero', codigo: 'F' } },
+                    observadorPrincipalId: 'obs-1',
+                    observadorPrincipal: { id: 'obs-1', nombre: 'Juan', apellido: 'Perez', activo: true },
+                    etapas: [
+                        {
+                            fechaZarpada: new Date('2024-01-01'),
+                            fechaArribo: new Date('2024-01-20'),
+                            pesqueria: { nombre: 'Merluza' },
+                            observadores: [
+                                { observador: { id: 'obs-1', nombre: 'Juan', apellido: 'Perez', activo: true } },
+                                { observador: { id: 'obs-2', nombre: 'Ana', apellido: 'Gomez', activo: true } },
+                            ]
+                        }
+                    ],
+                    estadoActual: { codigo: 'PROTOCOLIZADA' }
+                }
+            ]);
+
+            const shipResult = await service.getDashboardStats(year, 'CALENDAR', true, true, 'SHIP');
+            expect(shipResult.totalDaysNavigated).toBe(20);
+            expect(shipResult.fisheries.find(f => f.name === 'Merluza')?.days).toBe(20);
+
+            const observerResult = await service.getDashboardStats(year, 'CALENDAR', true, true, 'OBSERVER');
+            expect(observerResult.totalDaysNavigated).toBe(40);
+            expect(observerResult.fisheries.find(f => f.name === 'Merluza')?.days).toBe(40);
+        });
     });
     describe('getExportWorkbook - WORKFORCE', () => {
         it('should exclude technical staff and classify by operational status', async () => {
