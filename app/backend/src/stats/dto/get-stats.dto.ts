@@ -48,7 +48,7 @@ export class GetStatsDto {
 
     @IsEnum(DaysCalculationMode)
     @IsOptional()
-    daysCalculationMode?: DaysCalculationMode = DaysCalculationMode.SHIP;
+    daysCalculationMode?: DaysCalculationMode = DaysCalculationMode.OBSERVER;
 
     @IsBoolean()
     @IsOptional()

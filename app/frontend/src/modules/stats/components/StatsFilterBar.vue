@@ -43,15 +43,6 @@
          <span class="text-[10px] font-black text-text-muted uppercase tracking-widest mr-1">Métrica:</span>
          <div class="flex gap-1 bg-surface rounded-lg p-1 border border-border/50">
           <button
-            @click="$emit('update:daysCalculationMode', 'SHIP')"
-            :class="[
-              'px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider transition-all',
-              daysCalculationMode === 'SHIP' ? 'bg-primary text-primary-fg shadow-sm' : 'text-text-muted hover:text-text'
-            ]"
-          >
-            Buque
-          </button>
-          <button
              @click="$emit('update:daysCalculationMode', 'OBSERVER')"
              :class="[
               'px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider transition-all',
@@ -59,6 +50,15 @@
             ]"
           >
             Observador
+          </button>
+          <button
+            @click="$emit('update:daysCalculationMode', 'SHIP')"
+            :class="[
+              'px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider transition-all',
+              daysCalculationMode === 'SHIP' ? 'bg-primary text-primary-fg shadow-sm' : 'text-text-muted hover:text-text'
+            ]"
+          >
+            Buque
           </button>
         </div>
       </div>
@@ -125,7 +125,7 @@ interface Props {
 
 withDefaults(defineProps<Props>(), {
   icon: () => ActivityIcon,
-  daysCalculationMode: 'SHIP',
+  daysCalculationMode: 'OBSERVER',
   includeCampaigns: false
 });
 

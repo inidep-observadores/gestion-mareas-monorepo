@@ -728,7 +728,7 @@ const activeTab = ref<'general' | 'audit'>('general');
 const mode = ref<'CALENDAR' | 'TOTAL'>('CALENDAR');
 const protocolizedOnly = ref(false);
 const includeOutOfPeriod = ref(false);
-const daysCalculationMode = ref<'SHIP' | 'OBSERVER'>('SHIP');
+const daysCalculationMode = ref<'SHIP' | 'OBSERVER'>('OBSERVER');
 const includeCampaigns = ref(false);
 
 const startDate = ref<string | null>(null);

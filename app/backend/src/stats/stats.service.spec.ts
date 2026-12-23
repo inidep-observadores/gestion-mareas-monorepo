@@ -357,7 +357,7 @@ describe('StatsService', () => {
                 }
             ]);
 
-            const result = await service.getDashboardStats(year, 'CALENDAR', true, true);
+            const result = await service.getDashboardStats(year, 'CALENDAR', true, true, 'SHIP');
 
             // Marea counts: this marea touched both fisheries
             const calamar = result.fisheries.find(f => f.name === 'Calamar');
