@@ -21,11 +21,11 @@
 
       <!-- Ficha de Datos -->
       <div v-else-if="observadorData" class="space-y-4">
-        <!-- Cabecera con Foto (tamaño aumentado 50%: 96x96px), Nombre, Alerta y Legajo -->
+        <!-- Cabecera con Foto (112x112px), Nombre, Alerta y Legajo -->
         <div class="flex items-center gap-4 bg-surface-muted/40 p-3.5 rounded-2xl border border-border/60">
           <!-- Foto o Iniciales -->
           <div class="relative shrink-0">
-            <div class="w-24 h-24 rounded-full overflow-hidden bg-surface-muted flex items-center justify-center border-2 border-primary/30 shadow-sm">
+            <div class="w-28 h-28 rounded-full overflow-hidden bg-surface-muted flex items-center justify-center border-2 border-primary/30 shadow-sm">
               <img
                 v-if="fotoUrl && !imageFailed"
                 :src="getFullImageUrl(fotoUrl)"
@@ -33,10 +33,10 @@
                 class="w-full h-full object-cover"
                 @error="imageFailed = true"
               />
-              <span v-else-if="initials" class="text-2xl font-black text-primary leading-none uppercase">
+              <span v-else-if="initials" class="text-3xl font-black text-primary leading-none uppercase">
                 {{ initials }}
               </span>
-              <UserCircleIcon v-else class="w-16 h-16 text-text-muted" />
+              <UserCircleIcon v-else class="w-18 h-18 text-text-muted" />
             </div>
           </div>
 

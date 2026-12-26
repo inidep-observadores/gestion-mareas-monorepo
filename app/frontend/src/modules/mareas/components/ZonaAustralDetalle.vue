@@ -11,10 +11,32 @@
           <p class="text-lg font-black text-primary">{{ data.totalDiasMarea }} Días Detectados</p>
         </div>
       </div>
-      <button @click="showDates = !showDates"
-        class="text-xs font-bold text-primary hover:underline px-3 py-1 bg-primary/10 rounded-lg transition-colors">
-        {{ showDates ? 'Ocultar fechas' : 'Ver fechas' }}
-      </button>
+      <div class="flex items-center gap-2">
+        <button
+          v-if="data.diasDetectadosMarea.length > 0"
+          type="button"
+          @click="copyDates"
+          class="text-xs font-bold px-3 py-1 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+          :class="copied
+            ? 'bg-success/15 text-success border border-success/30'
+            : 'bg-surface text-text hover:bg-surface-muted border border-border'"
+          title="Copiar fechas separadas por coma"
+        >
+          <CheckIcon v-if="copied" class="w-3.5 h-3.5" />
+          <svg v-else class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          {{ copied ? 'Copiado' : 'Copiar fechas' }}
+        </button>
+        <button
+          type="button"
+          @click="showDates = !showDates"
+          class="text-xs font-bold text-primary hover:underline px-3 py-1 bg-primary/10 rounded-lg transition-colors cursor-pointer"
+        >
+          {{ showDates ? 'Ocultar fechas' : 'Ver fechas' }}
+        </button>
+      </div>
     </div>
 
     <!-- Lista de fechas consolidadas -->
@@ -63,18 +85,47 @@
 </template>
 
 <script setup lang="ts">
-import { formatDateUI, formatDateTimeUI, formatTimeUI } from '@/utils/date.utils';
+import { formatDateUI } from '@/utils/date.utils';
 import { ref } from 'vue';
+import { toast } from 'vue-sonner';
 import type { ZonaAustralResponse } from '../types/marea.types';
 import { MapPinIcon, CheckIcon } from '@/icons';
 
-defineProps<{
+const props = defineProps<{
   data: ZonaAustralResponse | null;
 }>();
 
 const showDates = ref(false);
+const copied = ref(false);
 
-const formatDate = (dateStr: string) => formatDateUI(dateStr)
+const formatDate = (dateStr: string) => formatDateUI(dateStr);
+
+const copyDates = async () => {
+  if (!props.data?.diasDetectadosMarea?.length) return;
+  const text = props.data.diasDetectadosMarea.map(formatDate).join(', ');
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      document.execCommand('copy');
+      textarea.remove();
+    }
+    copied.value = true;
+    toast.success('Fechas copiadas al portapapeles.');
+    setTimeout(() => {
+      copied.value = false;
+    }, 2000);
+  } catch {
+    toast.error('No se pudieron copiar las fechas al portapapeles.');
+  }
+};
 </script>
 
 <style scoped>

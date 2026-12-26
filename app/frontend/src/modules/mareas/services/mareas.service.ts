@@ -2,7 +2,7 @@ import httpClient from '@/config/http/http.client';
 import { useConfigStore } from '@/modules/shared/stores/config.store';
 import { TipoMarea } from '../types/enums';
 
-import type { MareaDashboard, MareaContext, DashboardKpis, MovementEvent, CalendarEvent, ZonaAustralResponse } from '../types/marea.types';
+import type { MareaDashboard, MareaContext, DashboardKpis, MovementEvent, CalendarEvent, ZonaAustralResponse, MareaFrancosResponse } from '../types/marea.types';
 
 const mareasService = {
     getDashboardOperativo: async (showAll: boolean = false): Promise<MareaDashboard> => {
@@ -93,6 +93,11 @@ const mareasService = {
 
     getZonaAustralDays: async (id: string): Promise<ZonaAustralResponse> => {
         const { data } = await httpClient.get<ZonaAustralResponse>(`/mareas/${id}/zona-austral`);
+        return data;
+    },
+
+    getFrancosMarea: async (id: string): Promise<MareaFrancosResponse> => {
+        const { data } = await httpClient.get<MareaFrancosResponse>(`/mareas/${id}/francos`);
         return data;
     },
 

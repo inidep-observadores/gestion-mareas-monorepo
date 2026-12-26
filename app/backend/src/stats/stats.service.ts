@@ -168,7 +168,7 @@ export class StatsService {
         mode: 'CALENDAR' | 'TOTAL',
         includeNonProtocolized: boolean,
         includeProtocolizedOutOfPeriod = false,
-        daysCalculationMode: 'SHIP' | 'OBSERVER' = 'SHIP',
+        daysCalculationMode: 'SHIP' | 'OBSERVER' = 'OBSERVER',
         includeCampaigns: boolean = true,
         startDate?: string,
         endDate?: string,
@@ -324,29 +324,55 @@ export class StatsService {
 
             // Aggregations: Fishery & Fleet
             // Instead of one fishery per marea, we iterate stages
-            // We group intervals by fishery within this marea to avoid double-counting days if stages of the SAME fishery overlap
-            const mareaFisheries = new Set<string>();
-            const fisheryIntervalsMap = new Map<string, Array<{ start: Date, end: Date }>>();
+            // We group stages by fishery within this marea to avoid double-counting days if stages of the SAME fishery overlap
+            const fisheryStagesMap = new Map<string, any[]>();
 
             marea.etapas.forEach(etapa => {
                 const fisheryName = etapa.pesqueria?.nombre || marea.buque?.pesqueriaHabitual?.nombre || 'Desconocida';
-                mareaFisheries.add(fisheryName);
 
                 if (etapa.fechaZarpada && etapa.fechaZarpada <= now) {
-                    const start = etapa.fechaZarpada;
-                    const end = etapa.fechaArribo || (stateCode === 'EN_EJECUCION' ? now : null);
-
-                    if (!fisheryIntervalsMap.has(fisheryName)) {
-                        fisheryIntervalsMap.set(fisheryName, []);
+                    if (!fisheryStagesMap.has(fisheryName)) {
+                        fisheryStagesMap.set(fisheryName, []);
                     }
-                    fisheryIntervalsMap.get(fisheryName)!.push({ start, end });
+                    fisheryStagesMap.get(fisheryName)!.push(etapa);
                 }
             });
 
             // Count marea only once per fishery it touched in the period (if it had days)
-            fisheryIntervalsMap.forEach((intervals, fisheryName) => {
+            fisheryStagesMap.forEach((stages, fisheryName) => {
+                const intervals = stages.map(e => ({
+                    start: e.fechaZarpada,
+                    end: e.fechaArribo || (stateCode === 'EN_EJECUCION' ? now : null)
+                }));
+
                 // Calculate unique days for this specific fishery combining all stages within this marea
-                const fisheryNavigatedDays = DateUtils.calculateUniqueDays(intervals, periodRange, calculationLimit);
+                const baseFisheryDays = DateUtils.calculateUniqueDays(intervals, periodRange, calculationLimit);
+                let fisheryNavigatedDays = 0;
+
+                if (daysCalculationMode === 'SHIP') {
+                    fisheryNavigatedDays = baseFisheryDays;
+                } else {
+                    if (marea.observadorPrincipal) {
+                        fisheryNavigatedDays += baseFisheryDays;
+                    }
+
+                    const fisheryAdditionalsMap: Record<string, Array<{ start: Date, end: Date }>> = {};
+                    stages.forEach(etapa => {
+                        const start = etapa.fechaZarpada;
+                        const end = etapa.fechaArribo || (stateCode === 'EN_EJECUCION' ? now : null);
+
+                        etapa.observadores.forEach(obsRel => {
+                            if (obsRel.observador && obsRel.observador.id !== marea.observadorPrincipalId) {
+                                if (!fisheryAdditionalsMap[obsRel.observador.id]) fisheryAdditionalsMap[obsRel.observador.id] = [];
+                                fisheryAdditionalsMap[obsRel.observador.id].push({ start, end });
+                            }
+                        });
+                    });
+
+                    Object.values(fisheryAdditionalsMap).forEach(obsIntervals => {
+                        fisheryNavigatedDays += DateUtils.calculateUniqueDays(obsIntervals, periodRange, calculationLimit);
+                    });
+                }
 
                 if (fisheryNavigatedDays > 0) {
                     if (!byFishery[fisheryName]) {
@@ -424,77 +450,14 @@ export class StatsService {
             // Distribute Days in Month
             if (daysCalculationMode === 'SHIP') {
                 if (days > 0) {
-                    // Existing logic for SHIP days distribution
-                    const normalized = intervals
-                        .map(i => {
-                            const s = new Date(i.start);
-                            const e = i.end ? new Date(i.end) : new Date(s);
-                            if (e > now) e.setTime(now.getTime());
-                            s.setUTCHours(0, 0, 0, 0);
-                            e.setUTCHours(0, 0, 0, 0);
-                            return { start: s, end: e };
-                        })
-                        .filter(i => !isNaN(i.start.getTime()) && !isNaN(i.end.getTime()) && i.end >= i.start)
-                        .sort((a, b) => a.start.getTime() - b.start.getTime());
-
-                    const merged: Array<{ start: Date; end: Date }> = [];
-                    if (normalized.length > 0) {
-                        let curr = normalized[0];
-                        for (let i = 1; i < normalized.length; i++) {
-                            if (normalized[i].start.getTime() <= curr.end.getTime()) {
-                                if (normalized[i].end.getTime() > curr.end.getTime()) curr.end = normalized[i].end;
-                            } else {
-                                merged.push(curr);
-                                curr = normalized[i];
-                            }
-                        }
-                        merged.push(curr);
-                    }
-
-                    for (const interval of merged) {
-                        let cursor = new Date(interval.start);
-                        if (mode === 'CALENDAR') {
-                            if (cursor < yearStart) cursor = new Date(yearStart);
-                        }
-                        const limitEndForDistribution = calculationLimit < interval.end ? calculationLimit : interval.end;
-
-                        while (cursor <= limitEndForDistribution) {
-                            if (cursor.getUTCFullYear() === year) {
-                                daysByMonth[cursor.getUTCMonth()]++;
-                            }
-                            cursor.setUTCDate(cursor.getUTCDate() + 1);
-                        }
-                    }
+                    this.distributeIntervalsToMonths(intervals, daysByMonth, year, yearStart, calculationLimit, mode, now);
                 }
             } else {
-                // OBSERVER MODE: Distribute DAYS * OBSERVERS
-                marea.etapas.forEach(etapa => {
-                    if (!etapa.fechaZarpada) return;
-                    const count = (etapa.observadores && etapa.observadores.length > 0)
-                        ? etapa.observadores.length
-                        : (marea.observadorPrincipal ? 1 : 0);
-
-                    if (count === 0) return;
-
-                    const s = new Date(etapa.fechaZarpada);
-                    const e = etapa.fechaArribo || (stateCode === 'EN_EJECUCION' ? now : null) || new Date(s);
-                    if (e > now) e.setTime(now.getTime());
-
-                    s.setUTCHours(0, 0, 0, 0);
-                    e.setUTCHours(0, 0, 0, 0);
-
-                    let cursor = new Date(s);
-                    if (mode === 'CALENDAR') {
-                        if (cursor < yearStart) cursor = new Date(yearStart);
-                    }
-                    const limitEnd = calculationLimit < e ? calculationLimit : e;
-
-                    while (cursor <= limitEnd) {
-                        if (cursor.getUTCFullYear() === year) {
-                            daysByMonth[cursor.getUTCMonth()] += count; // Add N days for this day
-                        }
-                        cursor.setUTCDate(cursor.getUTCDate() + 1);
-                    }
+                if (marea.observadorPrincipal && totalMareaDays > 0) {
+                    this.distributeIntervalsToMonths(intervals, daysByMonth, year, yearStart, calculationLimit, mode, now);
+                }
+                Object.values(additionalsMap).forEach(obsIntervals => {
+                    this.distributeIntervalsToMonths(obsIntervals, daysByMonth, year, yearStart, calculationLimit, mode, now);
                 });
             }
         }
@@ -544,6 +507,60 @@ export class StatsService {
         };
     }
 
+    /**
+     * Normaliza, fusiona intervalos superpuestos y distribuye los días únicos por mes.
+     */
+    private distributeIntervalsToMonths(
+        intervals: Array<{ start: Date; end: Date | null }>,
+        daysByMonth: number[],
+        year: number,
+        yearStart: Date,
+        calculationLimit: Date,
+        mode: 'CALENDAR' | 'TOTAL',
+        now: Date
+    ) {
+        const normalized = intervals
+            .map(i => {
+                const s = new Date(i.start);
+                const e = i.end ? new Date(i.end) : new Date(s);
+                if (e > now) e.setTime(now.getTime());
+                s.setUTCHours(0, 0, 0, 0);
+                e.setUTCHours(0, 0, 0, 0);
+                return { start: s, end: e };
+            })
+            .filter(i => !isNaN(i.start.getTime()) && !isNaN(i.end.getTime()) && i.end >= i.start)
+            .sort((a, b) => a.start.getTime() - b.start.getTime());
+
+        const merged: Array<{ start: Date; end: Date }> = [];
+        if (normalized.length > 0) {
+            let curr = normalized[0];
+            for (let i = 1; i < normalized.length; i++) {
+                if (normalized[i].start.getTime() <= curr.end.getTime()) {
+                    if (normalized[i].end.getTime() > curr.end.getTime()) curr.end = normalized[i].end;
+                } else {
+                    merged.push(curr);
+                    curr = normalized[i];
+                }
+            }
+            merged.push(curr);
+        }
+
+        for (const interval of merged) {
+            let cursor = new Date(interval.start);
+            if (mode === 'CALENDAR' && cursor < yearStart) {
+                cursor = new Date(yearStart);
+            }
+            const limitEnd = calculationLimit < interval.end ? calculationLimit : interval.end;
+
+            while (cursor <= limitEnd) {
+                if (cursor.getUTCFullYear() === year) {
+                    daysByMonth[cursor.getUTCMonth()]++;
+                }
+                cursor.setUTCDate(cursor.getUTCDate() + 1);
+            }
+        }
+    }
+
     async getDashboardStatsDetail(
         year: number,
         mode: 'CALENDAR' | 'TOTAL',
@@ -551,7 +568,7 @@ export class StatsService {
         includeProtocolizedOutOfPeriod = false,
         filterType: FilterType,
         filterValue: string,
-        daysCalculationMode: 'SHIP' | 'OBSERVER' = 'SHIP',
+        daysCalculationMode: 'SHIP' | 'OBSERVER' = 'OBSERVER',
         includeCampaigns: boolean = true,
         startDate?: string,
         endDate?: string,
@@ -710,9 +727,9 @@ export class StatsService {
                     diasPeriodo = DateUtils.calculateUniqueDays(obsIntervals, strictPeriodRange, calculationLimit);
                 } else {
                     // Case B: General Detail (by Fishery/Fleet/All) -> Show total EFFORT (sum of all unique contributions)
-                    let effortCal = DateUtils.calculateUniqueDays(intervals, periodRange, calculationLimit);
-                    let effortTotal = DateUtils.calculateUniqueDays(intervals, undefined, now);
-                    let effortPeriodo = DateUtils.calculateUniqueDays(intervals, strictPeriodRange, calculationLimit);
+                    let effortCal = m.observadorPrincipal ? DateUtils.calculateUniqueDays(intervals, periodRange, calculationLimit) : 0;
+                    let effortTotal = m.observadorPrincipal ? DateUtils.calculateUniqueDays(intervals, undefined, now) : 0;
+                    let effortPeriodo = m.observadorPrincipal ? DateUtils.calculateUniqueDays(intervals, strictPeriodRange, calculationLimit) : 0;
 
                     const additionalsMap: Record<string, Array<{ start: Date, end: Date }>> = {};
                     relevantStages.forEach(etapa => {
@@ -783,7 +800,7 @@ export class StatsService {
         mode: 'CALENDAR' | 'TOTAL',
         includeNonProtocolized: boolean,
         includeProtocolizedOutOfPeriod: boolean,
-        daysCalculationMode: 'SHIP' | 'OBSERVER' = 'SHIP',
+        daysCalculationMode: 'SHIP' | 'OBSERVER' = 'OBSERVER',
         includeCampaigns: boolean = true,
         filterType?: FilterType,
         filterValue?: string,
@@ -805,7 +822,7 @@ export class StatsService {
         }
 
         if (filterType?.startsWith('CHART_')) {
-            return this.getChartDataExportWorkbook(year, mode, includeNonProtocolized, includeProtocolizedOutOfPeriod, includeCampaigns, filterType, startDate, endDate, protocolizationStartDate, protocolizationEndDate, filterValue);
+            return this.getChartDataExportWorkbook(year, mode, includeNonProtocolized, includeProtocolizedOutOfPeriod, daysCalculationMode, includeCampaigns, filterType, startDate, endDate, protocolizationStartDate, protocolizationEndDate, filterValue);
         }
 
         const yearStart = startDate ? new Date(startDate) : new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
@@ -1193,7 +1210,14 @@ export class StatsService {
         let calendarDays = 0;
         let totalMareaDays = 0;
 
-        const intervals = m.etapas.map(e => ({
+        const relevantStages = filterType === FilterType.FISHERY && filterValue
+            ? m.etapas.filter(e => {
+                const fName = e.pesqueria?.nombre || m.buque?.pesqueriaHabitual?.nombre || 'Desconocida';
+                return fName.toLowerCase() === filterValue.toLowerCase();
+            })
+            : m.etapas;
+
+        const intervals = relevantStages.map(e => ({
             start: e.fechaZarpada,
             end: e.fechaArribo || (stateCode === 'EN_EJECUCION' ? now : null)
         })).filter(i => i.start && i.start <= now);
@@ -1211,7 +1235,7 @@ export class StatsService {
                 if (isPrincipal) {
                     obsIntervals = intervals;
                 } else {
-                    m.etapas.forEach(etapa => {
+                    relevantStages.forEach(etapa => {
                         const isAdditional = etapa.observadores.some(rel => rel.observadorId === filterValue);
                         if (isAdditional) {
                             obsIntervals.push({
@@ -1224,10 +1248,10 @@ export class StatsService {
                 calendarDays = DateUtils.calculateUniqueDays(obsIntervals, periodRange, calculationLimit);
                 totalMareaDays = DateUtils.calculateUniqueDays(obsIntervals, undefined, now);
             } else {
-                let effortCal = DateUtils.calculateUniqueDays(intervals, periodRange, calculationLimit);
-                let effortTotal = DateUtils.calculateUniqueDays(intervals, undefined, now);
+                let effortCal = m.observadorPrincipal ? DateUtils.calculateUniqueDays(intervals, periodRange, calculationLimit) : 0;
+                let effortTotal = m.observadorPrincipal ? DateUtils.calculateUniqueDays(intervals, undefined, now) : 0;
                 const additionalsMap: Record<string, any[]> = {};
-                m.etapas.forEach(etapa => {
+                relevantStages.forEach(etapa => {
                     if (!etapa.fechaZarpada) return;
                     const start = etapa.fechaZarpada;
                     const end = etapa.fechaArribo || (stateCode === 'EN_EJECUCION' ? now : null);
@@ -1890,6 +1914,7 @@ export class StatsService {
         mode: 'CALENDAR' | 'TOTAL',
         includeNonProtocolized: boolean,
         includeProtocolizedOutOfPeriod: boolean,
+        daysCalculationMode: 'SHIP' | 'OBSERVER',
         includeCampaigns: boolean,
         chartType: string,
         startDate?: string,
@@ -1899,7 +1924,7 @@ export class StatsService {
         filterValue?: string,
     ): Promise<ExcelJS.Workbook> {
         const stats = await this.getDashboardStats(
-            year, mode, includeNonProtocolized, includeProtocolizedOutOfPeriod, 'SHIP', includeCampaigns, startDate, endDate, protocolizationStartDate, protocolizationEndDate
+            year, mode, includeNonProtocolized, includeProtocolizedOutOfPeriod, daysCalculationMode, includeCampaigns, startDate, endDate, protocolizationStartDate, protocolizationEndDate
         );
 
         let headers: { header: string; key: string; width: number }[] = [];
@@ -2396,7 +2421,7 @@ export class StatsService {
 
         // 1. Obtener datos base
         const stats = await this.getDashboardStats(
-            year, effectiveMode, includeNonProtocolized, includeProtocolizedOutOfPeriod, 'SHIP', includeCampaigns, startDate, endDate, protocolizationStartDate, protocolizationEndDate,
+            year, effectiveMode, includeNonProtocolized, includeProtocolizedOutOfPeriod, 'OBSERVER', includeCampaigns, startDate, endDate, protocolizationStartDate, protocolizationEndDate,
             snapEnd
         );
 
@@ -2437,7 +2462,7 @@ export class StatsService {
 
         // Obtener detalle de mareas para paridad exacta con el dashboard
         const detailItems = await this.getDashboardStatsDetail(
-            year, effectiveMode, includeNonProtocolized, includeProtocolizedOutOfPeriod, null, '', 'SHIP', includeCampaigns, startDate, endDate, protocolizationStartDate, protocolizationEndDate,
+            year, effectiveMode, includeNonProtocolized, includeProtocolizedOutOfPeriod, null, '', 'OBSERVER', includeCampaigns, startDate, endDate, protocolizationStartDate, protocolizationEndDate,
             snapEnd
         );
 
@@ -3518,7 +3543,7 @@ export class StatsService {
         // Obtener la data
         const yearStats = await this.getDashboardStats(
             year, mode, includeNonProtocolized, includeProtocolizedOutOfPeriod,
-            'SHIP', includeCampaigns, undefined, undefined,
+            'OBSERVER', includeCampaigns, undefined, undefined,
             protocolizationStartDate, protocolizationEndDate,
             snapshotDate
         );
@@ -3541,7 +3566,7 @@ export class StatsService {
             
             const qStats = await this.getDashboardStats(
                 year, 'CALENDAR', includeNonProtocolized, includeProtocolizedOutOfPeriod,
-                'SHIP', includeCampaigns, qStartDateStr, qEndDateStr,
+                'OBSERVER', includeCampaigns, qStartDateStr, qEndDateStr,
                 protocolizationStartDate, protocolizationEndDate,
                 snapshotDate
             );

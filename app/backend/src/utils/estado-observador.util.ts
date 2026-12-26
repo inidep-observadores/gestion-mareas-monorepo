@@ -315,3 +315,112 @@ export function evaluarEstadoDia(
 
   return estadoDto;
 }
+
+export interface FrancoDiaCalculado {
+  fecha: string;
+  estado: DiaEstadoDto['estado'];
+  detalle?: string;
+  esFinSemana: boolean;
+  feriadoNombre: string | null;
+  enMesSeleccionado: boolean;
+}
+
+/**
+ * Calcula el rango de fechas [rangoInicio, rangoFin] para evaluar los francos completos
+ * de un observador (principal o secundario) en una marea, topeado a todayStart.
+ */
+export function calcularRangoMareaObservador(
+  mareaObs: any,
+  tz: string,
+  todayStart: DateTime,
+  fallbackInicio?: DateTime,
+): { rangoInicio: DateTime; rangoFin: DateTime; enCurso: boolean; fechaZarpada: Date | null; fechaArribo: Date | null } {
+  const primeraEtapa = mareaObs.etapas?.[0];
+  const ultimaEtapa = mareaObs.etapas?.length > 0 ? mareaObs.etapas[mareaObs.etapas.length - 1] : null;
+  const fechaZarpada: Date | null = primeraEtapa?.fechaZarpada ?? null;
+  const fechaArribo: Date | null = ultimaEtapa?.fechaArribo ?? null;
+  const estadoCodigo = mareaObs.estadoActual?.codigo;
+  const esMareaActiva =
+    estadoCodigo === MareaEstado.EN_EJECUCION ||
+    estadoCodigo === MareaEstado.DESIGNADA ||
+    estadoCodigo === MareaEstado.A_REASIGNAR;
+
+  const enCurso = mareaObs.isSecundario
+    ? !fechaArribo && estadoCodigo === MareaEstado.EN_EJECUCION
+    : !mareaObs.fechaFinObservador && esMareaActiva;
+
+  const fechasInicio: DateTime[] = [];
+  if (!mareaObs.isSecundario && mareaObs.fechaInicioObservador) {
+    fechasInicio.push(DateTime.fromJSDate(mareaObs.fechaInicioObservador, { zone: tz }).startOf('day'));
+  }
+  if (fechaZarpada) {
+    fechasInicio.push(DateTime.fromJSDate(fechaZarpada, { zone: tz }).startOf('day').minus({ days: 10 }));
+  }
+
+  const rangoInicio: DateTime = fechasInicio.length > 0
+    ? fechasInicio.reduce((min, cur) => (cur < min ? cur : min))
+    : (fallbackInicio ?? todayStart);
+
+  let rangoFin: DateTime = todayStart;
+  if (!enCurso) {
+    const fechasFin: DateTime[] = [];
+    if (!mareaObs.isSecundario && mareaObs.fechaFinObservador) {
+      fechasFin.push(DateTime.fromJSDate(mareaObs.fechaFinObservador, { zone: tz }).startOf('day'));
+    }
+    if (fechaArribo) {
+      fechasFin.push(DateTime.fromJSDate(fechaArribo, { zone: tz }).startOf('day').plus({ days: 10 }));
+    }
+    if (fechasFin.length > 0) {
+      const maxFinMarea = fechasFin.reduce((max, cur) => (cur > max ? cur : max));
+      rangoFin = maxFinMarea < todayStart ? maxFinMarea : todayStart;
+    }
+  }
+
+  return { rangoInicio, rangoFin, enCurso, fechaZarpada, fechaArribo };
+}
+
+/**
+ * Evalúa día a día los francos generados para una marea y observador en el rango [rangoInicio, rangoFin].
+ */
+export function calcularFrancosEnRango(
+  mareaObs: any,
+  obsNovedades: any[],
+  feriadosPorFecha: Map<string, string>,
+  rangoInicio: DateTime,
+  rangoFin: DateTime,
+  mesInicio?: DateTime,
+  mesFin?: DateTime,
+): FrancoDiaCalculado[] {
+  const detalleFrancos: FrancoDiaCalculado[] = [];
+  let cursor = rangoInicio.startOf('day');
+  const fin = rangoFin.startOf('day');
+
+  while (cursor <= fin) {
+    const isoDate = cursor.toISODate();
+    const feriadoNombre = (isoDate ? feriadosPorFecha.get(isoDate) : null) || null;
+    const isFinSemana = cursor.weekday === 6 || cursor.weekday === 7;
+
+    const estadoDto = evaluarEstadoDia(
+      cursor,
+      [mareaObs],
+      obsNovedades,
+      feriadoNombre,
+      isFinSemana,
+    );
+
+    if (estadoDto.computaFranco && isoDate) {
+      detalleFrancos.push({
+        fecha: isoDate,
+        estado: estadoDto.estado,
+        detalle: estadoDto.detalle,
+        esFinSemana: isFinSemana,
+        feriadoNombre,
+        enMesSeleccionado: mesInicio && mesFin ? cursor >= mesInicio && cursor <= mesFin : true,
+      });
+    }
+
+    cursor = cursor.plus({ days: 1 });
+  }
+
+  return detalleFrancos;
+}

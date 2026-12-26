@@ -137,6 +137,7 @@ import {
   ShieldIcon,
   ShipIcon,
   UserCircleIcon,
+  UserGroupIcon,
   HistoryIcon,
   SettingsIcon,
 } from '../../icons'
@@ -248,7 +249,7 @@ const navigationGroups = computed(() => {
 
   if (isAdmin.value || isCoordinator.value || authStore.user?.roles.includes(ValidRoles.asistente) || authStore.user?.roles.includes(ValidRoles.tecnico)) {
     groups.push({
-      title: 'Sistema',
+      title: 'Gestión administrativa',
       items: [
         {
           icon: ShipIcon,
@@ -262,6 +263,20 @@ const navigationGroups = computed(() => {
           to: { name: 'SistemaObservadores' },
           show: true,
         },
+        {
+          icon: UserGroupIcon,
+          name: 'Contactos',
+          to: { name: 'GestionContactos' },
+          show: isAdmin.value || isCoordinator.value || !!authStore.user?.roles.includes(ValidRoles.asistente),
+        },
+      ],
+    })
+  }
+
+  if (isAdmin.value || isPlanificador.value) {
+    groups.push({
+      title: 'Sistema',
+      items: [
         {
           icon: TaskIcon,
           name: 'Planificación',

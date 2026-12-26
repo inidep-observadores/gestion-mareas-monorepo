@@ -35,6 +35,7 @@ import { PlanificacionModule } from './planificacion/planificacion.module';
 import { ReportsModule } from './reports/reports.module';
 import { PresentismoModule } from './presentismo/presentismo.module';
 import { DatosMareaModule } from './datos-marea/datos-marea.module';
+import { ContactosModule } from './contactos/contactos.module';
 
 @Module({
   imports: [
@@ -78,6 +79,7 @@ import { DatosMareaModule } from './datos-marea/datos-marea.module';
     PlanificacionModule,
     ReportsModule,
     PresentismoModule,
+    ContactosModule,
   ],
 
   providers: [

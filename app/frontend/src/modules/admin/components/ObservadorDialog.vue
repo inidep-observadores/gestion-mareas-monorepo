@@ -8,79 +8,86 @@
                 <div class="space-y-4">
                     <h3 class="text-sm font-bold uppercase tracking-widest text-primary border-b border-border pb-2">Datos Personales</h3>
                     
-                    <!-- Foto Preview/Upload -->
-                    <div class="flex flex-col items-center mb-6">
-                        <div class="relative group">
-                            <div class="w-24 h-24 overflow-hidden rounded-full ring-4 ring-surface-muted bg-surface-muted shadow-inner">
-                                <img :src="getFullImageUrl(previewUrl || form.fotoUrl)" alt="Foto"
-                                    class="object-cover w-full h-full"
-                                    @error="(e: any) => e.target.src = '/placeholder-avatar.png'" />
+                    <!-- Foto a un costado + campos principales -->
+                    <div class="flex flex-col sm:flex-row items-center gap-6">
+                        <!-- Foto Preview/Upload -->
+                        <div class="flex flex-col items-center shrink-0">
+                            <div class="relative group">
+                                <div class="w-32 h-32 overflow-hidden rounded-full ring-4 ring-surface-muted bg-surface-muted shadow-inner">
+                                    <img :src="getFullImageUrl(previewUrl || form.fotoUrl)" alt="Foto"
+                                        class="object-cover w-full h-full"
+                                        @error="(e: any) => e.target.src = '/placeholder-avatar.png'" />
+                                </div>
+                                <div v-if="!readOnly" class="absolute bottom-0 right-0 flex items-center gap-1">
+                                    <label
+                                        class="p-1.5 bg-primary rounded-full cursor-pointer hover:bg-primary-hover transition-all active:scale-95 shadow-lg text-primary-fg"
+                                        title="Cambiar foto">
+                                        <input type="file" class="hidden" accept="image/jpeg,image/png,image/webp,image/jpg" @change="handleFileChange" />
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                                            stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                        </svg>
+                                    </label>
+                                    <button
+                                        v-if="form.fotoUrl || previewUrl"
+                                        type="button"
+                                        @click="quitarFoto"
+                                        class="p-1.5 bg-error text-white rounded-full hover:bg-error-hover transition-all active:scale-95 shadow-lg"
+                                        title="Quitar foto"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                        </svg>
+                                    </button>
+                                </div>
                             </div>
-                            <div v-if="!readOnly" class="absolute bottom-0 right-0 flex items-center gap-1">
-                                <label
-                                    class="p-1.5 bg-primary rounded-full cursor-pointer hover:bg-primary-hover transition-all active:scale-95 shadow-lg text-primary-fg"
-                                    title="Cambiar foto">
-                                    <input type="file" class="hidden" accept="image/jpeg,image/png,image/webp,image/jpg" @change="handleFileChange" />
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                                    </svg>
-                                </label>
-                                <button
-                                    v-if="form.fotoUrl || previewUrl"
-                                    type="button"
-                                    @click="quitarFoto"
-                                    class="p-1.5 bg-error text-white rounded-full hover:bg-error-hover transition-all active:scale-95 shadow-lg"
-                                    title="Quitar foto"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                    </svg>
-                                </button>
+                            <p v-if="isUploading"
+                                class="text-center text-[10px] font-black uppercase tracking-widest text-primary mt-2 animate-pulse">Subiendo y procesando imagen...</p>
+                        </div>
+
+                        <!-- Nombre, Apellido, DNI, CUIL -->
+                        <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Nombre</label>
+                                <input v-model="form.nombre" type="text" required :class="[
+                                    'h-11 w-full rounded-lg border bg-surface px-4 py-2.5 text-sm transition-all outline-none',
+                                    fieldErrors.nombre ? 'border-error bg-error/5' : 'border-border focus:border-primary focus:ring-3 focus:ring-primary/10'
+                                ]" />
+                                <p v-if="fieldErrors.nombre" class="text-[10px] text-error font-bold uppercase mt-1">{{
+                                    fieldErrors.nombre }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Apellido</label>
+                                <input v-model="form.apellido" type="text" required :class="[
+                                    'h-11 w-full rounded-lg border bg-surface px-4 py-2.5 text-sm transition-all outline-none',
+                                    fieldErrors.apellido ? 'border-error bg-error/5' : 'border-border focus:border-primary focus:ring-3 focus:ring-primary/10'
+                                ]" />
+                                <p v-if="fieldErrors.apellido" class="text-[10px] text-error font-bold uppercase mt-1">{{
+                                    fieldErrors.apellido }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">DNI</label>
+                                <input v-model="form.dni" type="text" :class="[
+                                    'h-11 w-full rounded-lg border bg-surface px-4 py-2.5 text-sm transition-all outline-none',
+                                    fieldErrors.dni ? 'border-error bg-error/5' : 'border-border focus:border-primary focus:ring-3 focus:ring-primary/10'
+                                ]" />
+                                <p v-if="fieldErrors.dni" class="text-[10px] text-error font-bold uppercase mt-1">{{
+                                    fieldErrors.dni }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">CUIL</label>
+                                <input v-model="form.cuil" type="text" :class="[
+                                    'h-11 w-full rounded-lg border bg-surface px-4 py-2.5 text-sm transition-all outline-none',
+                                    fieldErrors.cuil ? 'border-error bg-error/5' : 'border-border focus:border-primary focus:ring-3 focus:ring-primary/10'
+                                ]" />
+                                <p v-if="fieldErrors.cuil" class="text-[10px] text-error font-bold uppercase mt-1">{{
+                                    fieldErrors.cuil }}</p>
                             </div>
                         </div>
-                        <p v-if="isUploading"
-                            class="text-center text-[10px] font-black uppercase tracking-widest text-primary mt-2 animate-pulse">Subiendo y procesando imagen...</p>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <div>
-                            <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Nombre</label>
-                            <input v-model="form.nombre" type="text" required :class="[
-                                'h-11 w-full rounded-lg border bg-surface px-4 py-2.5 text-sm transition-all outline-none',
-                                fieldErrors.nombre ? 'border-error bg-error/5' : 'border-border focus:border-primary focus:ring-3 focus:ring-primary/10'
-                            ]" />
-                            <p v-if="fieldErrors.nombre" class="text-[10px] text-error font-bold uppercase mt-1">{{
-                                fieldErrors.nombre }}</p>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Apellido</label>
-                            <input v-model="form.apellido" type="text" required :class="[
-                                'h-11 w-full rounded-lg border bg-surface px-4 py-2.5 text-sm transition-all outline-none',
-                                fieldErrors.apellido ? 'border-error bg-error/5' : 'border-border focus:border-primary focus:ring-3 focus:ring-primary/10'
-                            ]" />
-                            <p v-if="fieldErrors.apellido" class="text-[10px] text-error font-bold uppercase mt-1">{{
-                                fieldErrors.apellido }}</p>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">DNI</label>
-                            <input v-model="form.dni" type="text" :class="[
-                                'h-11 w-full rounded-lg border bg-surface px-4 py-2.5 text-sm transition-all outline-none',
-                                fieldErrors.dni ? 'border-error bg-error/5' : 'border-border focus:border-primary focus:ring-3 focus:ring-primary/10'
-                            ]" />
-                            <p v-if="fieldErrors.dni" class="text-[10px] text-error font-bold uppercase mt-1">{{
-                                fieldErrors.dni }}</p>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">CUIL</label>
-                            <input v-model="form.cuil" type="text" :class="[
-                                'h-11 w-full rounded-lg border bg-surface px-4 py-2.5 text-sm transition-all outline-none',
-                                fieldErrors.cuil ? 'border-error bg-error/5' : 'border-border focus:border-primary focus:ring-3 focus:ring-primary/10'
-                            ]" />
-                            <p v-if="fieldErrors.cuil" class="text-[10px] text-error font-bold uppercase mt-1">{{
-                                fieldErrors.cuil }}</p>
-                        </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Sexo</label>
                             <SearchableSelect v-model="form.sexo" :options="sexoOptions"
@@ -97,7 +104,7 @@
                             <p v-if="fieldErrors.telefonoPrincipal" class="text-[10px] text-error font-bold uppercase mt-1">{{
                                 fieldErrors.telefonoPrincipal }}</p>
                         </div>
-                        <div class="sm:col-span-3">
+                        <div>
                             <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Email</label>
                             <input v-model="form.email" type="email" placeholder="email@ejemplo.com" :class="[
                                 'h-11 w-full rounded-lg border bg-surface px-4 py-2.5 text-sm transition-all outline-none',

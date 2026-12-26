@@ -161,7 +161,7 @@
             <div class="bg-surface border border-border rounded-2xl p-8 shadow-sm">
               <h3 class="text-lg font-bold text-text mb-6 flex items-center gap-2">
                 <CalenderIcon class="w-5 h-5 text-primary" />
-                Fechas del Observador y Zona Austral
+                {{ esPrincipalMonotributista ? 'Fechas del Observador' : 'Fechas del Observador y Zona Austral' }}
               </h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="space-y-1.5">
@@ -186,13 +186,13 @@
                   </div>
                   <DatePicker v-model="marea.fecha_fin_observador" :show-time="false" :disabled="isReadOnly" />
                 </div>
-                <div class="space-y-1.5">
+                <div v-if="!esPrincipalMonotributista" class="space-y-1.5">
                   <label class="text-xs font-bold uppercase tracking-wider text-text-muted">Días Zona Austral</label>
                   <input v-model="marea.dias_zona_austral" type="number" @input="checkManualMode" :disabled="isReadOnly"
                     class="w-full px-4 py-3 bg-surface-muted border-none rounded-2xl focus:ring-2 focus:ring-primary/20 text-text transition-all font-medium outline-none disabled:opacity-60"
                     placeholder="0" />
                 </div>
-                <div class="space-y-1.5">
+                <div v-if="!esPrincipalMonotributista" class="space-y-1.5">
                   <label class="text-xs font-bold uppercase tracking-wider text-text-muted">Cálculo Zona Austral</label>
                   <div class="flex items-center gap-2 py-3 px-1">
                     <span v-if="marea.tipo_calculo_zona_austral === 'AUTOMATICO'"
@@ -208,7 +208,7 @@
                   </div>
                 </div>
                 <!-- Detalle Zona Austral -->
-                <div class="md:col-span-2">
+                <div v-if="!esPrincipalMonotributista" class="md:col-span-2">
                   <div class="flex items-center justify-between mb-2 px-1">
                     <span class="text-xs font-bold uppercase tracking-wider text-text-muted">Detalle de Cálculos</span>
                     <button v-if="!isReadOnly" @click="loadZonaAustralData" :disabled="loadingZonaAustral"
@@ -226,6 +226,27 @@
                   </div>
                 </div>
               </div>
+            </div>
+
+            <!-- Francos Compensatorios -->
+            <div v-if="mostrarFichaFrancos" class="bg-surface border border-border rounded-2xl p-8 shadow-sm">
+              <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-bold text-text flex items-center gap-2">
+                  <CalenderIcon class="w-5 h-5 text-primary" />
+                  Francos Compensatorios
+                </h3>
+                <button
+                  type="button"
+                  @click="loadFrancosData"
+                  :disabled="loadingFrancos"
+                  class="text-[10px] font-black uppercase text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <RefreshIcon class="w-3 h-3" :class="{ 'animate-spin': loadingFrancos }" />
+                  {{ loadingFrancos ? 'Calculando...' : 'Actualizar' }}
+                </button>
+              </div>
+
+              <MareaFrancosDetalle :data="francosData" :loading="loadingFrancos" />
             </div>
           </div>
 
@@ -608,6 +629,7 @@ import EditMareaDesignadaDialog from '../components/EditMareaDesignadaDialog.vue
 import mareasService from '../services/mareas.service';
 import NavigationStagesEditor from '../components/NavigationStagesEditor.vue'
 import ZonaAustralDetalle from '../components/ZonaAustralDetalle.vue'
+import MareaFrancosDetalle from '../components/MareaFrancosDetalle.vue'
 import catalogosService from '../services/catalogos.service'
 import { toast } from 'vue-sonner'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
@@ -641,7 +663,7 @@ import {
 } from '@/icons'
 import { TipoMarea, TipoEtapa, TIPO_MAREA_DESC } from '../types/enums';
 import { TipoCalculoZonaAustral } from '../types/marea.types';
-import type { ZonaAustralResponse } from '../types/marea.types';
+import type { ZonaAustralResponse, MareaFrancosResponse } from '../types/marea.types';
 const router = useRouter()
 const activeTab = ref('general')
 
@@ -702,6 +724,23 @@ const puertos = ref<any[]>([])
 const zonaAustralData = ref<ZonaAustralResponse | null>(null);
 const loadingZonaAustral = ref(false);
 const showZonaAustralBreakdown = ref(false);
+const francosData = ref<MareaFrancosResponse | null>(null);
+const loadingFrancos = ref(false);
+
+const esPrincipalMonotributista = computed(() => {
+  const obsPrincipal = observadorCatalog.value.find(o => o.id === marea.value.observador_principal_id);
+  return (obsPrincipal?.tipoContrato || '').toUpperCase() === 'MONOTRIBUTISTA';
+});
+
+const mostrarFichaFrancos = computed(() => {
+  if (loadingFrancos.value) {
+    return !esPrincipalMonotributista.value;
+  }
+  if (francosData.value) {
+    return francosData.value.observadores.length > 0;
+  }
+  return !esPrincipalMonotributista.value;
+});
 
 const puertoOptions = computed(() => puertos.value.map(p => ({ value: p.id, label: p.nombre })))
 
@@ -881,9 +920,10 @@ async function loadMarea() {
       version: file.version
     })) || []
 
-    if (marea.value.tipo_calculo_zona_austral === 'AUTOMATICO') {
+    if (marea.value.tipo_calculo_zona_austral === 'AUTOMATICO' && !esPrincipalMonotributista.value) {
       loadZonaAustralData();
     }
+    loadFrancosData();
 
   } catch (e) {
     console.error('Error loading Marea', e)
@@ -905,6 +945,18 @@ async function loadZonaAustralData() {
     toast.error('No se pudo calcular los días de Zona Austral');
   } finally {
     loadingZonaAustral.value = false;
+  }
+}
+
+async function loadFrancosData() {
+  if (!marea.value.id || typeof mareasService.getFrancosMarea !== 'function') return;
+  loadingFrancos.value = true;
+  try {
+    francosData.value = await mareasService.getFrancosMarea(marea.value.id);
+  } catch (e) {
+    console.error('Error loading Francos info', e);
+  } finally {
+    loadingFrancos.value = false;
   }
 }
 

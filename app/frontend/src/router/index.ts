@@ -334,6 +334,16 @@ const router = createRouter({
       },
     },
     {
+      path: '/sistema/observadores/francos',
+      name: 'SistemaObservadoresFrancos',
+      component: () => import('@/modules/admin/views/ObservadoresFrancosView.vue'),
+      meta: {
+        title: 'Francos de Observadores',
+        requiresAuth: true,
+        roles: [ValidRoles.admin, ValidRoles.coordinador, ValidRoles.asistente, ValidRoles.tecnico],
+      },
+    },
+    {
       path: '/sistema/observadores/disponibilidad',
       name: 'SistemaObservadoresDisponibilidad',
       component: () => import('@/modules/admin/views/ObservadoresDisponibilidadView.vue'),
@@ -371,6 +381,16 @@ const router = createRouter({
         title: 'Gestión de Buques',
         requiresAuth: true,
         roles: [ValidRoles.admin, ValidRoles.coordinador, ValidRoles.asistente, ValidRoles.tecnico],
+      },
+    },
+    {
+      path: '/sistema/contactos',
+      name: 'GestionContactos',
+      component: () => import('@/modules/contactos/views/ContactosView.vue'),
+      meta: {
+        title: 'Gestión de Contactos',
+        requiresAuth: true,
+        roles: [ValidRoles.admin, ValidRoles.coordinador, ValidRoles.asistente],
       },
     },
     {
