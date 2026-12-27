@@ -124,20 +124,12 @@ async function main() {
 
         // 4. Productos pesqueros + equivalencias
         for (const p of catalogos.Producto || []) {
-            const prod = await prisma.productoPesquero.upsert({
-                where: { codigo: p.codigo },
-                create: {
-                    codigo: p.codigo,
-                    descripcion: p.descripcion,
-                    orden: p.orden,
-                    activo: p.activo,
-                },
-                update: {
-                    descripcion: p.descripcion,
-                    orden: p.orden,
-                    activo: p.activo,
-                },
-            });
+            // Solo el catálogo general: un producto propio de una marea puede tener el mismo código
+            const existente = await prisma.productoPesquero.findFirst({ where: { codigo: p.codigo, mareaId: null } });
+            const datos = { descripcion: p.descripcion, orden: p.orden, activo: p.activo };
+            const prod = existente
+                ? await prisma.productoPesquero.update({ where: { id: existente.id }, data: datos })
+                : await prisma.productoPesquero.create({ data: { codigo: p.codigo, ...datos } });
             await prisma.catalogoEquivalencia.upsert({
                 where: { entidad_obsUuid: { entidad: 'producto', obsUuid: p.id } },
                 create: { entidad: 'producto', obsUuid: p.id, sigmaId: prod.id, claveNatural: p.codigo },
@@ -205,15 +197,14 @@ async function main() {
         // 8. Especies -> poblar codigoInidep en SIGMA (prioridad SIGMA; crea las faltantes)
         const especiesSigma = await prisma.especie.findMany();
         const espByInidep = new Map(especiesSigma.filter(e => e.codigoInidep).map(e => [e.codigoInidep!, e]));
-        const espByCientifico = new Map(especiesSigma.map(e => [normalizarTexto(e.nombreCientifico), e]));
-        const espByVulgar = new Map(especiesSigma.map(e => [normalizarTexto(e.nombreVulgar), e]));
+        // Por nombre científico, y solo las que no tienen código. El nombre vulgar no identifica: hay cuatro «Centolla»
+        const espSinCodigo = new Map(especiesSigma.filter(e => !e.codigoInidep).map(e => [normalizarTexto(e.nombreCientifico), e]));
 
         let espActualizadas = 0;
         let espCreadas = 0;
         for (const eObs of catalogos.Especie || []) {
             let match = espByInidep.get(eObs.codigoInidep)
-                ?? espByCientifico.get(normalizarTexto(eObs.nombreCientifico))
-                ?? espByVulgar.get(normalizarTexto(eObs.nombreVulgar));
+                ?? espSinCodigo.get(normalizarTexto(eObs.nombreCientifico));
 
             if (match) {
                 if (!match.codigoInidep) {
@@ -222,6 +213,7 @@ async function main() {
                         data: { codigoInidep: eObs.codigoInidep },
                     });
                     espByInidep.set(eObs.codigoInidep, match);
+                    espSinCodigo.delete(normalizarTexto(eObs.nombreCientifico));
                     espActualizadas++;
                 }
             } else {

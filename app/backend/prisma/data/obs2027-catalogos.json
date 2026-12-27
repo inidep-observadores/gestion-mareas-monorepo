@@ -636,6 +636,16 @@
    "id": "d3eb08de-6229-510b-a1a9-aeb6c9e8d580",
    "codigo": "TRONCO",
    "orden": 19
+  },
+  {
+   "id": "5f69e66e-a4ea-56de-bcd9-426f83b0b378",
+   "codigo": "VAINA",
+   "orden": 20
+  },
+  {
+   "id": "f0eed288-13a2-5d8b-b8cd-361070a321d0",
+   "codigo": "REJO",
+   "orden": 21
   }
  ],
  "Buque": [

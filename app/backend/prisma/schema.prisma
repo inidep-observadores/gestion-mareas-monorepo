@@ -10,16 +10,16 @@ datasource db {
 }
 
 model User {
-  id                           String                        @id @default(uuid()) @db.Uuid
-  email                        String                        @unique
+  id                           String                           @id @default(uuid()) @db.Uuid
+  email                        String                           @unique
   password                     String
   fullName                     String
-  isActive                     Boolean                       @default(true)
-  roles                        String[]                      @default(["invitado"])
-  themePreference              String                        @default("system")
+  isActive                     Boolean                          @default(true)
+  roles                        String[]                         @default(["invitado"])
+  themePreference              String                           @default("system")
   avatarUrl                    String?
-  alertasAsignadas             Alerta[]                      @relation("AlertaAsignado")
-  alertasCreadas               Alerta[]                      @relation("AlertaCreadoPor")
+  alertasAsignadas             Alerta[]                         @relation("AlertaAsignado")
+  alertasCreadas               Alerta[]                         @relation("AlertaCreadoPor")
   eventosAlerta                AlertaEvento[]
   archivos                     MareaArchivo[]
   movimientos                  MareaMovimiento[]
@@ -28,8 +28,8 @@ model User {
   resetTokens                  PasswordResetToken[]
   products                     Product[]
   protocolizacionLotes         ProtocolizacionLote[]
-  lotesBloqueados              LoteImportacion[]             @relation("LoteBloqueadoPor")
-  lotesConsolidados            LoteImportacion[]             @relation("LoteConsolidadoPor")
+  lotesBloqueados              LoteImportacion[]                @relation("LoteBloqueadoPor")
+  lotesConsolidados            LoteImportacion[]                @relation("LoteConsolidadoPor")
   cambiosImportacion           ImportacionCambio[]
   advertenciasAceptadas        ImportacionAdvertenciaAceptada[]
 
@@ -183,18 +183,18 @@ model Pesqueria {
 }
 
 model Puerto {
-  id            String       @id @default(uuid()) @db.Uuid
-  nombre        String
-  provincia     String?
-  pais          String?
-  codigoInterno String?      @unique @map("codigo_interno")
-  codigoExterno String?      @map("codigo_externo")
-  esLocal       Boolean      @default(false) @map("es_local")
-  activo        Boolean      @default(true)
-  orden         Int?
-  observaciones String?
-  latitud       Float?
-  longitud      Float?
+  id                           String           @id @default(uuid()) @db.Uuid
+  nombre                       String
+  provincia                    String?
+  pais                         String?
+  codigoInterno                String?          @unique @map("codigo_interno")
+  codigoExterno                String?          @map("codigo_externo")
+  esLocal                      Boolean          @default(false) @map("es_local")
+  activo                       Boolean          @default(true)
+  orden                        Int?
+  observaciones                String?
+  latitud                      Float?
+  longitud                     Float?
   buquesBase                   Buque[]
   etapasArribo                 MareaEtapa[]     @relation("PuertoArribo")
   etapasZarpada                MareaEtapa[]     @relation("PuertoZarpada")
@@ -206,20 +206,20 @@ model Puerto {
 }
 
 model Especie {
-  id                             String                  @id @default(uuid()) @db.Uuid
-  codigo                         String                  @unique
-  codigoInidep                   String?                 @unique @map("codigo_inidep")
-  nombreCientifico               String                  @map("nombre_cientifico")
-  nombreVulgar                   String                  @map("nombre_vulgar")
-  activo                         Boolean                 @default(true)
+  id                             String                @id @default(uuid()) @db.Uuid
+  codigo                         String                @unique
+  codigoInidep                   String?               @unique @map("codigo_inidep")
+  nombreCientifico               String                @map("nombre_cientifico")
+  nombreVulgar                   String                @map("nombre_vulgar")
+  activo                         Boolean               @default(true)
   observaciones                  String?
   observadoresPesquerias         ObservadorPesqueria[]
-  relacionLargoPeso_especie      RelacionLargoPeso[]     @relation("RelacionLargoPeso_especie")
-  mareaProducto_especie          MareaProducto[]         @relation("MareaProducto_especie")
-  etapaObservada_especieObjetivo EtapaObservada[]        @relation("EtapaObservada_especieObjetivo")
-  captura_especie                Captura[]               @relation("Captura_especie")
-  muestra_especie                Muestra[]               @relation("Muestra_especie")
-  remanenteProduccion_especie    RemanenteProduccion[]   @relation("RemanenteProduccion_especie")
+  relacionLargoPeso_especie      RelacionLargoPeso[]   @relation("RelacionLargoPeso_especie")
+  mareaProducto_especie          MareaProducto[]       @relation("MareaProducto_especie")
+  etapaObservada_especieObjetivo EtapaObservada[]      @relation("EtapaObservada_especieObjetivo")
+  captura_especie                Captura[]             @relation("Captura_especie")
+  muestra_especie                Muestra[]             @relation("Muestra_especie")
+  remanenteProduccion_especie    RemanenteProduccion[] @relation("RemanenteProduccion_especie")
 
   @@map("especies")
   @@schema("public")
@@ -322,6 +322,7 @@ model Marea {
   lotesProtocolizacion      ProtocolizacionLoteItem[]
   datos                     MareaDatos?
   lotesImportacion          LoteImportacion[]
+  productosPropios          ProductoPesquero[]        @relation("ProductoPesquero_marea")
 
   @@unique([anioMarea, nroMarea, tipoMarea], name: "identificadorMarea", map: "identificadorMarea")
   @@unique([anioMarea, nroMarea, tipoMarea])
@@ -330,18 +331,18 @@ model Marea {
 }
 
 model MareaEtapa {
-  id              String                 @id @default(uuid()) @db.Uuid
-  mareaId         String                 @map("id_marea") @db.Uuid
-  nroEtapa        Int                    @map("nro_etapa")
-  pesqueriaId     String?                @map("id_pesqueria") @db.Uuid
-  puertoZarpadaId String?                @map("id_puerto_zarpada") @db.Uuid
-  puertoArriboId  String?                @map("id_puerto_arribo") @db.Uuid
-  fechaZarpada    DateTime?              @map("fecha_zarpada") @db.Timestamptz(6)
-  fechaArribo     DateTime?              @map("fecha_arribo") @db.Timestamptz(6)
-  tipoEtapa       TipoEtapa              @map("tipo_etapa")
-  observaciones   String?
-  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
-  fuentesZarpada  Json?                  @map("fuentes_zarpada")
+  id               String                 @id @default(uuid()) @db.Uuid
+  mareaId          String                 @map("id_marea") @db.Uuid
+  nroEtapa         Int                    @map("nro_etapa")
+  pesqueriaId      String?                @map("id_pesqueria") @db.Uuid
+  puertoZarpadaId  String?                @map("id_puerto_zarpada") @db.Uuid
+  puertoArriboId   String?                @map("id_puerto_arribo") @db.Uuid
+  fechaZarpada     DateTime?              @map("fecha_zarpada") @db.Timestamptz(6)
+  fechaArribo      DateTime?              @map("fecha_arribo") @db.Timestamptz(6)
+  tipoEtapa        TipoEtapa              @map("tipo_etapa")
+  observaciones    String?
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  fuentesZarpada   Json?                  @map("fuentes_zarpada")
   fuentesArribo    Json?                  @map("fuentes_arribo")
   metadata         Json?
   marea            Marea                  @relation(fields: [mareaId], references: [id])
@@ -396,20 +397,20 @@ model MareaMovimiento {
 }
 
 model MareaArchivo {
-  id                 String           @id @default(uuid()) @db.Uuid
-  mareaId            String           @map("id_marea") @db.Uuid
-  movimientoOrigenId String?          @map("id_movimiento_origen") @db.Uuid
-  tipoArchivo        String           @map("tipo_archivo")
+  id                 String            @id @default(uuid()) @db.Uuid
+  mareaId            String            @map("id_marea") @db.Uuid
+  movimientoOrigenId String?           @map("id_movimiento_origen") @db.Uuid
+  tipoArchivo        String            @map("tipo_archivo")
   formato            String?
   version            String?
-  rutaArchivo        String           @map("ruta_archivo")
-  fechaSubida        DateTime         @default(now()) @map("fecha_subida") @db.Timestamptz(6)
-  usuarioSubioId     String?          @map("id_usuario_subio") @db.Uuid
+  rutaArchivo        String            @map("ruta_archivo")
+  fechaSubida        DateTime          @default(now()) @map("fecha_subida") @db.Timestamptz(6)
+  usuarioSubioId     String?           @map("id_usuario_subio") @db.Uuid
   descripcion        String?
   metadata           Json?
-  marea              Marea            @relation(fields: [mareaId], references: [id])
-  movimientoOrigen   MareaMovimiento? @relation(fields: [movimientoOrigenId], references: [id])
-  usuarioSubio       User?            @relation(fields: [usuarioSubioId], references: [id])
+  marea              Marea             @relation(fields: [mareaId], references: [id])
+  movimientoOrigen   MareaMovimiento?  @relation(fields: [movimientoOrigenId], references: [id])
+  usuarioSubio       User?             @relation(fields: [usuarioSubioId], references: [id])
   lotesImportacion   LoteImportacion[]
 
   @@index([mareaId])
@@ -477,12 +478,18 @@ model EstadoMar {
 /// Códigos de producto estándar (ENTERO, FILET, COLITA, HGT, MEJILLAS…), comunes a todas las especies.
 model ProductoPesquero {
   id                     String          @id @default(uuid()) @db.Uuid
-  codigo                 String          @unique
+  codigo                 String
   descripcion            String?
   orden                  Int             @default(0)
   activo                 Boolean         @default(true)
+  /// Creado por el observador: pertenece a una sola marea y no integra el catálogo general
+  propio                 Boolean         @default(false)
+  mareaId                String?         @map("marea_id") @db.Uuid
+  marea                  Marea?          @relation("ProductoPesquero_marea", fields: [mareaId], references: [id], onDelete: Cascade)
   mareaProducto_producto MareaProducto[] @relation("MareaProducto_producto")
 
+  /// En la base es NULLS NOT DISTINCT: el código no se repite en el catálogo general ni dentro de una marea
+  @@unique([codigo, mareaId])
   @@map("productos_pesqueros")
   @@schema("public")
 }
@@ -528,6 +535,8 @@ model MareaDatos {
   cajonBuque_marea          CajonBuque[]          @relation("CajonBuque_marea")
   notaBitacora_marea        NotaBitacora[]        @relation("NotaBitacora_marea")
   informeMarea_marea        InformeMarea?         @relation("InformeMarea_marea")
+  artePoteras_marea         ArtePoteras?          @relation("ArtePoteras_marea")
+  cambioDato_marea          CambioDato[]          @relation("CambioDato_marea")
 
   @@map("mareas_datos")
   @@schema("public")
@@ -546,52 +555,58 @@ model MareaArte {
 
 /// Producto que el buque elabora en la marea para una especie.
 model MareaProducto {
-  id                       String           @id @default(uuid()) @db.Uuid
-  mareaId                  String           @map("marea_id") @db.Uuid
-  marea                    MareaDatos       @relation("MareaProducto_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
-  especieId                String           @map("especie_id") @db.Uuid
-  especie                  Especie          @relation("MareaProducto_especie", fields: [especieId], references: [id])
-  productoId               String           @map("producto_id") @db.Uuid
-  producto                 ProductoPesquero @relation("MareaProducto_producto", fields: [productoId], references: [id])
+  id                           String           @id @default(uuid()) @db.Uuid
+  mareaId                      String           @map("marea_id") @db.Uuid
+  marea                        MareaDatos       @relation("MareaProducto_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  especieId                    String           @map("especie_id") @db.Uuid
+  especie                      Especie          @relation("MareaProducto_especie", fields: [especieId], references: [id])
+  productoId                   String           @map("producto_id") @db.Uuid
+  producto                     ProductoPesquero @relation("MareaProducto_producto", fields: [productoId], references: [id], onDelete: NoAction)
   /// Peso vivo / peso de producto, ×100 (ENTERO = 100)
-  factorConversionX100     Int?             @map("factor_conversion_x100")
-  factorBuqueX100          Int?             @map("factor_buque_x100")
-  comentarios              String?
-  muestra_mareaProducto    Muestra[]        @relation("Muestra_mareaProducto")
-  produccion_mareaProducto Produccion[]     @relation("Produccion_mareaProducto")
+  factorConversionX100         Int?             @map("factor_conversion_x100")
+  factorBuqueX100              Int?             @map("factor_buque_x100")
+  /// Categorías propias de la marea (arreglo JSON de textos); las comparten los factores del mismo producto
+  categorias                   String?
+  /// Factor reemplazado por otro durante la marea: conserva lo cargado y ya no se propone
+  enDesuso                     Boolean          @default(false) @map("en_desuso")
+  comentarios                  String?
+  categoriaBlock_mareaProducto CategoriaBlock[] @relation("CategoriaBlock_mareaProducto")
+  muestra_mareaProducto        Muestra[]        @relation("Muestra_mareaProducto")
+  produccion_mareaProducto     Produccion[]     @relation("Produccion_mareaProducto")
 
-  @@unique([mareaId, especieId, productoId])
+  @@unique([mareaId, especieId, productoId, factorConversionX100])
   @@map("mareas_productos")
   @@schema("public")
 }
 
 model EtapaObservada {
   /// Etapa de la gestión de SIGMA a la que corresponde, si se la vincula
-  mareaEtapaId      String?      @map("marea_etapa_id") @db.Uuid
-  mareaEtapa        MareaEtapa?  @relation("EtapaObservada_mareaEtapa", fields: [mareaEtapaId], references: [id])
-  id                String       @id @default(uuid()) @db.Uuid
-  mareaId           String       @map("marea_id") @db.Uuid
-  marea             MareaDatos   @relation("EtapaObservada_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
-  numero            Int
-  fechaZarpada      DateTime     @map("fecha_zarpada") @db.Date
-  fechaArribo       DateTime?    @map("fecha_arribo") @db.Date
-  puertoZarpadaId   String?      @map("puerto_zarpada_id") @db.Uuid
-  puertoZarpada     Puerto?      @relation("EtapaObservada_puertoZarpada", fields: [puertoZarpadaId], references: [id])
-  puertoArriboId    String?      @map("puerto_arribo_id") @db.Uuid
-  puertoArribo      Puerto?      @relation("EtapaObservada_puertoArribo", fields: [puertoArriboId], references: [id])
-  especieObjetivoId String?      @map("especie_objetivo_id") @db.Uuid
-  especieObjetivo   Especie?     @relation("EtapaObservada_especieObjetivo", fields: [especieObjetivoId], references: [id])
-  capitan           String?
-  oficialPesca      String?      @map("oficial_pesca")
-  oficialCubierta   String?      @map("oficial_cubierta")
-  combustibleL      Int?         @map("combustible_l")
+  mareaEtapaId          String?           @map("marea_etapa_id") @db.Uuid
+  mareaEtapa            MareaEtapa?       @relation("EtapaObservada_mareaEtapa", fields: [mareaEtapaId], references: [id])
+  id                    String            @id @default(uuid()) @db.Uuid
+  mareaId               String            @map("marea_id") @db.Uuid
+  marea                 MareaDatos        @relation("EtapaObservada_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  numero                Int
+  fechaZarpada          DateTime          @map("fecha_zarpada") @db.Date
+  fechaArribo           DateTime?         @map("fecha_arribo") @db.Date
+  puertoZarpadaId       String?           @map("puerto_zarpada_id") @db.Uuid
+  puertoZarpada         Puerto?           @relation("EtapaObservada_puertoZarpada", fields: [puertoZarpadaId], references: [id])
+  puertoArriboId        String?           @map("puerto_arribo_id") @db.Uuid
+  puertoArribo          Puerto?           @relation("EtapaObservada_puertoArribo", fields: [puertoArriboId], references: [id])
+  especieObjetivoId     String?           @map("especie_objetivo_id") @db.Uuid
+  especieObjetivo       Especie?          @relation("EtapaObservada_especieObjetivo", fields: [especieObjetivoId], references: [id])
+  capitan               String?
+  oficialPesca          String?           @map("oficial_pesca")
+  oficialCubierta       String?           @map("oficial_cubierta")
+  combustibleL          Int?              @map("combustible_l")
   /// Fresqueros: `convencional` o `popero`
-  tipoManiobra      String?      @map("tipo_maniobra")
-  anioMareaBuque    Int?         @map("anio_marea_buque")
-  numeroMareaBuque  Int?         @map("numero_marea_buque")
-  comentarios       String?
-  lance_etapa       Lance[]      @relation("Lance_etapa")
-  produccion_etapa  Produccion[] @relation("Produccion_etapa")
+  tipoManiobra          String?           @map("tipo_maniobra")
+  anioMareaBuque        Int?              @map("anio_marea_buque")
+  numeroMareaBuque      Int?              @map("numero_marea_buque")
+  comentarios           String?
+  lance_etapa           Lance[]           @relation("Lance_etapa")
+  produccion_etapa      Produccion[]      @relation("Produccion_etapa")
+  jornadaSinPesca_etapa JornadaSinPesca[] @relation("JornadaSinPesca_etapa")
 
   @@unique([mareaId, numero])
   @@map("etapas_observadas")
@@ -640,6 +655,7 @@ model Lance {
   comentarios              String?
   lanceArrastre_lance      LanceArrastre? @relation("LanceArrastre_lance")
   lancePalangre_lance      LancePalangre? @relation("LancePalangre_lance")
+  lancePotera_lance        LancePotera?   @relation("LancePotera_lance")
   captura_lance            Captura[]      @relation("Captura_lance")
   muestra_lance            Muestra[]      @relation("Muestra_lance")
   produccion_lance         Produccion[]   @relation("Produccion_lance")
@@ -728,31 +744,31 @@ model Red {
 }
 
 model LancePalangre {
-  lanceId                  String    @id @map("lance_id") @db.Uuid
-  lance                    Lance     @relation("LancePalangre_lance", fields: [lanceId], references: [id], onDelete: Cascade)
-  fechaFinFilado           DateTime? @map("fecha_fin_filado") @db.Date
-  horaFinFilado            Int?      @map("hora_fin_filado")
-  gradosLatFinFilado       Int?      @map("grados_lat_fin_filado")
-  minutosLatFinFiladoX100  Int?      @map("minutos_lat_fin_filado_x100")
-  gradosLonFinFilado       Int?      @map("grados_lon_fin_filado")
-  minutosLonFinFiladoX100  Int?      @map("minutos_lon_fin_filado_x100")
-  profundidadFinFiladoM    Int?      @map("profundidad_fin_filado_m")
-  fechaVirado              DateTime? @map("fecha_virado") @db.Date
-  horaIniVirado            Int?      @map("hora_ini_virado")
-  gradosLatIniVirado       Int?      @map("grados_lat_ini_virado")
-  minutosLatIniViradoX100  Int?      @map("minutos_lat_ini_virado_x100")
-  gradosLonIniVirado       Int?      @map("grados_lon_ini_virado")
-  minutosLonIniViradoX100  Int?      @map("minutos_lon_ini_virado_x100")
-  profundidadIniViradoM    Int?      @map("profundidad_ini_virado_m")
-  rumboViradoGrados        Int?      @map("rumbo_virado_grados")
-  palangreId               String?   @map("palangre_id") @db.Uuid
-  palangre                 Palangre? @relation("LancePalangre_palangre", fields: [palangreId], references: [id], onDelete: Restrict)
-  largoLineaMadreM         Int?      @map("largo_linea_madre_m")
-  tramosLineaMadre         Int?      @map("tramos_linea_madre")
-  anzuelosTotal            Int?      @map("anzuelos_total")
-  anzuelosConCarnada       Int?      @map("anzuelos_con_carnada")
-  anzuelosSinCarnada       Int?      @map("anzuelos_sin_carnada")
-  carnada                  String?
+  lanceId                 String    @id @map("lance_id") @db.Uuid
+  lance                   Lance     @relation("LancePalangre_lance", fields: [lanceId], references: [id], onDelete: Cascade)
+  fechaFinFilado          DateTime? @map("fecha_fin_filado") @db.Date
+  horaFinFilado           Int?      @map("hora_fin_filado")
+  gradosLatFinFilado      Int?      @map("grados_lat_fin_filado")
+  minutosLatFinFiladoX100 Int?      @map("minutos_lat_fin_filado_x100")
+  gradosLonFinFilado      Int?      @map("grados_lon_fin_filado")
+  minutosLonFinFiladoX100 Int?      @map("minutos_lon_fin_filado_x100")
+  profundidadFinFiladoM   Int?      @map("profundidad_fin_filado_m")
+  fechaVirado             DateTime? @map("fecha_virado") @db.Date
+  horaIniVirado           Int?      @map("hora_ini_virado")
+  gradosLatIniVirado      Int?      @map("grados_lat_ini_virado")
+  minutosLatIniViradoX100 Int?      @map("minutos_lat_ini_virado_x100")
+  gradosLonIniVirado      Int?      @map("grados_lon_ini_virado")
+  minutosLonIniViradoX100 Int?      @map("minutos_lon_ini_virado_x100")
+  profundidadIniViradoM   Int?      @map("profundidad_ini_virado_m")
+  rumboViradoGrados       Int?      @map("rumbo_virado_grados")
+  palangreId              String?   @map("palangre_id") @db.Uuid
+  palangre                Palangre? @relation("LancePalangre_palangre", fields: [palangreId], references: [id], onDelete: Restrict)
+  largoLineaMadreM        Int?      @map("largo_linea_madre_m")
+  tramosLineaMadre        Int?      @map("tramos_linea_madre")
+  anzuelosTotal           Int?      @map("anzuelos_total")
+  anzuelosConCarnada      Int?      @map("anzuelos_con_carnada")
+  anzuelosSinCarnada      Int?      @map("anzuelos_sin_carnada")
+  carnada                 String?
 
   @@map("lances_palangre")
   @@schema("public")
@@ -827,6 +843,11 @@ model Muestra {
   conEstadio                    Boolean                 @default(false) @map("con_estadio")
   cargaPorEjemplares            Boolean                 @default(false) @map("carga_por_ejemplares")
   ejemplaresPorKg               Int?                    @map("ejemplares_por_kg")
+  /// Calamar: cuándo se tomó la muestra; puede ser el día siguiente al inicio del lance
+  fechaToma                     DateTime?               @map("fecha_toma") @db.Date
+  horaToma                      Int?                    @map("hora_toma")
+  /// Calamar: muestra en la que no se miden glándulas nidamentales ni hectocotilo
+  sinMedidasSexuales            Boolean                 @default(false) @map("sin_medidas_sexuales")
   comentarios                   String?
   muestraDetalleTalla_muestra   MuestraDetalleTalla[]   @relation("MuestraDetalleTalla_muestra")
   muestraDetalleEstadio_muestra MuestraDetalleEstadio[] @relation("MuestraDetalleEstadio_muestra")
@@ -883,6 +904,9 @@ model Submuestra {
   pesoEvisceradoGX10             Int?                    @map("peso_eviscerado_gx10")
   replecionGastrica              Int?                    @map("replecion_gastrica")
   edad                           Int?
+  nidamentalMm                   Int?                    @map("nidamental_mm")
+  hectocotiloTotalMm             Int?                    @map("hectocotilo_total_mm")
+  hectocotiloSinVentosasMm       Int?                    @map("hectocotilo_sin_ventosas_mm")
   comentarios                    String?
   itemContenidoGastrico_ejemplar ItemContenidoGastrico[] @relation("ItemContenidoGastrico_ejemplar")
 
@@ -1111,6 +1135,119 @@ model InformeMarea {
   @@schema("public")
 }
 
+/// Lance de calamar (una noche de pesca). La profundidad del fondo es `Lance.profundidadIniX10` y el descarte de producción, `Lance.descarteTotalG`
+model LancePotera {
+  lanceId             String @id @map("lance_id") @db.Uuid
+  lance               Lance  @relation("LancePotera_lance", fields: [lanceId], references: [id], onDelete: Cascade)
+  numeroLineas        Int?   @map("numero_lineas")
+  minutosPesca        Int?   @map("minutos_pesca")
+  /// Profundidad a la que trabajan las líneas, en metros ×10
+  profundidadLineaX10 Int?   @map("profundidad_linea_x10")
+
+  @@map("lances_potera")
+  @@schema("public")
+}
+
+/// Calamar: el arte de pesca del buque en la marea, una ficha por marea
+model ArtePoteras {
+  id                        String          @id @default(uuid()) @db.Uuid
+  mareaId                   String          @unique @map("marea_id") @db.Uuid
+  marea                     MareaDatos      @relation("ArtePoteras_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  maquinasSimples           Int?            @map("maquinas_simples")
+  maquinasDobles            Int?            @map("maquinas_dobles")
+  poterasPorLinea           Int?            @map("poteras_por_linea")
+  /// Metros ×100
+  distanciaPoterasMX100     Int?            @map("distancia_poteras_mx100")
+  lamparaPotera_artePoteras LamparaPotera[] @relation("LamparaPotera_artePoteras")
+
+  @@map("artes_poteras")
+  @@schema("public")
+}
+
+/// Un tipo de lámpara de la ficha de poteras: hasta 3 de cubierta y 3 submarinas
+model LamparaPotera {
+  id             String      @id @default(uuid()) @db.Uuid
+  artePoterasId  String      @map("arte_poteras_id") @db.Uuid
+  artePoteras    ArtePoteras @relation("LamparaPotera_artePoteras", fields: [artePoterasId], references: [id], onDelete: Cascade)
+  /// cubierta | submarina
+  ubicacion      String
+  /// 1 a 3 dentro de su ubicación
+  orden          Int
+  cantidad       Int?
+  color          String?
+  /// kW ×100, por lámpara
+  potenciaKwX100 Int?        @map("potencia_kw_x100")
+
+  @@unique([artePoterasId, ubicacion, orden])
+  @@map("lamparas_potera")
+  @@schema("public")
+}
+
+/// Calamar: día de la marea sin lance; la planilla de captura y esfuerzo lleva una fila por día
+model JornadaSinPesca {
+  id                       String         @id @default(uuid()) @db.Uuid
+  etapaId                  String         @map("etapa_id") @db.Uuid
+  etapa                    EtapaObservada @relation("JornadaSinPesca_etapa", fields: [etapaId], references: [id], onDelete: Cascade)
+  fecha                    DateTime       @db.Date
+  /// zarpada, arribo, en_puerto, navegando, explorando, trasbordo, en_rada, a_la_capa, averia
+  nota                     String
+  gradosLat                Int?           @map("grados_lat")
+  minutosLatX100           Int?           @map("minutos_lat_x100")
+  gradosLon                Int?           @map("grados_lon")
+  minutosLonX100           Int?           @map("minutos_lon_x100")
+  temperaturaSuperficieX10 Int?           @map("temperatura_superficie_x10")
+  comentarios              String?
+
+  @@unique([etapaId, fecha])
+  @@map("jornadas_sin_pesca")
+  @@schema("public")
+}
+
+/// Calamar: cuánto pesa el block de cada categoría de un producto de la marea
+model CategoriaBlock {
+  id              String        @id @default(uuid()) @db.Uuid
+  mareaProductoId String        @map("marea_producto_id") @db.Uuid
+  mareaProducto   MareaProducto @relation("CategoriaBlock_mareaProducto", fields: [mareaProductoId], references: [id], onDelete: Cascade)
+  categoria       String
+  pesoBlockG      Int           @map("peso_block_g")
+
+  @@unique([mareaProductoId, categoria])
+  @@map("categorias_block")
+  @@schema("public")
+}
+
+/// Historial de cambios hechos por el observador en OBS 2027, intacto. Solo lo consultan coordinador y administrador
+model CambioDato {
+  id                 String     @id @default(uuid()) @db.Uuid
+  mareaId            String     @map("marea_id") @db.Uuid
+  marea              MareaDatos @relation("CambioDato_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  /// Cuándo se hizo el cambio (ISO 8601, UTC)
+  momento            String
+  /// lance | captura | produccion | remanente | factor | importacion
+  entidad            String
+  /// alta | modificacion | baja
+  accion             String
+  /// Id del lance, del registro de producción o de la combinación; puede ya no existir
+  registroId         String?    @map("registro_id") @db.Uuid
+  nroLance           Int?       @map("nro_lance")
+  /// Día al que corresponde el dato (null en el factor de conversión)
+  fechaDato          DateTime?  @map("fecha_dato") @db.Date
+  /// UUID de OBS 2027, tal como vino en el archivo: el historial del observador no se traduce ni se modifica
+  especieId          String?    @map("especie_id") @db.Uuid
+  /// Gramos; en el factor de conversión, el factor ×100
+  anterior           Int?
+  nuevo              Int?
+  /// Disponible menos producción (peso vivo) y menos lo declarado sin procesar, de ese día y especie (de la marea en el palangre y en el factor), justo antes y justo después del cambio
+  diferenciaAntesG   Int?       @map("diferencia_antes_g")
+  diferenciaDespuesG Int?       @map("diferencia_despues_g")
+  /// Si ya había producción cargada contra la cual comparar al hacer el cambio
+  produccionCargada  Boolean    @default(false) @map("produccion_cargada")
+
+  @@index([mareaId])
+  @@map("cambios_datos")
+  @@schema("public")
+}
+
 // ============================================================================
 // ESQUEMA IMPORT (STAGING / ÁREA DE TRABAJO DE CORRECCIÓN)
 // ============================================================================
@@ -1127,59 +1264,70 @@ enum LoteEstado {
 }
 
 model LoteImportacion {
-  id                       String                           @id @default(uuid()) @db.Uuid
-  mareaId                  String                           @map("marea_id") @db.Uuid
-  marea                    Marea                            @relation(fields: [mareaId], references: [id], onDelete: Cascade)
-  archivoId                String?                          @map("archivo_id") @db.Uuid
-  archivo                  MareaArchivo?                    @relation(fields: [archivoId], references: [id], onDelete: SetNull)
+  id                       String        @id @default(uuid()) @db.Uuid
+  mareaId                  String        @map("marea_id") @db.Uuid
+  marea                    Marea         @relation(fields: [mareaId], references: [id], onDelete: Cascade)
+  archivoId                String?       @map("archivo_id") @db.Uuid
+  archivo                  MareaArchivo? @relation(fields: [archivoId], references: [id], onDelete: SetNull)
   sha256                   String
-  nombreArchivo            String                           @map("nombre_archivo")
+  nombreArchivo            String        @map("nombre_archivo")
   formato                  String
-  versionFormato           Int                              @map("version_formato")
-  versionApp               String                           @map("version_app")
-  generadoEn               DateTime                         @map("generado_en") @db.Timestamptz(6)
-  estado                   LoteEstado                       @default(RECIBIDO)
-  usuarioBloqueoId         String?                          @map("usuario_bloqueo_id") @db.Uuid
-  usuarioBloqueo           User?                            @relation("LoteBloqueadoPor", fields: [usuarioBloqueoId], references: [id], onDelete: SetNull)
-  fechaBloqueo             DateTime?                        @map("fecha_bloqueo") @db.Timestamptz(6)
-  consolidadoPorId         String?                          @map("consolidado_por_id") @db.Uuid
-  consolidadoPor           User?                            @relation("LoteConsolidadoPor", fields: [consolidadoPorId], references: [id], onDelete: SetNull)
-  fechaConsolidacion       DateTime?                        @map("fecha_consolidacion") @db.Timestamptz(6)
-  motivoReapertura         String?                          @map("motivo_reapertura")
-  motivoDiferenciaCabecera String?                          @map("motivo_diferencia_cabecera")
-  catalogosOriginales      Json                             @map("catalogos_originales")
-  resumenIngesta           Json?                            @map("resumen_ingesta")
-  creadoEn                 DateTime                         @default(now()) @map("creado_en") @db.Timestamptz(6)
-  actualizadoEn            DateTime                         @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  versionFormato           Int           @map("version_formato")
+  versionApp               String        @map("version_app")
+  generadoEn               DateTime      @map("generado_en") @db.Timestamptz(6)
+  estado                   LoteEstado    @default(RECIBIDO)
+  usuarioBloqueoId         String?       @map("usuario_bloqueo_id") @db.Uuid
+  usuarioBloqueo           User?         @relation("LoteBloqueadoPor", fields: [usuarioBloqueoId], references: [id], onDelete: SetNull)
+  fechaBloqueo             DateTime?     @map("fecha_bloqueo") @db.Timestamptz(6)
+  consolidadoPorId         String?       @map("consolidado_por_id") @db.Uuid
+  consolidadoPor           User?         @relation("LoteConsolidadoPor", fields: [consolidadoPorId], references: [id], onDelete: SetNull)
+  fechaConsolidacion       DateTime?     @map("fecha_consolidacion") @db.Timestamptz(6)
+  motivoReapertura         String?       @map("motivo_reapertura")
+  motivoDiferenciaCabecera String?       @map("motivo_diferencia_cabecera")
+  catalogosOriginales      Json          @map("catalogos_originales")
+  /// Identificador de la marea en OBS 2027: con él vuelve la marea corregida
+  obsMareaId               String?       @map("obs_marea_id") @db.Uuid
+  /// UUID de OBS 2027 de las especies frecuentes: ayuda de carga del observador, se devuelve igual
+  especiesFrecuentes       Json?         @map("especies_frecuentes")
+  resumenIngesta           Json?         @map("resumen_ingesta")
+  creadoEn                 DateTime      @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoEn            DateTime      @updatedAt @map("actualizado_en") @db.Timestamptz(6)
 
-  cambios                  ImportacionCambio[]
-  advertenciasAceptadas    ImportacionAdvertenciaAceptada[]
-  mareaDatos               ImpMareaDatos?
-  artes                    ImpMareaArte[]
-  productos                ImpMareaProducto[]
-  etapas                   ImpEtapaObservada[]
-  redes                    ImpRed[]
-  palangres                ImpPalangre[]
-  lances                   ImpLance[]
-  lancesArrastre           ImpLanceArrastre[]
-  lancesPalangre           ImpLancePalangre[]
-  capturas                 ImpCaptura[]
-  muestras                 ImpMuestra[]
-  detallesTalla            ImpMuestraDetalleTalla[]
-  detallesEstadio          ImpMuestraDetalleEstadio[]
-  submuestras              ImpSubmuestra[]
-  contenidosGastricos      ImpItemContenidoGastrico[]
-  producciones             ImpProduccion[]
-  remanentes               ImpRemanenteProduccion[]
-  fichaBuque               ImpFichaBuque?
-  equiposBuque             ImpEquipoBuque[]
-  pozosBuque               ImpPozoBuque[]
-  piezasPozo               ImpPiezaPozo[]
-  cotasPozo                ImpCotaPozo[]
-  cajonesBuque             ImpCajonBuque[]
-  croquisPozo              ImpCroquisPozo[]
-  notasBitacora            ImpNotaBitacora[]
-  informeMarea             ImpInformeMarea?
+  cambios               ImportacionCambio[]
+  advertenciasAceptadas ImportacionAdvertenciaAceptada[]
+  mareaDatos            ImpMareaDatos?
+  artes                 ImpMareaArte[]
+  productos             ImpMareaProducto[]
+  etapas                ImpEtapaObservada[]
+  redes                 ImpRed[]
+  palangres             ImpPalangre[]
+  lances                ImpLance[]
+  lancesArrastre        ImpLanceArrastre[]
+  lancesPalangre        ImpLancePalangre[]
+  capturas              ImpCaptura[]
+  muestras              ImpMuestra[]
+  detallesTalla         ImpMuestraDetalleTalla[]
+  detallesEstadio       ImpMuestraDetalleEstadio[]
+  submuestras           ImpSubmuestra[]
+  contenidosGastricos   ImpItemContenidoGastrico[]
+  producciones          ImpProduccion[]
+  remanentes            ImpRemanenteProduccion[]
+  fichaBuque            ImpFichaBuque?
+  equiposBuque          ImpEquipoBuque[]
+  pozosBuque            ImpPozoBuque[]
+  piezasPozo            ImpPiezaPozo[]
+  cotasPozo             ImpCotaPozo[]
+  cajonesBuque          ImpCajonBuque[]
+  croquisPozo           ImpCroquisPozo[]
+  notasBitacora         ImpNotaBitacora[]
+  informeMarea          ImpInformeMarea?
+  lancesPotera          ImpLancePotera[]
+  artePoteras           ImpArtePoteras?
+  lamparasPotera        ImpLamparaPotera[]
+  jornadasSinPesca      ImpJornadaSinPesca[]
+  categoriasBlock       ImpCategoriaBlock[]
+  cambiosObservador     ImpCambioDato[]
+  referenciasPendientes ImpReferenciaPendiente[]
 
   @@index([mareaId])
   @@index([mareaId, sha256])
@@ -1188,20 +1336,20 @@ model LoteImportacion {
 }
 
 model ImportacionCambio {
-  id            String          @id @default(uuid()) @db.Uuid
-  loteId        String          @map("lote_id") @db.Uuid
-  lote          LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
-  usuarioId     String?         @map("usuario_id") @db.Uuid
-  usuario       User?           @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
-  fechaHora     DateTime        @default(now()) @map("fecha_hora") @db.Timestamptz(6)
-  tabla         String
-  registroId    String          @map("registro_id")
-  campo         String
-  valorAnterior Json?           @map("valor_anterior")
-  valorNuevo    Json?           @map("valor_nuevo")
-  motivo        String?
-  esAccionMasiva Boolean        @default(false) @map("es_accion_masiva")
-  loteAccionId  String?         @map("lote_accion_id") @db.Uuid
+  id             String          @id @default(uuid()) @db.Uuid
+  loteId         String          @map("lote_id") @db.Uuid
+  lote           LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  usuarioId      String?         @map("usuario_id") @db.Uuid
+  usuario        User?           @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  fechaHora      DateTime        @default(now()) @map("fecha_hora") @db.Timestamptz(6)
+  tabla          String
+  registroId     String          @map("registro_id")
+  campo          String
+  valorAnterior  Json?           @map("valor_anterior")
+  valorNuevo     Json?           @map("valor_nuevo")
+  motivo         String?
+  esAccionMasiva Boolean         @default(false) @map("es_accion_masiva")
+  loteAccionId   String?         @map("lote_accion_id") @db.Uuid
 
   @@index([loteId, fechaHora])
   @@index([loteId, tabla, registroId])
@@ -1262,6 +1410,8 @@ model ImpMareaProducto {
   productoId           String?         @map("producto_id") @db.Uuid
   factorConversionX100 Int?            @map("factor_conversion_x100")
   factorBuqueX100      Int?            @map("factor_buque_x100")
+  categorias           String?
+  enDesuso             Boolean         @default(false) @map("en_desuso")
   comentarios          String?
 
   @@id([loteId, id])
@@ -1414,31 +1564,31 @@ model ImpRed {
 }
 
 model ImpLancePalangre {
-  loteId                   String          @map("lote_id") @db.Uuid
-  lote                     LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
-  lanceId                  String          @map("lance_id") @db.Uuid
-  fechaFinFilado           DateTime?       @map("fecha_fin_filado") @db.Date
-  horaFinFilado            Int?            @map("hora_fin_filado")
-  gradosLatFinFilado       Int?            @map("grados_lat_fin_filado")
-  minutosLatFinFiladoX100  Int?            @map("minutos_lat_fin_filado_x100")
-  gradosLonFinFilado       Int?            @map("grados_lon_fin_filado")
-  minutosLonFinFiladoX100  Int?            @map("minutos_lon_fin_filado_x100")
-  profundidadFinFiladoM    Int?            @map("profundidad_fin_filado_m")
-  fechaVirado              DateTime?       @map("fecha_virado") @db.Date
-  horaIniVirado            Int?            @map("hora_ini_virado")
-  gradosLatIniVirado       Int?            @map("grados_lat_ini_virado")
-  minutosLatIniViradoX100  Int?            @map("minutos_lat_ini_virado_x100")
-  gradosLonIniVirado       Int?            @map("grados_lon_ini_virado")
-  minutosLonIniViradoX100  Int?            @map("minutos_lon_ini_virado_x100")
-  profundidadIniViradoM    Int?            @map("profundidad_ini_virado_m")
-  rumboViradoGrados        Int?            @map("rumbo_virado_grados")
-  palangreId               String?         @map("palangre_id") @db.Uuid
-  largoLineaMadreM         Int?            @map("largo_linea_madre_m")
-  tramosLineaMadre         Int?            @map("tramos_linea_madre")
-  anzuelosTotal            Int?            @map("anzuelos_total")
-  anzuelosConCarnada       Int?            @map("anzuelos_con_carnada")
-  anzuelosSinCarnada       Int?            @map("anzuelos_sin_carnada")
-  carnada                  String?
+  loteId                  String          @map("lote_id") @db.Uuid
+  lote                    LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  lanceId                 String          @map("lance_id") @db.Uuid
+  fechaFinFilado          DateTime?       @map("fecha_fin_filado") @db.Date
+  horaFinFilado           Int?            @map("hora_fin_filado")
+  gradosLatFinFilado      Int?            @map("grados_lat_fin_filado")
+  minutosLatFinFiladoX100 Int?            @map("minutos_lat_fin_filado_x100")
+  gradosLonFinFilado      Int?            @map("grados_lon_fin_filado")
+  minutosLonFinFiladoX100 Int?            @map("minutos_lon_fin_filado_x100")
+  profundidadFinFiladoM   Int?            @map("profundidad_fin_filado_m")
+  fechaVirado             DateTime?       @map("fecha_virado") @db.Date
+  horaIniVirado           Int?            @map("hora_ini_virado")
+  gradosLatIniVirado      Int?            @map("grados_lat_ini_virado")
+  minutosLatIniViradoX100 Int?            @map("minutos_lat_ini_virado_x100")
+  gradosLonIniVirado      Int?            @map("grados_lon_ini_virado")
+  minutosLonIniViradoX100 Int?            @map("minutos_lon_ini_virado_x100")
+  profundidadIniViradoM   Int?            @map("profundidad_ini_virado_m")
+  rumboViradoGrados       Int?            @map("rumbo_virado_grados")
+  palangreId              String?         @map("palangre_id") @db.Uuid
+  largoLineaMadreM        Int?            @map("largo_linea_madre_m")
+  tramosLineaMadre        Int?            @map("tramos_linea_madre")
+  anzuelosTotal           Int?            @map("anzuelos_total")
+  anzuelosConCarnada      Int?            @map("anzuelos_con_carnada")
+  anzuelosSinCarnada      Int?            @map("anzuelos_sin_carnada")
+  carnada                 String?
 
   @@id([loteId, lanceId])
   @@map("imp_lances_palangre")
@@ -1510,6 +1660,9 @@ model ImpMuestra {
   conEstadio            Boolean         @default(false) @map("con_estadio")
   cargaPorEjemplares    Boolean         @default(false) @map("carga_por_ejemplares")
   ejemplaresPorKg       Int?            @map("ejemplares_por_kg")
+  fechaToma             DateTime?       @map("fecha_toma") @db.Date
+  horaToma              Int?            @map("hora_toma")
+  sinMedidasSexuales    Boolean         @default(false) @map("sin_medidas_sexuales")
   comentarios           String?
 
   @@id([loteId, id])
@@ -1554,22 +1707,25 @@ model ImpMuestraDetalleEstadio {
 }
 
 model ImpSubmuestra {
-  loteId             String          @map("lote_id") @db.Uuid
-  lote               LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
-  id                 String          @db.Uuid
-  muestraId          String          @map("muestra_id") @db.Uuid
-  nroEjemplar        Int             @map("nro_ejemplar")
-  sexo               Int?
-  estadio            Int?
-  largoTotalMm       Int?            @map("largo_total_mm")
-  largoEstandarMm    Int?            @map("largo_estandar_mm")
-  pesoTotalGX10      Int?            @map("peso_total_gx10")
-  pesoGonadaGX10     Int?            @map("peso_gonada_gx10")
-  pesoHigadoGX10     Int?            @map("peso_higado_gx10")
-  pesoEvisceradoGX10 Int?            @map("peso_eviscerado_gx10")
-  replecionGastrica  Int?            @map("replecion_gastrica")
-  edad               Int?
-  comentarios        String?
+  loteId                   String          @map("lote_id") @db.Uuid
+  lote                     LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  id                       String          @db.Uuid
+  muestraId                String          @map("muestra_id") @db.Uuid
+  nroEjemplar              Int             @map("nro_ejemplar")
+  sexo                     Int?
+  estadio                  Int?
+  largoTotalMm             Int?            @map("largo_total_mm")
+  largoEstandarMm          Int?            @map("largo_estandar_mm")
+  pesoTotalGX10            Int?            @map("peso_total_gx10")
+  pesoGonadaGX10           Int?            @map("peso_gonada_gx10")
+  pesoHigadoGX10           Int?            @map("peso_higado_gx10")
+  pesoEvisceradoGX10       Int?            @map("peso_eviscerado_gx10")
+  replecionGastrica        Int?            @map("replecion_gastrica")
+  edad                     Int?
+  nidamentalMm             Int?            @map("nidamental_mm")
+  hectocotiloTotalMm       Int?            @map("hectocotilo_total_mm")
+  hectocotiloSinVentosasMm Int?            @map("hectocotilo_sin_ventosas_mm")
+  comentarios              String?
 
   @@id([loteId, id])
   @@index([loteId, muestraId])
@@ -2393,4 +2549,122 @@ model EscenarioSimulacion {
 
   @@map("escenarios_simulacion")
   @@schema("public")
+}
+
+model ImpLancePotera {
+  loteId              String          @map("lote_id") @db.Uuid
+  lote                LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  lanceId             String          @map("lance_id") @db.Uuid
+  numeroLineas        Int?            @map("numero_lineas")
+  minutosPesca        Int?            @map("minutos_pesca")
+  profundidadLineaX10 Int?            @map("profundidad_linea_x10")
+
+  @@id([loteId, lanceId])
+  @@map("imp_lances_potera")
+  @@schema("import")
+}
+
+model ImpArtePoteras {
+  loteId                String          @id @map("lote_id") @db.Uuid
+  lote                  LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  id                    String          @db.Uuid
+  maquinasSimples       Int?            @map("maquinas_simples")
+  maquinasDobles        Int?            @map("maquinas_dobles")
+  poterasPorLinea       Int?            @map("poteras_por_linea")
+  distanciaPoterasMX100 Int?            @map("distancia_poteras_mx100")
+
+  @@map("imp_artes_poteras")
+  @@schema("import")
+}
+
+model ImpLamparaPotera {
+  loteId         String          @map("lote_id") @db.Uuid
+  lote           LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  id             String          @db.Uuid
+  ubicacion      String
+  orden          Int
+  cantidad       Int?
+  color          String?
+  potenciaKwX100 Int?            @map("potencia_kw_x100")
+
+  @@id([loteId, id])
+  @@map("imp_lamparas_potera")
+  @@schema("import")
+}
+
+model ImpJornadaSinPesca {
+  loteId                   String          @map("lote_id") @db.Uuid
+  lote                     LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  id                       String          @db.Uuid
+  etapaId                  String          @map("etapa_id") @db.Uuid
+  fecha                    DateTime?       @db.Date
+  nota                     String
+  gradosLat                Int?            @map("grados_lat")
+  minutosLatX100           Int?            @map("minutos_lat_x100")
+  gradosLon                Int?            @map("grados_lon")
+  minutosLonX100           Int?            @map("minutos_lon_x100")
+  temperaturaSuperficieX10 Int?            @map("temperatura_superficie_x10")
+  comentarios              String?
+
+  @@id([loteId, id])
+  @@index([loteId, etapaId])
+  @@map("imp_jornadas_sin_pesca")
+  @@schema("import")
+}
+
+model ImpCategoriaBlock {
+  loteId          String          @map("lote_id") @db.Uuid
+  lote            LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  id              String          @db.Uuid
+  mareaProductoId String          @map("marea_producto_id") @db.Uuid
+  categoria       String
+  pesoBlockG      Int             @map("peso_block_g")
+
+  @@id([loteId, id])
+  @@index([loteId, mareaProductoId])
+  @@map("imp_categorias_block")
+  @@schema("import")
+}
+
+/// Historial del observador, tal como vino en el archivo (ver CambioDato)
+model ImpCambioDato {
+  loteId             String          @map("lote_id") @db.Uuid
+  lote               LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  id                 String          @db.Uuid
+  momento            String
+  entidad            String
+  accion             String
+  registroId         String?         @map("registro_id") @db.Uuid
+  nroLance           Int?            @map("nro_lance")
+  fechaDato          DateTime?       @map("fecha_dato") @db.Date
+  especieId          String?         @map("especie_id") @db.Uuid
+  anterior           Int?
+  nuevo              Int?
+  diferenciaAntesG   Int?            @map("diferencia_antes_g")
+  diferenciaDespuesG Int?            @map("diferencia_despues_g")
+  produccionCargada  Boolean         @default(false) @map("produccion_cargada")
+
+  @@id([loteId, id])
+  @@map("imp_cambios_datos")
+  @@schema("import")
+}
+
+/// Dato del archivo que apunta a un catálogo sin equivalente en SIGMA. Mientras haya alguno, la marea se ve pero no se corrige. Al conciliarlo se completa el registro y se borra la fila
+model ImpReferenciaPendiente {
+  loteId     String          @map("lote_id") @db.Uuid
+  lote       LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  id         String          @default(uuid()) @db.Uuid
+  /// Registro y campo que quedaron sin resolver (en imp_mareas_artes, el registro es el propio arte)
+  tabla      String
+  registroId String          @map("registro_id") @db.Uuid
+  campo      String
+  /// especie | puerto | arte | producto
+  entidad    String
+  obsUuid    String          @map("obs_uuid") @db.Uuid
+
+  @@id([loteId, id])
+  @@unique([loteId, tabla, registroId, campo])
+  @@index([loteId, entidad, obsUuid])
+  @@map("imp_referencias_pendientes")
+  @@schema("import")
 }
