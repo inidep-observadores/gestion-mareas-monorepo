@@ -2,11 +2,13 @@ import {
     BadRequestException,
     Body,
     Controller,
+    DefaultValuePipe,
     Delete,
     Get,
     Param,
+    ParseBoolPipe,
+    ParseIntPipe,
     ParseUUIDPipe,
-    Patch,
     Post,
     Query,
     Res,
@@ -21,6 +23,7 @@ import { ValidRoles } from '../auth/interfaces';
 import { IngestaMareaService } from './ingesta-marea.service';
 import { ConciliacionMareaService } from './conciliacion-marea.service';
 import { ValidacionMareaService } from './validacion-marea.service';
+import { OperacionesMareaService } from './operaciones-marea.service';
 import { CorreccionMareaService } from './correccion-marea.service';
 import { ConsolidacionMareaService } from './consolidacion-marea.service';
 import { ExportacionMareaService } from './exportacion-marea.service';
@@ -29,16 +32,17 @@ import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
 import { ConciliarCatalogosDto, ImportarMareaOpcionesDto } from './dto/importar-marea.dto';
 import {
     AceptarAdvertenciaDto,
-    ActualizarRegistroStagingDto,
+    CambiarFactorDto,
     ConsolidarLoteDto,
     ConvertirDescartesDto,
-    CrearRegistroStagingDto,
     DesplazarFechasDto,
     GuardarProduccionDiaDto,
+    OperacionDto,
     ReabrirLoteDto,
     ReasignarLoteDto,
     RecalcularPesosDto,
     ReemplazarEspecieDto,
+    UnificarArtesDto,
 } from './dto/correccion-marea.dto';
 
 @Controller('datos-marea')
@@ -49,6 +53,7 @@ export class DatosMareaController {
         private readonly conciliacionService: ConciliacionMareaService,
         private readonly validacionService: ValidacionMareaService,
         private readonly correccionService: CorreccionMareaService,
+        private readonly operacionesService: OperacionesMareaService,
         private readonly consolidacionService: ConsolidacionMareaService,
         private readonly exportacionService: ExportacionMareaService,
         private readonly informeWordService: InformeWordService,
@@ -141,50 +146,25 @@ export class DatosMareaController {
         return this.correccionService.reasignarLote(loteId, dto);
     }
 
-    @Patch('lotes/:loteId/registro')
-    actualizarRegistro(
-        @Param('loteId', ParseUUIDPipe) loteId: string,
-        @Body() dto: ActualizarRegistroStagingDto,
-        @GetUser() user: User,
-    ) {
-        return this.correccionService.actualizarRegistro(loteId, dto, user.id);
+    /** Con `simular`, dice qué cambiaría sin guardarlo. */
+    @Post('lotes/:loteId/operaciones')
+    corregir(@Param('loteId', ParseUUIDPipe) loteId: string, @Query('simular', new DefaultValuePipe(false), ParseBoolPipe) simular: boolean, @Body() dto: OperacionDto, @GetUser() user: User) {
+        return this.correccionService.corregir(loteId, dto, user.id, simular);
     }
 
-    @Post('lotes/:loteId/registro')
-    crearRegistro(
-        @Param('loteId', ParseUUIDPipe) loteId: string,
-        @Body() dto: CrearRegistroStagingDto,
-        @GetUser() user: User,
-    ) {
-        return this.correccionService.crearRegistro(loteId, dto, user.id);
+    @Get('lotes/:loteId/operaciones')
+    obtenerHistorial(@Param('loteId', ParseUUIDPipe) loteId: string, @Query('pagina', new DefaultValuePipe(1), ParseIntPipe) pagina: number) {
+        return this.operacionesService.historial(loteId, Math.max(1, pagina));
+    }
+
+    @Post('lotes/:loteId/operaciones/:operacionId/deshacer')
+    deshacerOperacion(@Param('loteId', ParseUUIDPipe) loteId: string, @Param('operacionId', ParseUUIDPipe) operacionId: string, @GetUser() user: User) {
+        return this.operacionesService.deshacer(loteId, operacionId, user.id);
     }
 
     @Post('lotes/:loteId/produccion-dia')
-    guardarProduccionDia(
-        @Param('loteId', ParseUUIDPipe) loteId: string,
-        @Body() dto: GuardarProduccionDiaDto,
-        @GetUser() user: User,
-    ) {
+    guardarProduccionDia(@Param('loteId', ParseUUIDPipe) loteId: string, @Body() dto: GuardarProduccionDiaDto, @GetUser() user: User) {
         return this.correccionService.guardarProduccionDia(loteId, dto, user.id);
-    }
-
-    @Delete('lotes/:loteId/registro/:tabla/:registroId')
-    eliminarRegistro(
-        @Param('loteId', ParseUUIDPipe) loteId: string,
-        @Param('tabla') tabla: string,
-        @Param('registroId', ParseUUIDPipe) registroId: string,
-        @GetUser() user: User,
-    ) {
-        return this.correccionService.eliminarRegistro(loteId, tabla, registroId, user.id);
-    }
-
-    @Post('lotes/:loteId/cambios/:cambioId/deshacer')
-    deshacerCambio(
-        @Param('loteId', ParseUUIDPipe) loteId: string,
-        @Param('cambioId', ParseUUIDPipe) cambioId: string,
-        @GetUser() user: User,
-    ) {
-        return this.correccionService.deshacerCambio(loteId, cambioId, user.id);
     }
 
     @Post('lotes/:loteId/advertencias/aceptar')
@@ -209,49 +189,34 @@ export class DatosMareaController {
     // ACCIONES MASIVAS Y CONTROL PRODUCCIÓN
     // =========================================================================
 
-    @Get('lotes/:loteId/acciones/reemplazar-especie/preview')
-    previsualizarReemplazoEspecie(
-        @Param('loteId', ParseUUIDPipe) loteId: string,
-        @Query('especieOrigenId', ParseUUIDPipe) especieOrigenId: string,
-        @Query('especieDestinoId', ParseUUIDPipe) especieDestinoId: string,
-    ) {
-        return this.correccionService.previsualizarReemplazoEspecie(loteId, especieOrigenId, especieDestinoId);
-    }
-
     @Post('lotes/:loteId/acciones/reemplazar-especie')
-    reemplazarEspecie(
-        @Param('loteId', ParseUUIDPipe) loteId: string,
-        @Body() dto: ReemplazarEspecieDto,
-        @GetUser() user: User,
-    ) {
-        return this.correccionService.reemplazarEspecie(loteId, dto, user.id);
+    reemplazarEspecie(@Param('loteId', ParseUUIDPipe) loteId: string, @Query('simular', new DefaultValuePipe(false), ParseBoolPipe) simular: boolean, @Body() dto: ReemplazarEspecieDto, @GetUser() user: User) {
+        return this.correccionService.reemplazarEspecie(loteId, dto, user.id, simular);
     }
 
     @Post('lotes/:loteId/acciones/recalcular-pesos')
-    recalcularPesos(
-        @Param('loteId', ParseUUIDPipe) loteId: string,
-        @Body() dto: RecalcularPesosDto,
-        @GetUser() user: User,
-    ) {
-        return this.correccionService.recalcularPesosMuestras(loteId, dto, user.id);
+    recalcularPesosMuestras(@Param('loteId', ParseUUIDPipe) loteId: string, @Query('simular', new DefaultValuePipe(false), ParseBoolPipe) simular: boolean, @Body() dto: RecalcularPesosDto, @GetUser() user: User) {
+        return this.correccionService.recalcularPesosMuestras(loteId, dto, user.id, simular);
     }
 
     @Post('lotes/:loteId/acciones/convertir-descartes')
-    convertirDescartes(
-        @Param('loteId', ParseUUIDPipe) loteId: string,
-        @Body() dto: ConvertirDescartesDto,
-        @GetUser() user: User,
-    ) {
-        return this.correccionService.convertirDescartes(loteId, dto, user.id);
+    convertirDescartes(@Param('loteId', ParseUUIDPipe) loteId: string, @Query('simular', new DefaultValuePipe(false), ParseBoolPipe) simular: boolean, @Body() dto: ConvertirDescartesDto, @GetUser() user: User) {
+        return this.correccionService.convertirDescartes(loteId, dto, user.id, simular);
     }
 
     @Post('lotes/:loteId/acciones/desplazar-fechas')
-    desplazarFechas(
-        @Param('loteId', ParseUUIDPipe) loteId: string,
-        @Body() dto: DesplazarFechasDto,
-        @GetUser() user: User,
-    ) {
-        return this.correccionService.desplazarFechasLances(loteId, dto, user.id);
+    desplazarFechasLances(@Param('loteId', ParseUUIDPipe) loteId: string, @Query('simular', new DefaultValuePipe(false), ParseBoolPipe) simular: boolean, @Body() dto: DesplazarFechasDto, @GetUser() user: User) {
+        return this.correccionService.desplazarFechasLances(loteId, dto, user.id, simular);
+    }
+
+    @Post('lotes/:loteId/acciones/unificar-artes')
+    unificarArtes(@Param('loteId', ParseUUIDPipe) loteId: string, @Query('simular', new DefaultValuePipe(false), ParseBoolPipe) simular: boolean, @Body() dto: UnificarArtesDto, @GetUser() user: User) {
+        return this.correccionService.unificarArtes(loteId, dto, user.id, simular);
+    }
+
+    @Post('lotes/:loteId/acciones/cambiar-factor')
+    cambiarFactor(@Param('loteId', ParseUUIDPipe) loteId: string, @Query('simular', new DefaultValuePipe(false), ParseBoolPipe) simular: boolean, @Body() dto: CambiarFactorDto, @GetUser() user: User) {
+        return this.correccionService.cambiarFactor(loteId, dto, user.id, simular);
     }
 
     @Get('lotes/:loteId/control-produccion')

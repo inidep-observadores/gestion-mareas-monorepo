@@ -144,7 +144,7 @@
                   <button
                     type="button"
                     tabindex="-1"
-                    @click="pedirEliminarFila(f, i)"
+                    @click="filas.splice(i, 1)"
                     class="px-1.5 py-1 rounded-md text-error hover:bg-error/10 font-bold text-xs transition-all"
                     title="Eliminar especie"
                   >
@@ -184,28 +184,16 @@
       </table>
     </div>
 
-    <ConfirmationDialog
-      :show="!!filaAEliminar"
-      title="Eliminar Captura"
-      message="¿Confirma que desea eliminar esta especie de la captura del lance?"
-      confirmText="Eliminar"
-      confirmButtonClass="bg-error hover:bg-error/90 shadow-error/20"
-      @close="filaAEliminar = null"
-      @confirm="confirmarEliminarFila"
-    />
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { toast } from 'vue-sonner';
-import ConfirmationDialog from '@/components/common/ConfirmationDialog.vue';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
 import SelectInput from '@/components/common/SelectInput.vue';
 import Button from '@/components/ui/Button.vue';
 import { calcularCapturas, pesoPorIndividuoG, pideIndividuos, type DatoCaptura } from '../domain/captura';
-import datosMareaService from '../services/datos-marea.service';
-import { fmtKg } from '../types/correccion.types';
+import { aEscala, fmtKg } from '../types/correccion.types';
 
 interface FilaUI {
   localKey: string;
@@ -220,8 +208,6 @@ interface FilaUI {
 }
 
 const props = defineProps<{
-  loteId: string;
-  lanceId: string;
   capturas: any[];
   capturaTotalG: number | null;
   especies: any[];
@@ -230,11 +216,8 @@ const props = defineProps<{
   esPropietario: boolean;
 }>();
 
-const emit = defineEmits<{ (e: 'actualizado'): void }>();
-
 const raiz = ref<HTMLElement | null>(null);
 const filas = ref<FilaUI[]>([]);
-const filaAEliminar = ref<{ fila: FilaUI; idx: number } | null>(null);
 
 const opcionesMetodoCaptura = [
   { value: 0, label: 'kg' },
@@ -366,57 +349,20 @@ function teclas(e: KeyboardEvent) {
   }
 }
 
-async function guardarCambios(lanceIdOverride?: string) {
-  const targetLanceId = lanceIdOverride || props.lanceId;
-  for (let idx = 0; idx < filas.value.length; idx++) {
-    const f = filas.value[idx];
-    if (!f.especieId) {
-      throw new Error(`Seleccione una especie en la fila ${idx + 1} de captura por especie.`);
-    }
-  }
-
-  for (let idx = 0; idx < filas.value.length; idx++) {
-    const f = filas.value[idx];
-    const payload = {
-      especieId: f.especieId,
-      tipoDatoCaptura: f.tipoDatoCaptura,
-      datoCapturaX100: Math.round((f.datoCaptura || 0) * 100),
-      tipoDatoDescarte: f.datoDescarte !== null ? f.tipoDatoDescarte : null,
-      datoDescarteX100: f.datoDescarte !== null ? Math.round((f.datoDescarte || 0) * 100) : null,
-      piezas: f.piezas !== null && f.piezas !== undefined && String(f.piezas) !== '' ? Number(f.piezas) : null,
-    };
-    if (f.id) {
-      await datosMareaService.actualizarRegistro(props.loteId, 'imp_capturas', f.id, payload);
-    } else {
-      await datosMareaService.crearRegistro(props.loteId, 'imp_capturas', {
-        ...payload,
-        lanceId: targetLanceId,
-        numeroOrden: idx + 1,
-      });
-    }
-  }
+/** Las capturas como se guardan con el lance. Las que se quitaron de la grilla se borran al guardarlo. */
+function leerCapturas() {
+  const sinEspecie = filas.value.findIndex((f) => !f.especieId);
+  if (sinEspecie >= 0) throw new Error(`Seleccione una especie en la fila ${sinEspecie + 1} de captura por especie.`);
+  return filas.value.map((f) => ({
+    id: f.id,
+    especieId: f.especieId,
+    tipoDatoCaptura: f.tipoDatoCaptura,
+    datoCapturaX100: aEscala(f.datoCaptura, 100) ?? 0,
+    tipoDatoDescarte: f.tipoDatoDescarte,
+    datoDescarteX100: aEscala(f.datoDescarte, 100) ?? 0,
+    piezas: aEscala(f.piezas, 1),
+  }));
 }
 
-function pedirEliminarFila(f: FilaUI, idx: number) {
-  if (!f.id) {
-    filas.value.splice(idx, 1);
-    return;
-  }
-  filaAEliminar.value = { fila: f, idx };
-}
-
-async function confirmarEliminarFila() {
-  const item = filaAEliminar.value;
-  filaAEliminar.value = null;
-  if (!item?.fila.id) return;
-  try {
-    await datosMareaService.eliminarRegistro(props.loteId, 'imp_capturas', item.fila.id);
-    toast.success('Captura eliminada.');
-    emit('actualizado');
-  } catch (e: any) {
-    toast.error(e.message || 'No se pudo eliminar.');
-  }
-}
-
-defineExpose({ guardarCambios });
+defineExpose({ leerCapturas });
 </script>

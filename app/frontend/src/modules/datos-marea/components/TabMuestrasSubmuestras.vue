@@ -21,7 +21,7 @@
             ? 'Este lance no tiene muestras. Cargue la primera con «Agregar» (tecla Ins).'
             : 'Todavía no hay muestras en esta marea. Cargue la primera con «Agregar» (tecla Ins).'
         "
-        :ocupada="modalMuestraAbierto || modalSubmuestraAbierto || confirmEliminarAbierto"
+        :ocupada="modalMuestraAbierto || modalSubmuestraAbierto || !!aEliminar"
         :readonly="!esPropietario"
         @agregar="abrirFormMuestra(null)"
         @editar="abrirFormMuestra($event)"
@@ -130,26 +130,18 @@
       @actualizado="emit('actualizado')"
     />
 
-    <ConfirmationDialog
-      :show="confirmEliminarAbierto"
-      title="Eliminar Muestra"
-      :message="`¿Confirma que desea eliminar la muestra del Lance #${muestraAEliminar?.nroLance ?? ''} (${muestraAEliminar?.especieLabel ?? ''}) con todas sus tallas y submuestras?`"
-      confirmText="Eliminar"
-      confirmButtonClass="bg-error hover:bg-error/90 shadow-error/20"
-      @close="confirmEliminarAbierto = false"
-      @confirm="ejecutarEliminar"
-    />
+    <DialogoEliminar :lote-id="lote.id" :registro="aEliminar" @cerrar="aEliminar = null" @eliminado="emit('actualizado')" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
-import ConfirmationDialog from '@/components/common/ConfirmationDialog.vue';
 import SelectInput from '@/components/common/SelectInput.vue';
 import { resumenTallas } from '../domain/muestra';
 import datosMareaService from '../services/datos-marea.service';
 import { fmtFechaUI, fmtKg } from '../types/correccion.types';
+import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
 import HistogramaTallas from './HistogramaTallas.vue';
 import FormMuestraModal from './obs/FormMuestraModal.vue';
 import FormSubmuestraModal from './obs/FormSubmuestraModal.vue';
@@ -170,8 +162,7 @@ const muestraSeleccionadaId = ref<string | null>(null);
 const modalMuestraAbierto = ref(false);
 const muestraEditando = ref<any | null>(null);
 const modalSubmuestraAbierto = ref(false);
-const confirmEliminarAbierto = ref(false);
-const muestraAEliminar = ref<any | null>(null);
+const aEliminar = ref<RegistroAEliminar | null>(null);
 
 watch(
   () => props.lanceFiltroInicial,
@@ -296,21 +287,6 @@ function abrirFormMuestra(m: any | null) {
 }
 
 function confirmarEliminar(m: any) {
-  muestraAEliminar.value = m;
-  confirmEliminarAbierto.value = true;
-}
-
-async function ejecutarEliminar() {
-  const m = muestraAEliminar.value;
-  confirmEliminarAbierto.value = false;
-  muestraAEliminar.value = null;
-  if (!m) return;
-  try {
-    await datosMareaService.eliminarRegistro(props.lote.id, 'imp_muestras', m.id);
-    toast.success('Muestra eliminada.');
-    emit('actualizado');
-  } catch (e: any) {
-    toast.error(e.message || 'No se pudo eliminar.');
-  }
+  aEliminar.value = { tabla: 'imp_muestras', id: m.id, etiqueta: `la muestra de ${m.especieVulgar} del lance ${m.nroLance}` };
 }
 </script>

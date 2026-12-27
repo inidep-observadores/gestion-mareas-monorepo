@@ -246,7 +246,18 @@ Probada en una base temporal: las tres mareas reales entran con todos sus datos 
 
 **Para las fases 7 a 10:** el hallazgo trae el registro y el campo exactos. Hoy «Ir a corregir» abre el lance, la muestra o el día; llegar al ejemplar y al campo depende de los formularios nuevos.
 
-**Para la fase 7:** `crearRegistro` no asigna id a la ficha ni al informe, y al crear un lance de poteras agrega datos de arrastre.
+**Fase 7 (motor de corrección), terminada el 27/12/2026.**
+
+- Un solo camino para escribir: `motor-correccion.ts` trabaja sobre la marea en memoria y `operaciones-marea.service.ts` la guarda en una transacción, con el lote bloqueado. Exige tener la marea tomada y conciliada.
+- Lo editable sale del contrato del archivo (`campos-editables.ts`), con sus tipos y límites; lo demás se rechaza. Lo que no cambia no se vuelve a revisar, porque puede haber llegado incompleto.
+- Cada operación (un formulario, un borrado, una acción masiva) queda en `import.importacion_operaciones` con sus cambios y **se deshace entera**. Si después se tocó lo mismo, pide deshacer primero lo más reciente.
+- Los borrados y las acciones masivas se **simulan** antes: se muestra qué se pierde o cuánto cambia, y los conflictos. Lo que está en uso no se borra y se dice dónde.
+- Acciones masivas: reemplazar especie, mover fechas, unidad de los descartes (dos modos), recalcular pesos (también regenera las tallas de las muestras por ejemplares), unificar redes o palangres y cambiar un factor.
+- El motor ya admite estadíos, contenido gástrico, equipos y lo de calamar; sus **pantallas** llegan en las fases 8 a 10.
+- Verificado: pruebas del motor, cada operación contra la base con el ejemplo y las tres mareas reales (hacer, deshacer, marea y archivo idénticos) y los formularios guardando sin cambios en los tres artes.
+- La migración `20261227120000_obs2027_operaciones` es nueva. Convierte las correcciones anteriores en operaciones de tipo «previa», que no se deshacen.
+
+**Para las fases 8 a 10:** el formulario de lance todavía muestra en poteras las reglas y la disposición generales (solo se ocultó la sección de arrastre, que agregaba datos vacíos); en poteras la producción no muestra las cajas, aunque las conserva; las fechas del formulario de lance se ven cortadas en pantallas angostas.
 
 **Para la fase 11:** la consolidación todavía admite advertencias sin aceptar, si se confirma, y no guarda en las tablas definitivas lo de calamar, el historial ni las correcciones.
 

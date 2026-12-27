@@ -8,7 +8,7 @@
       :filas="produccionesEnriquecidas"
       vacio="Todavía no hay registros de producción en esta marea."
       :filtro-fecha="true"
-      :ocupada="modalProdAbierto || modalCombAbierto || modalDiaLangostinoAbierto || modalDiaBolsasAbierto || !!confirmEliminar"
+      :ocupada="modalProdAbierto || modalCombAbierto || modalDiaLangostinoAbierto || modalDiaBolsasAbierto || !!aEliminar"
       :readonly="!esPropietario"
       @agregar="abrirNuevaProd"
       @editar="abrirEditarProd($event)"
@@ -549,22 +549,13 @@
       </div>
     </VentanaOBS>
 
-    <ConfirmationDialog
-      :show="!!confirmEliminar"
-      :title="confirmEliminar?.titulo ?? ''"
-      :message="confirmEliminar?.mensaje ?? ''"
-      confirmText="Eliminar"
-      confirmButtonClass="bg-error hover:bg-error/90 shadow-error/20"
-      @close="confirmEliminar = null"
-      @confirm="ejecutarEliminar"
-    />
+    <DialogoEliminar :lote-id="lote.id" :registro="aEliminar" @cerrar="aEliminar = null" @eliminado="emit('actualizado')" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
-import ConfirmationDialog from '@/components/common/ConfirmationDialog.vue';
 import DatePicker from '@/components/common/DatePicker.vue';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
 import SelectInput from '@/components/common/SelectInput.vue';
@@ -582,6 +573,7 @@ import {
 } from '../domain/produccion';
 import datosMareaService from '../services/datos-marea.service';
 import { fmtFecha, fmtFechaUI, fmtKg } from '../types/correccion.types';
+import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
 import ListaOBS, { type ColumnaOBS } from './obs/ListaOBS.vue';
 import VentanaOBS from './obs/VentanaOBS.vue';
 
@@ -634,7 +626,7 @@ const prodEditId = ref<string | null>(null);
 const modalCombAbierto = ref(false);
 const modalDiaLangostinoAbierto = ref(false);
 const modalDiaBolsasAbierto = ref(false);
-const confirmEliminar = ref<{ tabla: string; id: string; titulo: string; mensaje: string } | null>(null);
+const aEliminar = ref<RegistroAEliminar | null>(null);
 
 const formProd = reactive({
   fecha: '' as string | null,
@@ -905,17 +897,10 @@ async function guardarRemanenteInline(b: any, e: Event) {
     const existente = (props.lote.remanentes ?? []).find(
       (r: any) => String(r.fecha).slice(0, 10) === String(b.fecha).slice(0, 10) && r.especieId === b.especieId,
     );
-    if (existente) {
-      await datosMareaService.actualizarRegistro(props.lote.id, 'imp_remanentes_produccion', existente.id, {
-        cantidadEstimadaG: g,
-      });
-    } else {
-      await datosMareaService.crearRegistro(props.lote.id, 'imp_remanentes_produccion', {
-        fecha: String(b.fecha).slice(0, 10),
-        especieId: b.especieId,
-        cantidadEstimadaG: g,
-      });
-    }
+    await datosMareaService.guardar(props.lote.id, 'imp_remanentes_produccion', {
+      id: existente?.id,
+      datos: { fecha: String(b.fecha).slice(0, 10), especieId: b.especieId, remanenteG: g },
+    });
     toast.success('Remanente actualizado.');
     emit('actualizado');
   } catch (err: any) {
@@ -966,9 +951,10 @@ async function intentarGuardarProd() {
     return;
   }
   guardando.value = true;
-  const cajas = mp.porCajas ? formProd.cajas : null;
-  const bolsas = mp.porBolsas ? formProd.bolsas : null;
-  const piezas = mp.porBolsas ? formProd.piezas : null;
+  // Lo que este producto no muestra se conserva como estaba (al cambiar de combinación se vacía)
+  const cajas = mp.porBolsas ? null : formProd.cajas;
+  const bolsas = mp.porCajas ? null : formProd.bolsas;
+  const piezas = mp.porCajas ? null : formProd.piezas;
   const pesoG = mp.porCajas && cajas && cajas > 0 ? pesoDeCajasG(cajas) : Math.round((formProd.pesoKg || 0) * 1000);
   const payload = {
     fecha: fmtFecha(formProd.fecha),
@@ -983,16 +969,8 @@ async function intentarGuardarProd() {
     comentarios: formProd.comentarios || null,
   };
   try {
-    if (prodEditId.value) {
-      await datosMareaService.actualizarRegistro(props.lote.id, 'imp_producciones', prodEditId.value, payload);
-      toast.success('Producción actualizada.');
-    } else {
-      await datosMareaService.crearRegistro(props.lote.id, 'imp_producciones', {
-        ...payload,
-        numeroOrden: (props.lote.producciones?.length ?? 0) + 1,
-      });
-      toast.success('Producción agregada.');
-    }
+    await datosMareaService.guardar(props.lote.id, 'imp_producciones', { id: prodEditId.value, datos: payload });
+    toast.success(prodEditId.value ? 'Producción actualizada.' : 'Producción agregada.');
     modalProdAbierto.value = false;
     emit('actualizado');
   } catch (e: any) {
@@ -1016,11 +994,11 @@ async function guardarComb() {
   }
   guardando.value = true;
   try {
-    await datosMareaService.crearRegistro(props.lote.id, 'imp_mareas_productos', {
+    await datosMareaService.guardar(props.lote.id, 'imp_mareas_productos', { datos: {
       especieId: formComb.especieId,
       productoId: formComb.productoId,
       factorConversionX100: Math.round((formComb.factor || 1) * 100),
-    });
+    } });
     modalCombAbierto.value = false;
     toast.success('Combinación agregada.');
     emit('actualizado');
@@ -1123,33 +1101,10 @@ async function guardarDiaBolsas() {
 }
 
 function pedirEliminarProd(p: any) {
-  confirmEliminar.value = {
-    tabla: 'imp_producciones',
-    id: p.id,
-    titulo: 'Eliminar Producción',
-    mensaje: `¿Confirma que desea eliminar el registro del ${fmtFechaUI(p.fecha)} (${p.especieNombre})?`,
-  };
+  aEliminar.value = { tabla: 'imp_producciones', id: p.id, etiqueta: `la producción de ${p.especieNombre} del ${fmtFechaUI(p.fecha)}` };
 }
 
 function pedirEliminarComb(c: any) {
-  confirmEliminar.value = {
-    tabla: 'imp_mareas_productos',
-    id: c.id,
-    titulo: 'Quitar Combinación',
-    mensaje: `¿Confirma que desea quitar «${c.especieNombre} · ${c.productoCodigo}»?`,
-  };
-}
-
-async function ejecutarEliminar() {
-  const item = confirmEliminar.value;
-  confirmEliminar.value = null;
-  if (!item) return;
-  try {
-    await datosMareaService.eliminarRegistro(props.lote.id, item.tabla, item.id);
-    toast.success('Registro eliminado.');
-    emit('actualizado');
-  } catch (e: any) {
-    toast.error(e.message || 'No se pudo eliminar.');
-  }
+  aEliminar.value = { tabla: 'imp_mareas_productos', id: c.id, etiqueta: `el producto «${c.especieNombre} · ${c.productoCodigo}»` };
 }
 </script>

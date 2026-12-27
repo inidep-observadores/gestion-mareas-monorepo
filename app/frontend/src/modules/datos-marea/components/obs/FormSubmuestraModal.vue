@@ -95,7 +95,7 @@
                   <button
                     type="button"
                     tabindex="-1"
-                    @click="quitarEjemplar(f, i)"
+                    @click="quitarEjemplar(i)"
                     class="px-1.5 py-1 rounded text-error hover:bg-error/10 font-bold text-xs"
                     title="Eliminar ejemplar"
                   >
@@ -145,6 +145,7 @@ import SelectInput from '@/components/common/SelectInput.vue';
 import { ESTADIOS, estadioMaximo } from '../../domain/muestra';
 import { REPLECIONES, SEXOS, validarEjemplar } from '../../domain/submuestra';
 import datosMareaService from '../../services/datos-marea.service';
+import { aEscala } from '../../types/correccion.types';
 import VentanaOBS from './VentanaOBS.vue';
 
 interface FilaEjemplarUI {
@@ -176,9 +177,11 @@ const emit = defineEmits<{
 
 const guardando = ref(false);
 const filas = ref<FilaEjemplarUI[]>([]);
-const eliminadosIds = ref<string[]>([]);
 
 const unidad = computed<'cm' | 'mm'>(() => (props.muestra?.unidadTalla === 'mm' ? 'mm' : 'cm'));
+const escalaLargo = computed(() => (unidad.value === 'cm' ? 10 : 1));
+/** El largo que mide la muestra: el total o el estándar. */
+const campoLargo = computed(() => (props.muestra?.modoMedicion === 1 ? 'largoEstandarMm' : 'largoTotalMm'));
 const maxEstadio = computed(() => estadioMaximo(props.codigoEspecie));
 
 const opcionesSexo = [
@@ -201,17 +204,16 @@ watch(
   () => [props.show, props.ejemplares],
   () => {
     if (!props.show) return;
-    eliminadosIds.value = [];
     filas.value = [...(props.ejemplares ?? [])]
       .sort((a: any, b: any) => Number(a.nroEjemplar) - Number(b.nroEjemplar))
       .map((s: any) => ({
         localKey: s.id,
         id: s.id,
-        largoEnUnidad: s.largoMm != null ? (unidad.value === 'cm' ? Number((s.largoMm / 10).toFixed(1)) : s.largoMm) : null,
-        pesoTotalG: s.pesoTotalG ?? null,
+        largoEnUnidad: s[campoLargo.value] != null ? s[campoLargo.value] / escalaLargo.value : null,
+        pesoTotalG: s.pesoTotalGX10 != null ? s.pesoTotalGX10 / 10 : null,
         sexo: s.sexo ?? null,
         estadio: s.estadio ?? null,
-        replecion: s.replecion ?? null,
+        replecion: s.replecionGastrica ?? null,
         comentarios: s.comentarios ?? '',
       }));
   },
@@ -221,11 +223,10 @@ watch(
 const hallazgos = computed(() => {
   const lista: any[] = [];
   filas.value.forEach((f, idx) => {
-    const largoMm = f.largoEnUnidad != null ? Math.round(unidad.value === 'cm' ? f.largoEnUnidad * 10 : f.largoEnUnidad) : null;
     const res = validarEjemplar(
       {
         nroEjemplar: idx + 1,
-        pesoTotalGX10: f.pesoTotalG != null ? Math.round(f.pesoTotalG * 10) : null,
+        pesoTotalGX10: aEscala(f.pesoTotalG, 10),
         sexo: f.sexo,
         estadio: f.estadio,
       },
@@ -248,8 +249,7 @@ function agregarEjemplar() {
   });
 }
 
-function quitarEjemplar(f: FilaEjemplarUI, idx: number) {
-  if (f.id) eliminadosIds.value.push(f.id);
+function quitarEjemplar(idx: number) {
   filas.value.splice(idx, 1);
 }
 
@@ -262,30 +262,17 @@ async function guardar() {
   }
   guardando.value = true;
   try {
-    for (const id of eliminadosIds.value) {
-      await datosMareaService.eliminarRegistro(props.loteId, 'imp_submuestras', id);
-    }
-    for (let idx = 0; idx < filas.value.length; idx++) {
-      const f = filas.value[idx];
-      const largoMm = f.largoEnUnidad != null ? Math.round(unidad.value === 'cm' ? f.largoEnUnidad * 10 : f.largoEnUnidad) : null;
-      const payload = {
-        nroEjemplar: idx + 1,
-        largoMm,
-        pesoTotalG: f.pesoTotalG,
-        sexo: f.sexo,
-        estadio: f.estadio,
-        replecion: f.replecion,
-        comentarios: f.comentarios || null,
-      };
-      if (f.id) {
-        await datosMareaService.actualizarRegistro(props.loteId, 'imp_submuestras', f.id, payload);
-      } else {
-        await datosMareaService.crearRegistro(props.loteId, 'imp_submuestras', {
-          ...payload,
-          muestraId: props.muestra.id,
-        });
-      }
-    }
+    const ejemplares = filas.value.map((f, i) => ({
+      id: f.id,
+      nroEjemplar: i + 1,
+      [campoLargo.value]: aEscala(f.largoEnUnidad, escalaLargo.value),
+      pesoTotalGX10: aEscala(f.pesoTotalG, 10),
+      sexo: f.sexo,
+      estadio: f.estadio,
+      replecionGastrica: f.replecion,
+      comentarios: f.comentarios || null,
+    }));
+    await datosMareaService.guardar(props.loteId, 'imp_muestras', { id: props.muestra.id, datos: { ejemplares } });
     toast.success('Submuestra guardada.');
     emit('actualizado');
     emit('cerrar', true);

@@ -19,13 +19,13 @@ export function propiedadesDe(esquema: any): Propiedades | null {
 }
 
 let esquema: any;
-const propiedadesDeLaMarea = (): Propiedades => propiedadesDe((esquema ??= esquemaActual()).properties.marea)!;
+export const propiedadesDeLaMarea = (): Propiedades => propiedadesDe((esquema ??= esquemaActual()).properties.marea)!;
 export const propiedadesDeCatalogo = (catalogo: string): Propiedades =>
     propiedadesDe((esquema ??= esquemaActual()).properties.catalogos.properties[catalogo])!;
 
-const esLista = (s: any): boolean => s.type === 'array';
+export const esLista = (s: any): boolean => s.type === 'array';
 
-function aJson(valor: any, tipo: string): any {
+export function aJson(valor: any, tipo: string): any {
     if (valor === null || valor === undefined) return null;
     if (tipo === 'DateTime') return (valor as Date).toISOString().slice(0, 10);
     if (tipo === 'Bytes') return Buffer.from(valor).toString('base64');

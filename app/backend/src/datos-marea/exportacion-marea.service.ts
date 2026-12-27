@@ -128,12 +128,12 @@ export class ExportacionMareaService {
     /** El momento más ajustado que conste: el del dato, el de su registro, el de quien lo contiene o el de la marea. */
     private async momentos(tx: Prisma.TransactionClient, lote: { id: string; creadoEn: Date }): Promise<MomentoDe> {
         const cambios = await tx.importacionCambio.findMany({
-            where: { loteId: lote.id },
-            select: { registroId: true, campo: true, fechaHora: true },
-            orderBy: { fechaHora: 'asc' },
+            where: { operacion: { loteId: lote.id, deshechaEn: null } },
+            select: { registroId: true, campo: true, operacion: { select: { fechaHora: true } } },
+            orderBy: { operacion: { fechaHora: 'asc' } },
         });
         const ultimo = new Map<string, string>();
-        for (const { registroId, campo, fechaHora } of cambios) {
+        for (const { registroId, campo, operacion: { fechaHora } } of cambios) {
             for (const clave of [`${registroId}:${campo}`, registroId, '']) ultimo.set(clave, fechaHora.toISOString());
         }
         return (registro, campo, contenedores) => {

@@ -30,7 +30,8 @@ model User {
   protocolizacionLotes         ProtocolizacionLote[]
   lotesBloqueados              LoteImportacion[]                @relation("LoteBloqueadoPor")
   lotesConsolidados            LoteImportacion[]                @relation("LoteConsolidadoPor")
-  cambiosImportacion           ImportacionCambio[]
+  operacionesImportacion       ImportacionOperacion[]           @relation("OperacionHechaPor")
+  operacionesDeshechas         ImportacionOperacion[]           @relation("OperacionDeshechaPor")
   advertenciasAceptadas        ImportacionAdvertenciaAceptada[]
 
   @@map("users")
@@ -1321,7 +1322,7 @@ model LoteImportacion {
   creadoEn                 DateTime      @default(now()) @map("creado_en") @db.Timestamptz(6)
   actualizadoEn            DateTime      @updatedAt @map("actualizado_en") @db.Timestamptz(6)
 
-  cambios               ImportacionCambio[]
+  operaciones           ImportacionOperacion[]
   advertenciasAceptadas ImportacionAdvertenciaAceptada[]
   mareaDatos            ImpMareaDatos?
   artes                 ImpMareaArte[]
@@ -1364,24 +1365,40 @@ model LoteImportacion {
   @@schema("import")
 }
 
-model ImportacionCambio {
-  id             String          @id @default(uuid()) @db.Uuid
-  loteId         String          @map("lote_id") @db.Uuid
-  lote           LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
-  usuarioId      String?         @map("usuario_id") @db.Uuid
-  usuario        User?           @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
-  fechaHora      DateTime        @default(now()) @map("fecha_hora") @db.Timestamptz(6)
-  tabla          String
-  registroId     String          @map("registro_id")
-  campo          String
-  valorAnterior  Json?           @map("valor_anterior")
-  valorNuevo     Json?           @map("valor_nuevo")
-  motivo         String?
-  esAccionMasiva Boolean         @default(false) @map("es_accion_masiva")
-  loteAccionId   String?         @map("lote_accion_id") @db.Uuid
+/// Una corrección hecha en SIGMA: un formulario guardado, una baja o una acción masiva. Se deshace entera
+model ImportacionOperacion {
+  id            String              @id @default(uuid()) @db.Uuid
+  loteId        String              @map("lote_id") @db.Uuid
+  lote          LoteImportacion     @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  usuarioId     String?             @map("usuario_id") @db.Uuid
+  usuario       User?               @relation("OperacionHechaPor", fields: [usuarioId], references: [id], onDelete: SetNull)
+  fechaHora     DateTime            @default(now()) @map("fecha_hora") @db.Timestamptz(6)
+  tipo          String
+  descripcion   String
+  motivo        String?
+  deshechaEn    DateTime?           @map("deshecha_en") @db.Timestamptz(6)
+  deshechaPorId String?             @map("deshecha_por_id") @db.Uuid
+  deshechaPor   User?               @relation("OperacionDeshechaPor", fields: [deshechaPorId], references: [id], onDelete: SetNull)
+  cambios       ImportacionCambio[]
 
   @@index([loteId, fechaHora])
-  @@index([loteId, tabla, registroId])
+  @@map("importacion_operaciones")
+  @@schema("import")
+}
+
+/// Lo que cambió con una operación: una fila por dato modificado, o el registro completo si se agregó o se borró
+model ImportacionCambio {
+  id            String               @id @default(uuid()) @db.Uuid
+  operacionId   String               @map("operacion_id") @db.Uuid
+  operacion     ImportacionOperacion @relation(fields: [operacionId], references: [id], onDelete: Cascade)
+  accion        String
+  tabla         String
+  registroId    String               @map("registro_id")
+  campo         String?
+  valorAnterior Json?                @map("valor_anterior")
+  valorNuevo    Json?                @map("valor_nuevo")
+
+  @@index([operacionId])
   @@map("importacion_cambios")
   @@schema("import")
 }

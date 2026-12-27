@@ -153,7 +153,7 @@ export function modeloDeTabla(tabla: string): { delegado: string; clave: string 
     return { delegado: nombreDelegado(nombre), clave: modelo.tipos.has('id') ? 'id' : 'lanceId' };
 }
 
-function convertir(valor: any, tipo: string): any {
+export function convertir(valor: any, tipo: string): any {
     if (valor === null) return null;
     // Las fechas son las anotadas a bordo, sin zona: medianoche UTC para que la columna DATE guarde ese mismo día
     if (tipo === 'DateTime') return new Date(`${valor}T00:00:00.000Z`);

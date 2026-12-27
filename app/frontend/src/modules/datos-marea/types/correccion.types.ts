@@ -79,3 +79,8 @@ export function diezMilesimasAGradosMin(dm: number | null | undefined): string {
     const min = ((abs % 10000) / 100).toFixed(2);
     return `${g}° ${min}'`;
 }
+
+/** Número de un campo del formulario llevado a la escala en que se guarda. Un campo vacío es nulo, no cero. */
+export function aEscala(valor: unknown, escala: number): number | null {
+    return typeof valor === 'number' && Number.isFinite(valor) ? Math.round(valor * escala) : null;
+}

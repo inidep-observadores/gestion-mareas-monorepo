@@ -344,7 +344,8 @@ import SearchableSelect from '@/components/common/SearchableSelect.vue';
 import SelectInput from '@/components/common/SelectInput.vue';
 import { CODIGO_LANGOSTINO, pesoEstimadoG, resumenTallas, validarMuestra } from '../../domain/muestra';
 import datosMareaService from '../../services/datos-marea.service';
-import { fmtFechaUI, fmtKg } from '../../types/correccion.types';
+import { aEscala, fmtFechaUI, fmtKg } from '../../types/correccion.types';
+import type { ResultadoOperacion } from '../../types/operaciones.types';
 import GrillaTallas, { type ConteoClave, type FilaTallaUI } from '../GrillaTallas.vue';
 import HistogramaTallas from '../HistogramaTallas.vue';
 import VentanaOBS from './VentanaOBS.vue';
@@ -404,7 +405,7 @@ const form = reactive({
 });
 
 const gAKg = (g: number | null | undefined) => (g != null ? Number((g / 1000).toFixed(3)) : null);
-const kgAG = (kg: number | null | undefined) => (kg !== null && kg !== undefined && !Number.isNaN(kg) ? Math.round(kg * 1000) : null);
+const kgAG = (kg: number | null | undefined) => aEscala(kg, 1000);
 
 const opcionesEspecies = computed(() =>
   (props.catalogos.especies ?? []).map((e: any) => ({
@@ -475,7 +476,7 @@ watch(
       const tallas = (props.lote.detallesTalla ?? [])
         .filter((t: any) => t.muestraId === m.id)
         .sort((a: any, b: any) => Number(a.tallaX10) - Number(b.tallaX10));
-      form.hayIndeterminados = tallas.some((t: any) => (t.indeterminados ?? 0) > 0);
+      form.hayIndeterminados = m.hayIndeterminados || tallas.some((t: any) => (t.indeterminados ?? 0) > 0);
       filasTalla.value = tallas.map((t: any) => ({
         talla: String(t.tallaX10 / 10),
         machos: t.machos ? String(t.machos) : '',
@@ -670,8 +671,7 @@ async function ejecutarGuardado() {
       : null
     : kgAG(form.pesoMuestraKg);
 
-  const payload = {
-    lanceId: form.lanceId,
+  const datos = {
     especieId: form.especieId,
     origen: form.origen,
     mareaProductoId: form.origen === 2 ? form.mareaProductoId : null,
@@ -686,27 +686,15 @@ async function ejecutarGuardado() {
     unidadTalla: form.unidadTalla,
     intervaloX10: Math.round((form.intervalo || 1) * 10),
     discriminaSexo: form.discriminaSexo,
+    hayIndeterminados: form.discriminaSexo && form.hayIndeterminados,
     conEstadio: form.conEstadio,
     comentarios: form.comentarios || null,
     frecuencias: frecuenciasValidas.value,
   };
 
   try {
-    if (props.muestra) {
-      await datosMareaService.actualizarRegistro(props.lote.id, 'imp_muestras', props.muestra.id, payload);
-      toast.success('Muestra actualizada.');
-    } else {
-      const creada = await datosMareaService.crearRegistro(props.lote.id, 'imp_muestras', {
-        ...payload,
-        numeroOrden: (props.lote.muestras?.length ?? 0) + 1,
-      });
-      if (creada?.id && payload.frecuencias.length > 0) {
-        await datosMareaService.actualizarRegistro(props.lote.id, 'imp_muestras', creada.id, {
-          frecuencias: payload.frecuencias,
-        });
-      }
-      toast.success('Muestra creada.');
-    }
+    await datosMareaService.guardar(props.lote.id, 'imp_muestras', { id: props.muestra?.id, contenedorId: form.lanceId, datos });
+    toast.success(props.muestra ? 'Muestra actualizada.' : 'Muestra creada.');
     emit('actualizado');
     emit('cerrar', true);
   } catch (e: any) {
@@ -719,8 +707,8 @@ async function ejecutarGuardado() {
 async function recalcularPeso() {
   if (!props.muestra) return;
   try {
-    const res = await datosMareaService.recalcularPesos(props.lote.id, true, props.muestra.id);
-    if (res.actualizadas > 0) {
+    const res = (await datosMareaService.accionMasiva(props.lote.id, 'recalcular-pesos', { muestraId: props.muestra.id }, false)) as ResultadoOperacion;
+    if (res.operacionId) {
       toast.success('Peso recalculado.');
       emit('actualizado');
     } else {

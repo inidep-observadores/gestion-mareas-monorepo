@@ -17,7 +17,7 @@
       :columnas="columnas"
       :filas="lancesEnriquecidos"
       vacio="Todavía no hay lances en esta marea. Cargue el primero con «Agregar» (tecla Ins)."
-      :ocupada="modalAbierto || confirmEliminarAbierto"
+      :ocupada="modalAbierto || !!aEliminar"
       :readonly="!esPropietario"
       :style="conMapa ? { flex: `0 0 ${((1 - anchoMapa) * 100).toFixed(1)}%` } : undefined"
       @agregar="abrirForm(null)"
@@ -88,26 +88,18 @@
       @actualizado="emit('actualizado')"
     />
 
-    <ConfirmationDialog
-      :show="confirmEliminarAbierto"
-      title="Eliminar Lance"
-      :message="`¿Confirma que desea eliminar el Lance #${lanceAEliminar?.nroLance ?? ''}, con sus capturas y muestras? No se puede deshacer.`"
-      confirmText="Eliminar"
-      confirmButtonClass="bg-error hover:bg-error/90 shadow-error/20"
-      @close="confirmEliminarAbierto = false"
-      @confirm="ejecutarEliminar"
-    />
+    <DialogoEliminar :lote-id="lote.id" :registro="aEliminar" @cerrar="aEliminar = null" @eliminado="emit('actualizado')" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
-import ConfirmationDialog from '@/components/common/ConfirmationDialog.vue';
 import { reposoMinutos } from '../domain/palangre';
 import { diezMilesimasATexto } from '../lib/coordenada';
 import datosMareaService from '../services/datos-marea.service';
 import { fmtFechaUI, fmtHora, fmtKg } from '../types/correccion.types';
+import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
 import FormLanceModal from './obs/FormLanceModal.vue';
 import ListaOBS, { type ColumnaOBS } from './obs/ListaOBS.vue';
 import MapaLances from './obs/MapaLances.vue';
@@ -128,8 +120,7 @@ const contenedor = ref<HTMLElement | null>(null);
 const lanceSeleccionadoId = ref<string | null>(null);
 const modalAbierto = ref(false);
 const lanceEditando = ref<any | null>(null);
-const confirmEliminarAbierto = ref(false);
-const lanceAEliminar = ref<any | null>(null);
+const aEliminar = ref<RegistroAEliminar | null>(null);
 
 const sinEtapas = computed(() => !(props.lote.etapas?.length > 0));
 const esPalangre = computed(() => props.lote.mareaDatos?.tipoArte === 'palangre');
@@ -259,7 +250,7 @@ const dePalangre: ColumnaOBS<any>[] = [
   todas[3]!,
   { titulo: 'Virado', valor: (l) => (l.palangre?.fechaVirado ? fmtFechaUI(l.palangre.fechaVirado) : '') },
   { titulo: 'Reposo', valor: reposo, numerica: true },
-  { titulo: 'Anzuelos', valor: (l) => l.palangre?.anzuelosTotales ?? '', numerica: true },
+  { titulo: 'Anzuelos', valor: (l) => l.palangre?.anzuelosTotal ?? '', numerica: true },
   todas[8]!,
   todas[9]!,
 ];
@@ -293,21 +284,6 @@ function cerrarForm(guardado?: boolean) {
 }
 
 function confirmarEliminar(l: any) {
-  lanceAEliminar.value = l;
-  confirmEliminarAbierto.value = true;
-}
-
-async function ejecutarEliminar() {
-  const l = lanceAEliminar.value;
-  confirmEliminarAbierto.value = false;
-  lanceAEliminar.value = null;
-  if (!l) return;
-  try {
-    await datosMareaService.eliminarRegistro(props.lote.id, 'imp_lances', l.id);
-    toast.success(`Lance #${l.nroLance} eliminado.`);
-    emit('actualizado');
-  } catch (e: any) {
-    toast.error(e.message || 'No se pudo eliminar el lance.');
-  }
+  aEliminar.value = { tabla: 'imp_lances', id: l.id, etiqueta: `el lance ${l.nroLance}` };
 }
 </script>

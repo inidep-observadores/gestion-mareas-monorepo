@@ -5,6 +5,7 @@ import { DatosMareaController } from './datos-marea.controller';
 import { IngestaMareaService } from './ingesta-marea.service';
 import { ConciliacionMareaService } from './conciliacion-marea.service';
 import { ValidacionMareaService } from './validacion-marea.service';
+import { OperacionesMareaService } from './operaciones-marea.service';
 import { CorreccionMareaService } from './correccion-marea.service';
 import { ConsolidacionMareaService } from './consolidacion-marea.service';
 import { ExportacionMareaService } from './exportacion-marea.service';
@@ -19,6 +20,7 @@ import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
         IngestaMareaService,
         ConciliacionMareaService,
         ValidacionMareaService,
+        OperacionesMareaService,
         CorreccionMareaService,
         ConsolidacionMareaService,
         ExportacionMareaService,

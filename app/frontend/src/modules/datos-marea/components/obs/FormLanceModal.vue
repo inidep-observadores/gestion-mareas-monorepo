@@ -128,7 +128,7 @@
             </div>
           </fieldset>
 
-          <fieldset class="space-y-3">
+          <fieldset v-if="!esPoteras" class="space-y-3">
             <legend class="text-[10px] font-black uppercase tracking-widest text-text-muted border-b border-border/60 pb-1 w-full">
               Arrastre
             </legend>
@@ -225,11 +225,11 @@
               <CampoCoordenada v-model="form.lonFinTxt" nombre="lonFinPal" etiqueta="Longitud final" hemisferio="O" :deshabilitado="!esPropietario" />
               <div>
                 <label class="block text-[11px] font-bold text-text-muted mb-1">Tramos</label>
-                <input v-model.number="formPalangre.cantidadTramos" :disabled="!esPropietario" type="number" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
+                <input v-model.number="formPalangre.tramosLineaMadre" :disabled="!esPropietario" type="number" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
               </div>
               <div>
                 <label class="block text-[11px] font-bold text-text-muted mb-1">Anzuelos totales</label>
-                <input v-model.number="formPalangre.anzuelosTotales" :disabled="!esPropietario" type="number" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
+                <input v-model.number="formPalangre.anzuelosTotal" :disabled="!esPropietario" type="number" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
               </div>
             </div>
           </fieldset>
@@ -250,15 +250,12 @@
 
           <GrillaCaptura
             ref="grillaCapturaRef"
-            :lote-id="lote.id"
-            :lance-id="lanceIdTemporal"
             :capturas="capturasActuales"
             :captura-total-g="capturaTotalG"
             :especies="catalogos.especies"
             :frecuentes="frecuentes"
             :palangre="palangre"
             :es-propietario="esPropietario"
-            @actualizado="emit('actualizado')"
           />
         </fieldset>
 
@@ -354,7 +351,7 @@ import { distanciaMillas, rumbo } from '../../domain/posicion';
 import { validarNumeroRedes, validarRedDelLance } from '../../domain/red';
 import { diezMilesimasATexto, textoADiezMilesimas } from '../../lib/coordenada';
 import datosMareaService from '../../services/datos-marea.service';
-import { fmtFecha, fmtHora, parseHora } from '../../types/correccion.types';
+import { aEscala, fmtFecha, fmtHora, parseHora } from '../../types/correccion.types';
 import CampoCoordenada from '../campos/CampoCoordenada.vue';
 import GrillaCaptura from '../GrillaCaptura.vue';
 import MapaLances from './MapaLances.vue';
@@ -438,8 +435,8 @@ const formArrastre = reactive({
 });
 
 const formPalangre = reactive({
-  cantidadTramos: null as number | null,
-  anzuelosTotales: null as number | null,
+  tramosLineaMadre: null as number | null,
+  anzuelosTotal: null as number | null,
   fechaVirado: '',
   horaIniViradoStr: '',
 });
@@ -504,8 +501,8 @@ watch(
     formArrastre.profundidadArteM = arr?.profundidadArteX10 != null ? arr.profundidadArteX10 / 10 : null;
     formArrastre.espantapajaros = arr?.espantapajaros ?? false;
 
-    formPalangre.cantidadTramos = pal?.cantidadTramos ?? null;
-    formPalangre.anzuelosTotales = pal?.anzuelosTotales ?? null;
+    formPalangre.tramosLineaMadre = pal?.tramosLineaMadre ?? null;
+    formPalangre.anzuelosTotal = pal?.anzuelosTotal ?? null;
     formPalangre.fechaVirado = fmtFecha(pal?.fechaVirado ?? '');
     formPalangre.horaIniViradoStr = fmtHora(pal?.horaIniVirado);
   },
@@ -536,18 +533,20 @@ function alCambiarRed(redId: any) {
 }
 
 const redSeleccionada = computed(() => (props.lote.redes ?? []).find((r: any) => r.id === formArrastre.redId) ?? null);
-const arteDelLance = computed(() => redSeleccionada.value?.arteId ?? props.lote.artes?.[0]?.arteId ?? null);
+// Las poteras no llevan datos de arrastre: sus campos propios no se tocan desde acá
+const esPoteras = computed(() => props.lote.mareaDatos?.tipoArte === 'poteras');
+
+const arteDelLance = computed(() => redSeleccionada.value?.arteId ?? props.lance?.arteId ?? props.lote.artes?.[0]?.arteId ?? null);
 
 const fichaRedTxt = computed(() => {
   const r = redSeleccionada.value;
   if (!r) return '';
   const partes: string[] = [];
   if (r.mallaCopoMm) partes.push(`Malla copo ${r.mallaCopoMm} mm`);
-  if (r.tipo) partes.push(`Tipo ${r.tipo}`);
+  if (r.tipoRed) partes.push(`Tipo ${r.tipoRed}`);
   return partes.join(' · ');
 });
 
-const lanceIdTemporal = computed(() => props.lance?.id ?? 'nuevo-lance');
 const capturasActuales = computed(() =>
   props.lance ? (props.lote.capturas ?? []).filter((c: any) => c.lanceId === props.lance.id) : [],
 );
@@ -564,7 +563,7 @@ const frecuentes = computed<string[]>(() => {
 });
 
 const capturaTotalG = computed(() =>
-  form.capturaTotalKg !== null && !Number.isNaN(form.capturaTotalKg) ? Math.round(form.capturaTotalKg * 1000) : null,
+  aEscala(form.capturaTotalKg, 1000),
 );
 
 const sumaDelDetalleTxt = computed(() => {
@@ -685,7 +684,7 @@ const hallazgos = computed(() => {
     ...validarLance(d, { otrosNumeros, artesMarea, arriboEtapa: etapa ? fmtFecha(etapa.fechaArribo) : null }),
   ];
 
-  if (!props.palangre) {
+  if (!props.palangre && !esPoteras.value) {
     lista.push(
       ...validarArrastre(d, {
         velocidadX10: formArrastre.velocidadKn != null ? Math.round(formArrastre.velocidadKn * 10) : null,
@@ -726,7 +725,7 @@ async function confirmarGuardarConAdvertencias() {
 
 async function ejecutarGuardado() {
   guardando.value = true;
-  const esc = (v: number | null) => (v !== null && !Number.isNaN(v) ? Math.round(v * 10) : null);
+  const esc = (v: number | null) => aEscala(v, 10);
   const li = textoACoord(form.latIniTxt);
   const loi = textoACoord(form.lonIniTxt);
   const lf = textoACoord(form.latFinTxt);
@@ -776,33 +775,22 @@ async function ejecutarGuardado() {
   };
 
   const payloadPalangre = {
-    cantidadTramos: formPalangre.cantidadTramos,
-    anzuelosTotales: formPalangre.anzuelosTotales,
+    tramosLineaMadre: formPalangre.tramosLineaMadre,
+    anzuelosTotal: formPalangre.anzuelosTotal,
     fechaVirado: fmtFecha(formPalangre.fechaVirado) || null,
     horaIniVirado: parseHora(formPalangre.horaIniViradoStr),
   };
 
   try {
-    if (props.lance) {
-      await datosMareaService.actualizarRegistro(props.lote.id, 'imp_lances', props.lance.id, payloadLance);
-      if (!props.palangre) {
-        await datosMareaService.actualizarRegistro(props.lote.id, 'imp_lances_arrastre', props.lance.id, payloadArrastre);
-      } else {
-        await datosMareaService.actualizarRegistro(props.lote.id, 'imp_lances_palangre', props.lance.id, payloadPalangre);
-      }
-      await grillaCapturaRef.value?.guardarCambios();
-      toast.success('Lance actualizado.');
-    } else {
-      const creado = await datosMareaService.crearRegistro(props.lote.id, 'imp_lances', {
+    await datosMareaService.guardar(props.lote.id, 'imp_lances', {
+      id: props.lance?.id,
+      datos: {
         ...payloadLance,
-        arrastre: !props.palangre ? payloadArrastre : undefined,
-        palangre: props.palangre ? payloadPalangre : undefined,
-      });
-      if (creado?.id) {
-        await grillaCapturaRef.value?.guardarCambios(creado.id);
-      }
-      toast.success('Lance creado.');
-    }
+        ...(props.palangre ? { palangre: payloadPalangre } : esPoteras.value ? {} : { arrastre: payloadArrastre }),
+        capturas: grillaCapturaRef.value?.leerCapturas(),
+      },
+    });
+    toast.success(props.lance ? 'Lance actualizado.' : 'Lance creado.');
     emit('actualizado');
     emit('cerrar', true);
   } catch (e: any) {

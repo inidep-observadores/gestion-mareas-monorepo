@@ -6,7 +6,7 @@
         <div>
           <p class="text-[10px] font-black uppercase tracking-widest text-text-muted">Marea en corrección</p>
           <h2 class="text-xl font-black tracking-tight text-text mt-0.5">
-            {{ lote.mareaDatos?.numeroInidep ?? '—' }}/{{ lote.mareaDatos?.anioInidep ?? '—' }}
+            {{ lote.marea?.nroMarea ?? '—' }}/{{ lote.marea?.anioMarea ?? '—' }}
             <span v-if="lote.marea?.buque?.nombreBuque" class="text-text-muted font-bold">
               · {{ lote.marea.buque.nombreBuque }}
             </span>
@@ -59,11 +59,11 @@
           :columnas="columnasEtapas"
           :filas="etapasEnriquecidas"
           vacio="Sin etapas registradas en la marea."
-          :ocupada="modalEtapaAbierto || !!confirmEliminar"
+          :ocupada="modalEtapaAbierto || !!aEliminar"
           :readonly="!esPropietario"
           @agregar="abrirNuevaEtapa"
           @editar="abrirEditarEtapa($event)"
-          @eliminar="pedirEliminar('imp_etapas_observadas', $event.id, `la etapa #${$event.numero}`)"
+          @eliminar="pedirEliminar('imp_etapas_observadas', $event.id, `la etapa ${$event.numero}`)"
         />
       </div>
 
@@ -75,7 +75,7 @@
           :columnas="columnasRedes"
           :filas="lote.redes ?? []"
           vacio="Sin redes registradas en la marea."
-          :ocupada="modalRedAbierto || !!confirmEliminar"
+          :ocupada="modalRedAbierto || !!aEliminar"
           :readonly="!esPropietario"
           @agregar="abrirNuevaRed"
           @editar="abrirEditarRed($event)"
@@ -88,7 +88,7 @@
           :columnas="columnasPalangres"
           :filas="lote.palangres ?? []"
           vacio="Sin palangres registrados en la marea."
-          :ocupada="modalPalangreAbierto || !!confirmEliminar"
+          :ocupada="modalPalangreAbierto || !!aEliminar"
           :readonly="!esPropietario"
           @agregar="abrirNuevoPalangre"
           @editar="abrirEditarPalangre($event)"
@@ -113,15 +113,7 @@
           <legend class="text-[10px] font-black uppercase tracking-widest text-text-muted border-b border-border/60 pb-1 w-full">
             Identificación
           </legend>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div>
-              <label class="block text-[11px] font-bold text-text-muted mb-1">Número INIDEP</label>
-              <input v-model.number="formMarea.numeroInidep" type="number" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-text-muted mb-1">Año</label>
-              <input v-model.number="formMarea.anioInidep" type="number" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
-            </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-[11px] font-bold text-text-muted mb-1">Observador</label>
               <input v-model="formMarea.observador" type="text" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm text-text outline-none focus:border-primary" />
@@ -222,10 +214,6 @@
           <label class="block text-[11px] font-bold text-text-muted mb-1">Fecha zarpada</label>
           <DatePicker v-model="formEtapa.fechaZarpada" />
         </div>
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Hora zarpada</label>
-          <TimePicker v-model="formEtapa.horaZarpadaStr" />
-        </div>
         <div class="sm:col-span-2">
           <label class="block text-[11px] font-bold text-text-muted mb-1">Puerto zarpada</label>
           <SearchableSelect v-model="formEtapa.puertoZarpadaId" :options="opcionesPuertos" placeholder="Seleccione puerto..." />
@@ -233,10 +221,6 @@
         <div>
           <label class="block text-[11px] font-bold text-text-muted mb-1">Fecha arribo</label>
           <DatePicker v-model="formEtapa.fechaArribo" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Hora arribo</label>
-          <TimePicker v-model="formEtapa.horaArriboStr" />
         </div>
         <div class="sm:col-span-2">
           <label class="block text-[11px] font-bold text-text-muted mb-1">Puerto arribo</label>
@@ -311,28 +295,19 @@
       </div>
     </VentanaOBS>
 
-    <ConfirmationDialog
-      :show="!!confirmEliminar"
-      title="Confirmar eliminación"
-      :message="`¿Confirma que desea eliminar ${confirmEliminar?.etiqueta ?? ''}?`"
-      confirmText="Eliminar"
-      confirmButtonClass="bg-error hover:bg-error/90 shadow-error/20"
-      @close="confirmEliminar = null"
-      @confirm="ejecutarEliminar"
-    />
+    <DialogoEliminar :lote-id="lote.id" :registro="aEliminar" @cerrar="aEliminar = null" @eliminado="emit('actualizado')" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
-import ConfirmationDialog from '@/components/common/ConfirmationDialog.vue';
 import DatePicker from '@/components/common/DatePicker.vue';
 import SearchableSelect from '@/components/common/SearchableSelect.vue';
 import SelectInput from '@/components/common/SelectInput.vue';
-import TimePicker from '@/components/common/TimePicker.vue';
 import datosMareaService from '../services/datos-marea.service';
-import { fmtFecha, fmtFechaUI, fmtHora, parseHora } from '../types/correccion.types';
+import { aEscala, fmtFecha, fmtFechaUI } from '../types/correccion.types';
+import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
 import ListaOBS, { type ColumnaOBS } from './obs/ListaOBS.vue';
 import VentanaOBS from './obs/VentanaOBS.vue';
 
@@ -356,7 +331,7 @@ const modalRedAbierto = ref(false);
 const redEditId = ref<string | null>(null);
 const modalPalangreAbierto = ref(false);
 const palangreEditId = ref<string | null>(null);
-const confirmEliminar = ref<{ tabla: string; id: string; etiqueta: string } | null>(null);
+const aEliminar = ref<RegistroAEliminar | null>(null);
 
 const opcionesTipoBuque = [
   { value: 'fresquero', label: 'Fresquero' },
@@ -369,8 +344,6 @@ const opcionesTipoArte = [
 ];
 
 const formMarea = reactive({
-  numeroInidep: 0,
-  anioInidep: 2026,
   observador: '',
   tipoArte: 'arrastre',
   tipoBuque: 'fresquero',
@@ -384,10 +357,8 @@ const formEtapa = reactive({
   numero: 1,
   especieObjetivoId: null as string | null,
   fechaZarpada: null as string | null,
-  horaZarpadaStr: '08:00',
   puertoZarpadaId: null as string | null,
   fechaArribo: null as string | null,
-  horaArriboStr: '18:00',
   puertoArriboId: null as string | null,
 });
 
@@ -456,8 +427,6 @@ watch(
   (lote) => {
     const md = lote.mareaDatos;
     if (md) {
-      formMarea.numeroInidep = md.numeroInidep;
-      formMarea.anioInidep = md.anioInidep;
       formMarea.observador = md.observador ?? '';
       formMarea.tipoArte = md.tipoArte ?? 'arrastre';
       formMarea.tipoBuque = md.tipoBuque ?? 'fresquero';
@@ -516,17 +485,15 @@ async function guardarMarea() {
   }
   guardando.value = true;
   try {
-    await datosMareaService.actualizarRegistro(props.lote.id, 'imp_mareas_datos', props.lote.id, {
-      numeroInidep: formMarea.numeroInidep,
-      anioInidep: formMarea.anioInidep,
-      observador: formMarea.observador || null,
+    await datosMareaService.guardar(props.lote.id, 'imp_mareas_datos', { datos: {
+      observador: formMarea.observador,
       tipoArte: formMarea.tipoArte,
       tipoBuque: formMarea.tipoBuque,
-      artesIds: formMarea.artesIds,
+      artes: formMarea.artesIds,
       fechaInicio: fmtFecha(formMarea.fechaInicio) || null,
       fechaFin: fmtFecha(formMarea.fechaFin) || null,
       comentarios: formMarea.comentarios || null,
-    });
+    } });
     modalMareaAbierto.value = false;
     toast.success('Datos de marea actualizados.');
     emit('actualizado');
@@ -542,10 +509,8 @@ function abrirNuevaEtapa() {
   formEtapa.numero = (props.lote.etapas?.length ?? 0) + 1;
   formEtapa.especieObjetivoId = props.catalogos.especies?.[0]?.id ?? null;
   formEtapa.fechaZarpada = fmtFecha(props.lote.mareaDatos?.fechaInicio);
-  formEtapa.horaZarpadaStr = '08:00';
   formEtapa.puertoZarpadaId = props.catalogos.puertos?.[0]?.id ?? null;
   formEtapa.fechaArribo = null;
-  formEtapa.horaArriboStr = '18:00';
   formEtapa.puertoArriboId = props.catalogos.puertos?.[0]?.id ?? null;
   modalEtapaAbierto.value = true;
 }
@@ -555,10 +520,8 @@ function abrirEditarEtapa(et: any) {
   formEtapa.numero = et.numero;
   formEtapa.especieObjetivoId = et.especieObjetivoId ?? null;
   formEtapa.fechaZarpada = fmtFecha(et.fechaZarpada);
-  formEtapa.horaZarpadaStr = fmtHora(et.horaZarpada) || '08:00';
   formEtapa.puertoZarpadaId = et.puertoZarpadaId;
   formEtapa.fechaArribo = fmtFecha(et.fechaArribo);
-  formEtapa.horaArriboStr = fmtHora(et.horaArribo) || '18:00';
   formEtapa.puertoArriboId = et.puertoArriboId;
   modalEtapaAbierto.value = true;
 }
@@ -569,20 +532,13 @@ async function guardarEtapa() {
     numero: formEtapa.numero,
     especieObjetivoId: formEtapa.especieObjetivoId,
     fechaZarpada: fmtFecha(formEtapa.fechaZarpada),
-    horaZarpada: parseHora(formEtapa.horaZarpadaStr),
     puertoZarpadaId: formEtapa.puertoZarpadaId,
     fechaArribo: fmtFecha(formEtapa.fechaArribo) || null,
-    horaArribo: parseHora(formEtapa.horaArriboStr),
     puertoArriboId: formEtapa.puertoArriboId,
   };
   try {
-    if (etapaEditId.value) {
-      await datosMareaService.actualizarRegistro(props.lote.id, 'imp_etapas_observadas', etapaEditId.value, payload);
-      toast.success('Etapa actualizada.');
-    } else {
-      await datosMareaService.crearRegistro(props.lote.id, 'imp_etapas_observadas', payload);
-      toast.success('Etapa agregada.');
-    }
+    await datosMareaService.guardar(props.lote.id, 'imp_etapas_observadas', { id: etapaEditId.value, datos: payload });
+    toast.success(etapaEditId.value ? 'Etapa actualizada.' : 'Etapa agregada.');
     modalEtapaAbierto.value = false;
     emit('actualizado');
   } catch (e: any) {
@@ -622,17 +578,12 @@ async function guardarRed() {
     nombre: formRed.nombre.trim(),
     arteId: formRed.arteId,
     mallaCopoMm: formRed.mallaCopoMm,
-    aberturaVerticalX10: formRed.aberturaVerticalM != null ? Math.round(formRed.aberturaVerticalM * 10) : null,
-    distanciaAlasX10: formRed.distanciaAlasM != null ? Math.round(formRed.distanciaAlasM * 10) : null,
+    aberturaVerticalX10: aEscala(formRed.aberturaVerticalM, 10),
+    distanciaAlasX10: aEscala(formRed.distanciaAlasM, 10),
   };
   try {
-    if (redEditId.value) {
-      await datosMareaService.actualizarRegistro(props.lote.id, 'imp_redes', redEditId.value, payload);
-      toast.success('Red actualizada.');
-    } else {
-      await datosMareaService.crearRegistro(props.lote.id, 'imp_redes', payload);
-      toast.success('Red agregada.');
-    }
+    await datosMareaService.guardar(props.lote.id, 'imp_redes', { id: redEditId.value, datos: payload });
+    toast.success(redEditId.value ? 'Red actualizada.' : 'Red agregada.');
     modalRedAbierto.value = false;
     emit('actualizado');
   } catch (e: any) {
@@ -670,13 +621,8 @@ async function guardarPalangre() {
     anzuelosPorTramo: formPalangre.anzuelosPorTramo,
   };
   try {
-    if (palangreEditId.value) {
-      await datosMareaService.actualizarRegistro(props.lote.id, 'imp_palangres', palangreEditId.value, payload);
-      toast.success('Palangre actualizado.');
-    } else {
-      await datosMareaService.crearRegistro(props.lote.id, 'imp_palangres', payload);
-      toast.success('Palangre agregado.');
-    }
+    await datosMareaService.guardar(props.lote.id, 'imp_palangres', { id: palangreEditId.value, datos: payload });
+    toast.success(palangreEditId.value ? 'Palangre actualizado.' : 'Palangre agregado.');
     modalPalangreAbierto.value = false;
     emit('actualizado');
   } catch (e: any) {
@@ -687,19 +633,6 @@ async function guardarPalangre() {
 }
 
 function pedirEliminar(tabla: string, id: string, etiqueta: string) {
-  confirmEliminar.value = { tabla, id, etiqueta };
-}
-
-async function ejecutarEliminar() {
-  const item = confirmEliminar.value;
-  confirmEliminar.value = null;
-  if (!item) return;
-  try {
-    await datosMareaService.eliminarRegistro(props.lote.id, item.tabla, item.id);
-    toast.success('Eliminado correctamente.');
-    emit('actualizado');
-  } catch (e: any) {
-    toast.error(e.message || 'No se pudo eliminar.');
-  }
+  aEliminar.value = { tabla, id, etiqueta };
 }
 </script>

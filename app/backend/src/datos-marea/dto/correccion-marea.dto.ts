@@ -1,52 +1,93 @@
-import { IsArray, IsBoolean, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+    ArrayMaxSize, ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min,
+    ValidateNested,
+} from 'class-validator';
 
-export class ActualizarRegistroStagingDto {
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Un registro que se guarda con lo que contiene, o que se borra. */
+export class CambioDto {
+    @IsIn(['guardar', 'eliminar'])
+    accion!: 'guardar' | 'eliminar';
+
     @IsString()
     @IsNotEmpty()
     tabla!: string;
 
-    @IsUUID()
-    registroId!: string;
+    /** Sin id, se agrega. */
+    @IsOptional()
+    @IsUUID('all')
+    id?: string;
 
+    /** El registro que lo contiene (el lance de una muestra). En uno que ya existe, lo pasa a otro. */
+    @IsOptional()
+    @IsUUID('all')
+    contenedorId?: string;
+
+    /** Los datos con los nombres del contrato de OBS 2027. */
+    @IsOptional()
     @IsObject()
-    cambios!: Record<string, any>;
+    datos?: Record<string, unknown>;
+}
+
+/** Lo que se confirma junto: un formulario o una baja. */
+export class OperacionDto {
+    @IsArray()
+    @ArrayNotEmpty()
+    @ArrayMaxSize(500)
+    @ValidateNested({ each: true })
+    @Type(() => CambioDto)
+    cambios!: CambioDto[];
 
     @IsOptional()
     @IsString()
+    @MaxLength(500)
     motivo?: string;
 }
 
-export class CrearRegistroStagingDto {
-    @IsString()
-    @IsNotEmpty()
-    tabla!: string;
-
-    @IsObject()
-    datos!: Record<string, any>;
+export class RenglonProduccionDto {
+    @IsUUID('all')
+    mareaProductoId!: string;
 
     @IsOptional()
     @IsString()
-    motivo?: string;
+    categoria!: string | null;
+
+    @IsOptional()
+    @IsInt()
+    @Min(0)
+    cajas?: number | null;
+
+    @IsOptional()
+    @IsInt()
+    @Min(0)
+    bolsas?: number | null;
+
+    @IsOptional()
+    @IsInt()
+    @Min(0)
+    piezas?: number | null;
+
+    @IsOptional()
+    @IsInt()
+    @Min(0)
+    pesoG?: number | null;
 }
 
 export class GuardarProduccionDiaDto {
-    @IsString()
-    @IsNotEmpty()
+    @Matches(FECHA, { message: 'La fecha no es válida' })
     fecha!: string;
 
     @IsOptional()
-    @IsUUID()
+    @IsUUID('all')
     lanceId?: string | null;
 
     @IsArray()
-    items!: Array<{
-        mareaProductoId: string;
-        categoria: string | null;
-        cajas?: number | null;
-        bolsas?: number | null;
-        piezas?: number | null;
-        pesoG?: number | null;
-    }>;
+    @ArrayMaxSize(500)
+    @ValidateNested({ each: true })
+    @Type(() => RenglonProduccionDto)
+    items!: RenglonProduccionDto[];
 }
 
 export class AceptarAdvertenciaDto {
@@ -76,10 +117,10 @@ export class AceptarAdvertenciaDto {
 }
 
 export class ReemplazarEspecieDto {
-    @IsUUID()
+    @IsUUID('all')
     especieOrigenId!: string;
 
-    @IsUUID()
+    @IsUUID('all')
     especieDestinoId!: string;
 
     @IsOptional()
@@ -89,11 +130,12 @@ export class ReemplazarEspecieDto {
 
 export class RecalcularPesosDto {
     @IsOptional()
-    @IsUUID()
+    @IsUUID('all')
     muestraId?: string;
 
-    @IsBoolean()
-    aplicarCambios!: boolean;
+    @IsOptional()
+    @IsString()
+    motivo?: string;
 }
 
 export class DesplazarFechasDto {
@@ -104,6 +146,8 @@ export class DesplazarFechasDto {
     nroLanceHasta!: number;
 
     @IsInt()
+    @Min(-3660)
+    @Max(3660)
     diasDelta!: number;
 
     @IsOptional()
@@ -113,11 +157,58 @@ export class DesplazarFechasDto {
 
 export class ConvertirDescartesDto {
     @IsArray()
-    @IsUUID('4', { each: true })
+    @IsUUID('all', { each: true })
     lanceIds!: string[];
 
+    /** 0 kg, 1 % */
+    @IsIn([0, 1])
+    tipoDestino!: 0 | 1;
+
+    /** Estaba mal la unidad y no el número. Si no, se pasa al valor equivalente. */
+    @IsBoolean()
+    conservarNumero!: boolean;
+
+    @IsOptional()
+    @IsString()
+    motivo?: string;
+}
+
+export class UnificarArtesDto {
+    @IsIn(['red', 'palangre'])
+    tipo!: 'red' | 'palangre';
+
+    /** La que queda. */
+    @IsUUID('all')
+    destinoId!: string;
+
+    /** Las que se reemplazan y se quitan. */
+    @IsArray()
+    @ArrayNotEmpty()
+    @IsUUID('all', { each: true })
+    origenIds!: string[];
+
+    @IsOptional()
+    @IsString()
+    motivo?: string;
+}
+
+export class CambiarFactorDto {
+    @IsUUID('all')
+    mareaProductoId!: string;
+
     @IsInt()
-    tipoDestino!: 0 | 1; // 0 = kg, 1 = %
+    @Min(1)
+    factorConversionX100!: number;
+
+    @IsOptional()
+    @IsInt()
+    @Min(1)
+    factorBuqueX100?: number | null;
+
+    /** Sin fecha se corrige en todo lo cargado; con ella, desde ese día y el factor anterior se conserva. */
+    @IsOptional()
+    @Matches(FECHA, { message: 'La fecha no es válida' })
+    desde?: string;
 
     @IsOptional()
     @IsString()
@@ -137,6 +228,6 @@ export class ReabrirLoteDto {
 }
 
 export class ReasignarLoteDto {
-    @IsUUID()
+    @IsUUID('all')
     usuarioId!: string;
 }

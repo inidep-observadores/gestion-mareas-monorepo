@@ -75,21 +75,9 @@
       </div>
 
       <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Observaciones generales</label>
-          <textarea v-model="formInforme.observacionesGenerales" :disabled="!esPropietario" rows="3" class="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm text-text outline-none focus:border-primary transition-all" />
-        </div>
-        <div>
-          <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Operatoria del buque</label>
-          <textarea v-model="formInforme.operatoriaBuque" :disabled="!esPropietario" rows="3" class="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm text-text outline-none focus:border-primary transition-all" />
-        </div>
-        <div>
-          <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Comportamiento de la flota / fauna acompañante</label>
-          <textarea v-model="formInforme.observacionesFauna" :disabled="!esPropietario" rows="2" class="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm text-text outline-none focus:border-primary transition-all" />
-        </div>
-        <div>
-          <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Conclusiones</label>
-          <textarea v-model="formInforme.conclusiones" :disabled="!esPropietario" rows="2" class="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm text-text outline-none focus:border-primary transition-all" />
+        <div v-for="t in TEXTOS_INFORME" :key="t.campo">
+          <label :for="`informe-${t.campo}`" class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">{{ t.titulo }}</label>
+          <textarea :id="`informe-${t.campo}`" v-model="formInforme[t.campo]" :disabled="!esPropietario" rows="4" class="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm text-text outline-none focus:border-primary transition-all" />
         </div>
       </div>
     </section>
@@ -166,22 +154,20 @@
           <thead class="bg-surface-muted/50 text-text-muted uppercase">
             <tr>
               <th class="px-4 py-3 text-left font-bold">Fecha</th>
-              <th class="px-4 py-3 text-left font-bold">Título / Categoría</th>
-              <th class="px-4 py-3 text-left font-bold">Detalle</th>
+              <th class="px-4 py-3 text-left font-bold">Nota</th>
               <th class="px-4 py-3 text-right font-bold" v-if="esPropietario">Acciones</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-border bg-surface">
             <tr v-for="n in notas" :key="n.id" class="hover:bg-surface-muted/40">
               <td class="px-4 py-3 whitespace-nowrap text-text">{{ fmtFechaUI(n.fecha) }}</td>
-              <td class="px-4 py-3 font-bold text-text">{{ n.titulo || n.categoria || 'Nota' }}</td>
-              <td class="px-4 py-3 text-text-muted">{{ n.contenido }}</td>
+              <td class="px-4 py-3 text-text-muted">{{ n.texto }}</td>
               <td class="px-4 py-3 text-right" v-if="esPropietario">
-                <button type="button" @click="notaAEliminar = n" class="text-error font-bold hover:underline">Eliminar</button>
+                <button type="button" @click="aEliminar = { tabla: 'imp_notas_bitacora', id: n.id, etiqueta: `la nota del ${fmtFechaUI(n.fecha)}` }" class="text-error font-bold hover:underline">Eliminar</button>
               </td>
             </tr>
             <tr v-if="notas.length === 0">
-              <td colspan="4" class="px-4 py-6 text-center text-text-muted">Sin notas de bitácora.</td>
+              <td colspan="3" class="px-4 py-6 text-center text-text-muted">Sin notas de bitácora.</td>
             </tr>
           </tbody>
         </table>
@@ -196,12 +182,8 @@
           <DatePicker v-model="formNota.fecha" :show-time="false" />
         </div>
         <div>
-          <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Título</label>
-          <input v-model="formNota.titulo" type="text" class="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-sm text-text outline-none focus:border-primary" />
-        </div>
-        <div>
-          <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Contenido</label>
-          <textarea v-model="formNota.contenido" rows="3" class="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm text-text outline-none focus:border-primary" />
+          <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Nota</label>
+          <textarea v-model="formNota.texto" rows="4" class="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm text-text outline-none focus:border-primary" />
         </div>
         <div class="flex justify-end gap-2.5 pt-2 border-t border-border">
           <Button size="sm" variant="outline" :onClick="() => (modalNotaAbierto = false)">Cancelar</Button>
@@ -212,15 +194,7 @@
       </div>
     </BaseModal>
 
-    <ConfirmationDialog
-      :show="!!notaAEliminar"
-      title="Eliminar Nota de Bitácora"
-      message="¿Confirma que desea eliminar esta nota de bitácora?"
-      confirmText="Eliminar"
-      confirmButtonClass="bg-error hover:bg-error/90 shadow-error/20"
-      @close="notaAEliminar = null"
-      @confirm="confirmarEliminarNota"
-    />
+    <DialogoEliminar :lote-id="lote.id" :registro="aEliminar" @cerrar="aEliminar = null" @eliminado="emit('actualizado')" />
   </div>
 </template>
 
@@ -228,11 +202,11 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import BaseModal from '@/components/common/BaseModal.vue';
-import ConfirmationDialog from '@/components/common/ConfirmationDialog.vue';
 import DatePicker from '@/components/common/DatePicker.vue';
 import Button from '@/components/ui/Button.vue';
 import datosMareaService from '../services/datos-marea.service';
-import { fmtFecha, fmtFechaUI } from '../types/correccion.types';
+import { aEscala, fmtFecha, fmtFechaUI } from '../types/correccion.types';
+import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
 
 const props = defineProps<{
   lote: any;
@@ -243,7 +217,7 @@ const emit = defineEmits<{ (e: 'actualizado'): void }>();
 
 const guardando = ref(false);
 const modalNotaAbierto = ref(false);
-const notaAEliminar = ref<any>(null);
+const aEliminar = ref<RegistroAEliminar | null>(null);
 
 const formFicha = reactive({
   bandera: '',
@@ -256,17 +230,21 @@ const formFicha = reactive({
   trb: null as number | null,
 });
 
-const formInforme = reactive({
-  observacionesGenerales: '',
-  operatoriaBuque: '',
-  observacionesFauna: '',
-  conclusiones: '',
-});
+const TEXTOS_INFORME = [
+  { campo: 'descripcionArtes', titulo: 'Descripción de las artes' },
+  { campo: 'operatoria', titulo: 'Operatoria' },
+  { campo: 'tratamientoCaptura', titulo: 'Tratamiento de la captura' },
+  { campo: 'origenDatos', titulo: 'Origen de los datos' },
+  { campo: 'metodologiaEstimacion', titulo: 'Metodología de estimación' },
+  { campo: 'metodologiaMuestreo', titulo: 'Metodología de muestreo' },
+  { campo: 'planta', titulo: 'Planta de proceso' },
+  { campo: 'comentariosFinales', titulo: 'Comentarios finales' },
+] as const;
+const formInforme = reactive<Record<string, string>>({});
 
 const formNota = reactive({
   fecha: new Date().toISOString().slice(0, 10) as string | null,
-  titulo: '',
-  contenido: '',
+  texto: '',
 });
 
 const pozos = computed(() => props.lote.pozosBuque ?? []);
@@ -291,17 +269,14 @@ watch(
 watch(
   () => props.lote.informeMarea,
   (inf) => {
-    formInforme.observacionesGenerales = inf?.observacionesGenerales ?? '';
-    formInforme.operatoriaBuque = inf?.operatoriaBuque ?? '';
-    formInforme.observacionesFauna = inf?.observacionesFauna ?? '';
-    formInforme.conclusiones = inf?.conclusiones ?? '';
+    for (const { campo } of TEXTOS_INFORME) formInforme[campo] = inf?.[campo] ?? '';
   },
   { immediate: true },
 );
 
 async function guardarFicha() {
   guardando.value = true;
-  const esc2 = (v: number | null) => (v !== null && !Number.isNaN(v) ? Math.round(v * 100) : null);
+  const esc2 = (v: number | null) => aEscala(v, 100);
   const payload = {
     bandera: formFicha.bandera || null,
     matricula: formFicha.matricula || null,
@@ -313,11 +288,7 @@ async function guardarFicha() {
     trbX100: esc2(formFicha.trb),
   };
   try {
-    if (props.lote.fichaBuque?.id) {
-      await datosMareaService.actualizarRegistro(props.lote.id, 'imp_fichas_buque', props.lote.fichaBuque.id, payload);
-    } else {
-      await datosMareaService.crearRegistro(props.lote.id, 'imp_fichas_buque', payload);
-    }
+    await datosMareaService.guardar(props.lote.id, 'imp_fichas_buque', { datos: payload });
     toast.success('Ficha del buque guardada.');
     emit('actualizado');
   } catch (e: any) {
@@ -330,17 +301,7 @@ async function guardarFicha() {
 async function guardarInforme() {
   guardando.value = true;
   try {
-    const payload = {
-      observacionesGenerales: formInforme.observacionesGenerales || null,
-      operatoriaBuque: formInforme.operatoriaBuque || null,
-      observacionesFauna: formInforme.observacionesFauna || null,
-      conclusiones: formInforme.conclusiones || null,
-    };
-    if (props.lote.informeMarea?.id) {
-      await datosMareaService.actualizarRegistro(props.lote.id, 'imp_informes_marea', props.lote.informeMarea.id, payload);
-    } else {
-      await datosMareaService.crearRegistro(props.lote.id, 'imp_informes_marea', payload);
-    }
+    await datosMareaService.guardar(props.lote.id, 'imp_informes_marea', { datos: { ...formInforme } });
     toast.success('Informe guardado.');
     emit('actualizado');
   } catch (e: any) {
@@ -352,40 +313,24 @@ async function guardarInforme() {
 
 function abrirNuevaNota() {
   formNota.fecha = new Date().toISOString().slice(0, 10);
-  formNota.titulo = '';
-  formNota.contenido = '';
+  formNota.texto = '';
   modalNotaAbierto.value = true;
 }
 
 async function guardarNota() {
-  if (!formNota.contenido.trim()) {
-    toast.error('Ingrese el contenido de la nota.');
+  if (!formNota.texto.trim()) {
+    toast.error('Escriba la nota.');
     return;
   }
   try {
-    await datosMareaService.crearRegistro(props.lote.id, 'imp_notas_bitacora', {
-      fecha: fmtFecha(formNota.fecha),
-      titulo: formNota.titulo || null,
-      contenido: formNota.contenido,
+    await datosMareaService.guardar(props.lote.id, 'imp_notas_bitacora', {
+      datos: { fecha: fmtFecha(formNota.fecha), texto: formNota.texto },
     });
     modalNotaAbierto.value = false;
     toast.success('Nota agregada.');
     emit('actualizado');
   } catch (e: any) {
     toast.error(e.message || 'No se pudo guardar la nota.');
-  }
-}
-
-async function confirmarEliminarNota() {
-  const n = notaAEliminar.value;
-  notaAEliminar.value = null;
-  if (!n) return;
-  try {
-    await datosMareaService.eliminarRegistro(props.lote.id, 'imp_notas_bitacora', n.id);
-    toast.success('Nota eliminada.');
-    emit('actualizado');
-  } catch (e: any) {
-    toast.error(e.message || 'No se pudo eliminar.');
   }
 }
 </script>

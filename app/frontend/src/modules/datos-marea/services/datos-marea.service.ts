@@ -1,5 +1,14 @@
 import httpClient from '@/config/http/http.client';
+import type { AccionMasiva, CambioRegistro, HistorialOperaciones, ResultadoOperacion, ResultadoSimulacion } from '../types/operaciones.types';
 import type { ArchivoExportado, ConciliacionLote, EquivalenciaItem, ResultadoIngestaMarea } from '../types/importacion.types';
+
+/** El componente que llama muestra el error: sin esto saldría dos veces. */
+const SIN_AVISO = { skipToast: true } as object;
+
+async function operar(loteId: string, ruta: string, cuerpo: unknown, simular = false) {
+    const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/${ruta}`, cuerpo, { params: simular ? { simular: true } : undefined, ...SIN_AVISO });
+    return data;
+}
 
 const datosMareaService = {
     listarLotes: async (estado?: string) => {
@@ -77,37 +86,24 @@ const datosMareaService = {
         return data;
     },
 
-    actualizarRegistro: async (
-        loteId: string,
-        tabla: string,
-        registroId: string,
-        cambios: Record<string, any>,
-        motivo?: string,
-    ) => {
-        const { data } = await httpClient.patch(`/datos-marea/lotes/${loteId}/registro`, {
-            tabla,
-            registroId,
-            cambios,
-            motivo,
-        });
-        return data;
-    },
+    /** Guarda o elimina registros como una sola operación, que se deshace entera. */
+    corregir: (loteId: string, cambios: CambioRegistro[], motivo?: string): Promise<ResultadoOperacion> =>
+        operar(loteId, 'operaciones', { cambios, motivo }),
 
-    crearRegistro: async (
-        loteId: string,
-        tabla: string,
-        datos: Record<string, any>,
-        motivo?: string,
-    ) => {
-        const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/registro`, {
-            tabla,
-            datos,
-            motivo,
-        });
-        return data;
-    },
+    /** Un formulario completo: sin `id` se agrega. Las listas que contiene reemplazan a las anteriores. */
+    guardar: (loteId: string, tabla: string, registro: { id?: string | null; contenedorId?: string | null; datos: Record<string, unknown> }) =>
+        datosMareaService.corregir(loteId, [
+            { accion: 'guardar', tabla, id: registro.id ?? undefined, contenedorId: registro.contenedorId ?? undefined, datos: registro.datos },
+        ]),
 
-    guardarProduccionDia: async (
+    eliminar: (loteId: string, tabla: string, id: string, motivo?: string) =>
+        datosMareaService.corregir(loteId, [{ accion: 'eliminar', tabla, id }], motivo),
+
+    /** Qué se perdería. Se rechaza si el registro está en uso. */
+    simularEliminar: (loteId: string, tabla: string, id: string): Promise<ResultadoSimulacion<{ perdidas: Record<string, number> }>> =>
+        operar(loteId, 'operaciones', { cambios: [{ accion: 'eliminar', tabla, id }] }, true),
+
+    guardarProduccionDia: (
         loteId: string,
         payload: {
             fecha: string;
@@ -121,24 +117,15 @@ const datosMareaService = {
                 pesoG?: number | null;
             }>;
         },
-    ) => {
-        const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/produccion-dia`, payload);
+    ): Promise<ResultadoOperacion> => operar(loteId, 'produccion-dia', payload),
+
+    obtenerHistorial: async (loteId: string, pagina = 1): Promise<HistorialOperaciones> => {
+        const { data } = await httpClient.get(`/datos-marea/lotes/${loteId}/operaciones`, { params: { pagina }, ...SIN_AVISO });
         return data;
     },
 
-    eliminarRegistro: async (
-        loteId: string,
-        tabla: string,
-        registroId: string,
-    ) => {
-        const { data } = await httpClient.delete(`/datos-marea/lotes/${loteId}/registro/${tabla}/${registroId}`);
-        return data;
-    },
-
-    deshacerCambio: async (loteId: string, cambioId: string) => {
-        const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/cambios/${cambioId}/deshacer`);
-        return data;
-    },
+    deshacerOperacion: (loteId: string, operacionId: string): Promise<ResultadoOperacion> =>
+        operar(loteId, `operaciones/${operacionId}/deshacer`, {}),
 
     aceptarAdvertencia: async (
         loteId: string,
@@ -160,54 +147,9 @@ const datosMareaService = {
         return data;
     },
 
-    previsualizarReemplazoEspecie: async (loteId: string, especieOrigenId: string, especieDestinoId: string) => {
-        const { data } = await httpClient.get(`/datos-marea/lotes/${loteId}/acciones/reemplazar-especie/preview`, {
-            params: { especieOrigenId, especieDestinoId },
-        });
-        return data;
-    },
-
-    reemplazarEspecie: async (loteId: string, especieOrigenId: string, especieDestinoId: string, motivo?: string) => {
-        const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/acciones/reemplazar-especie`, {
-            especieOrigenId,
-            especieDestinoId,
-            motivo,
-        });
-        return data;
-    },
-
-    recalcularPesos: async (loteId: string, aplicarCambios: boolean, muestraId?: string) => {
-        const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/acciones/recalcular-pesos`, {
-            aplicarCambios,
-            muestraId,
-        });
-        return data;
-    },
-
-    convertirDescartes: async (loteId: string, lanceIds: string[], tipoDestino: 0 | 1, motivo?: string) => {
-        const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/acciones/convertir-descartes`, {
-            lanceIds,
-            tipoDestino,
-            motivo,
-        });
-        return data;
-    },
-
-    desplazarFechas: async (
-        loteId: string,
-        nroLanceDesde: number,
-        nroLanceHasta: number,
-        diasDelta: number,
-        motivo?: string,
-    ) => {
-        const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/acciones/desplazar-fechas`, {
-            nroLanceDesde,
-            nroLanceHasta,
-            diasDelta,
-            motivo,
-        });
-        return data;
-    },
+    /** Acción sobre toda la marea. Con `simular`, dice qué cambiaría sin guardarlo. */
+    accionMasiva: (loteId: string, accion: AccionMasiva, datos: Record<string, unknown>, simular: boolean): Promise<ResultadoSimulacion | ResultadoOperacion> =>
+        operar(loteId, `acciones/${accion}`, datos, simular),
 
     obtenerControlProduccion: async (loteId: string) => {
         const { data } = await httpClient.get(`/datos-marea/lotes/${loteId}/control-produccion`);
