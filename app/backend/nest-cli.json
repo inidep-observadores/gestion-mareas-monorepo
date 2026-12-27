@@ -7,6 +7,14 @@
       {
         "include": "contactos/data/*.json",
         "watchAssets": true
+      },
+      {
+        "include": "datos-marea/schemas/*.json",
+        "watchAssets": true
+      },
+      {
+        "include": "datos-marea/assets/**/*",
+        "watchAssets": true
       }
     ]
   }

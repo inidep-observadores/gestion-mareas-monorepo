@@ -5,7 +5,7 @@ Fuente única en SIGMA de las reglas `BR-…` y los cálculos de OBS 2027. **No 
 | Contenido | Qué es |
 |---|---|
 | `src/`, `test/` | `packages/domain` de OBS 2027, sin cambios |
-| `contrato/` | Contrato del archivo de marea: esquemas, marea ficticia de ejemplo, modelo de datos sugerido y catálogos (estos se copian a la semilla del backend) |
+| `contrato/` | Contrato del archivo de marea: esquemas, marea ficticia de ejemplo, modelo de datos sugerido y catálogos (los catálogos se copian a la semilla del backend, y los esquemas, a `datos-marea/schemas`) |
 | `origen.json` | Versión y commit de OBS 2027, y la suma de cada archivo |
 
 El backend y el frontend usan copias generadas (`app/backend/src/obs-domain` y `app/frontend/src/modules/datos-marea/domain`) porque cada uno se construye en Docker viendo solo su carpeta.

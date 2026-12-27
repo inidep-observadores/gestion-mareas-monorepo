@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Archivo de marea de OBS 2027 (formato 1)",
+  "title": "Archivo de marea de OBS 2027 (formato 5)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -9,14 +9,15 @@
     "generado",
     "aplicacion",
     "catalogos",
-    "marea"
+    "marea",
+    "firma"
   ],
   "properties": {
     "formato": {
       "const": "obs2027.marea"
     },
     "version": {
-      "const": 1
+      "const": 5
     },
     "generado": {
       "type": "string",
@@ -325,7 +326,8 @@
               "codigo",
               "descripcion",
               "orden",
-              "activo"
+              "activo",
+              "propio"
             ],
             "properties": {
               "id": {
@@ -346,6 +348,10 @@
               },
               "activo": {
                 "type": "boolean"
+              },
+              "propio": {
+                "type": "boolean",
+                "description": "Creado por el observador (o por la importación): se puede borrar si no se usa; los predeterminados, no"
               }
             }
           }
@@ -369,17 +375,21 @@
         "comentarios",
         "factorCapturaKgM3X100",
         "artes",
+        "especiesFrecuentes",
         "productos",
         "redes",
         "palangres",
         "etapas",
         "remanentes",
         "ficha",
+        "poteras",
         "equipos",
         "pozos",
         "cajones",
         "informe",
-        "bitacora"
+        "bitacora",
+        "cambios",
+        "correcciones"
       ],
       "properties": {
         "id": {
@@ -455,6 +465,14 @@
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
           }
         },
+        "especiesFrecuentes": {
+          "type": "array",
+          "description": "UUID de las especies que la app ofrece como frecuentes al cargar capturas. Es una ayuda de carga, no un dato de la marea.",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
         "productos": {
           "type": "array",
           "items": {
@@ -467,7 +485,10 @@
               "productoId",
               "factorConversionX100",
               "factorBuqueX100",
-              "comentarios"
+              "categorias",
+              "enDesuso",
+              "comentarios",
+              "categoriasBlock"
             ],
             "properties": {
               "id": {
@@ -496,11 +517,47 @@
                 ],
                 "description": "Factor de conversión que usa el buque (la planilla de merluza lo compara con el del observador), ×100"
               },
+              "categorias": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Categorías propias de la marea (arreglo JSON de textos); las comparten los factores del mismo producto"
+              },
+              "enDesuso": {
+                "type": "boolean",
+                "description": "Factor reemplazado por otro durante la marea: conserva lo cargado y ya no se propone"
+              },
               "comentarios": {
                 "type": [
                   "string",
                   "null"
                 ]
+              },
+              "categoriasBlock": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Calamar: cuánto pesa el block de cada categoría de un producto de la marea",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "categoria",
+                    "pesoBlockG"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "categoria": {
+                      "type": "string"
+                    },
+                    "pesoBlockG": {
+                      "type": "integer"
+                    }
+                  }
+                }
               }
             }
           }
@@ -969,7 +1026,8 @@
               "numeroMareaBuque",
               "comentarios",
               "lances",
-              "produccion"
+              "produccion",
+              "jornadasSinPesca"
             ],
             "properties": {
               "id": {
@@ -1106,6 +1164,7 @@
                     "comentarios",
                     "arrastre",
                     "palangre",
+                    "potera",
                     "capturas",
                     "muestras"
                   ],
@@ -1558,6 +1617,44 @@
                         }
                       ]
                     },
+                    "potera": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "description": "Lance de calamar (una noche de pesca). La profundidad del fondo es `Lance.profundidadIniX10` y el descarte de producción, `Lance.descarteTotalG`",
+                          "additionalProperties": false,
+                          "required": [
+                            "numeroLineas",
+                            "minutosPesca",
+                            "profundidadLineaX10"
+                          ],
+                          "properties": {
+                            "numeroLineas": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "minutosPesca": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "profundidadLineaX10": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "description": "Profundidad a la que trabajan las líneas, en metros ×10"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "capturas": {
                       "type": "array",
                       "items": {
@@ -1672,6 +1769,9 @@
                           "conEstadio",
                           "cargaPorEjemplares",
                           "ejemplaresPorKg",
+                          "fechaToma",
+                          "horaToma",
+                          "sinMedidasSexuales",
                           "comentarios",
                           "frecuencias",
                           "frecuenciasEstadio",
@@ -1797,6 +1897,26 @@
                               "null"
                             ]
                           },
+                          "fechaToma": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "description": "Calamar: cuándo se tomó la muestra; puede ser el día siguiente al inicio del lance"
+                          },
+                          "horaToma": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0,
+                            "maximum": 1439
+                          },
+                          "sinMedidasSexuales": {
+                            "type": "boolean",
+                            "description": "Calamar: muestra en la que no se miden glándulas nidamentales ni hectocotilo"
+                          },
                           "comentarios": {
                             "type": [
                               "string",
@@ -1902,6 +2022,9 @@
                                 "pesoGonadaGX10",
                                 "pesoHigadoGX10",
                                 "pesoEvisceradoGX10",
+                                "nidamentalMm",
+                                "hectocotiloTotalMm",
+                                "hectocotiloSinVentosasMm",
                                 "replecionGastrica",
                                 "edad",
                                 "comentarios",
@@ -1970,6 +2093,26 @@
                                     "null"
                                   ]
                                 },
+                                "nidamentalMm": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
+                                  "description": "Calamar, hembras: largo de una glándula nidamental"
+                                },
+                                "hectocotiloTotalMm": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
+                                  "description": "Calamar, machos: largo total del brazo hectocotilizado y de su porción sin ventosas"
+                                },
+                                "hectocotiloSinVentosasMm": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
                                 "replecionGastrica": {
                                   "type": [
                                     "integer",
@@ -1983,7 +2126,7 @@
                                     9,
                                     null
                                   ],
-                                  "description": "0 vacío, 1 < 1/4, 2 mitad, 3 lleno, 9 regurgitado"
+                                  "description": "Según la especie. Peces: 0 vacío, 1 < 1/4, 2 mitad, 3 lleno, 9 regurgitado. Calamar: 0 vacío, 1 medio lleno, 2 lleno, 3 muy lleno y dilatado"
                                 },
                                 "edad": {
                                   "type": [
@@ -2125,6 +2268,86 @@
                       "description": "Producción de un lance; sin lance, la del día (BR-PRO-010). Si el lance se borra, queda la del día"
                     },
                     "operarios": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "comentarios": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "jornadasSinPesca": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Calamar: día de la marea sin lance; la planilla de captura y esfuerzo lleva una fila por día",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "fecha",
+                    "nota",
+                    "gradosLat",
+                    "minutosLatX100",
+                    "gradosLon",
+                    "minutosLonX100",
+                    "temperaturaSuperficieX10",
+                    "comentarios"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "fecha": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "nota": {
+                      "type": "string",
+                      "enum": [
+                        "zarpada",
+                        "arribo",
+                        "en_puerto",
+                        "navegando",
+                        "explorando",
+                        "trasbordo",
+                        "en_rada",
+                        "a_la_capa",
+                        "averia"
+                      ],
+                      "description": "zarpada, arribo, en_puerto, navegando, explorando, trasbordo, en_rada, a_la_capa, averia"
+                    },
+                    "gradosLat": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "minutosLatX100": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "gradosLon": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "minutosLonX100": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "temperaturaSuperficieX10": {
                       "type": [
                         "integer",
                         "null"
@@ -2389,6 +2612,106 @@
                     "string",
                     "null"
                   ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "poteras": {
+          "anyOf": [
+            {
+              "type": "object",
+              "description": "Calamar: el arte de pesca del buque en la marea, una ficha por marea",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "maquinasSimples",
+                "maquinasDobles",
+                "poterasPorLinea",
+                "distanciaPoterasMX100",
+                "lamparas"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "maquinasSimples": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "maquinasDobles": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "poterasPorLinea": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "distanciaPoterasMX100": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Metros ×100"
+                },
+                "lamparas": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Un tipo de lámpara de la ficha de poteras: hasta 3 de cubierta y 3 submarinas",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "ubicacion",
+                      "orden",
+                      "cantidad",
+                      "color",
+                      "potenciaKwX100"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "ubicacion": {
+                        "type": "string",
+                        "description": "cubierta | submarina"
+                      },
+                      "orden": {
+                        "type": "integer",
+                        "description": "1 a 3 dentro de su ubicación"
+                      },
+                      "cantidad": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "color": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "potenciaKwX100": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "kW ×100, por lámpara"
+                      }
+                    }
+                  }
                 }
               }
             },
@@ -2830,8 +3153,233 @@
               }
             }
           }
+        },
+        "cambios": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Historial de correcciones de lo que mueve el balance de captura y producción, para que el INIDEP pueda revisarlas. No se muestra en la app. Sin claves foráneas: sobrevive al borrado del dato que cambió y al de la marea, para volver a unirse si se la importa de nuevo.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "momento",
+              "entidad",
+              "accion",
+              "registroId",
+              "nroLance",
+              "fechaDato",
+              "especieId",
+              "anterior",
+              "nuevo",
+              "diferenciaAntesG",
+              "diferenciaDespuesG",
+              "produccionCargada"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "momento": {
+                "type": "string",
+                "description": "Cuándo se hizo el cambio (ISO 8601, UTC)"
+              },
+              "entidad": {
+                "type": "string",
+                "enum": [
+                  "lance",
+                  "captura",
+                  "produccion",
+                  "remanente",
+                  "factor",
+                  "importacion"
+                ],
+                "description": "lance | captura | produccion | remanente | factor | importacion"
+              },
+              "accion": {
+                "type": "string",
+                "enum": [
+                  "alta",
+                  "modificacion",
+                  "baja"
+                ],
+                "description": "alta | modificacion | baja"
+              },
+              "registroId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "description": "Id del lance, del registro de producción o de la combinación; puede ya no existir"
+              },
+              "nroLance": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "fechaDato": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Día al que corresponde el dato (null en el factor de conversión)"
+              },
+              "especieId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "anterior": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Gramos; en el factor de conversión, el factor ×100"
+              },
+              "nuevo": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "diferenciaAntesG": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Disponible menos producción (peso vivo) y menos lo declarado sin procesar, de ese día y especie (de la marea en el palangre y en el factor), justo antes y justo después del cambio"
+              },
+              "diferenciaDespuesG": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "produccionCargada": {
+                "type": "boolean",
+                "description": "Si ya había producción cargada contra la cual comparar al hacer el cambio"
+              }
+            }
+          }
+        },
+        "correcciones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Lo que el INIDEP corrigió en SIGMA respecto de lo que entregó el observador: el resultado neto de cada dato, no cada paso. Llega en el archivo de una marea corregida y se conserva al volver a exportarla; la app no lo escribe ni lo muestra. A diferencia de `CambioDato`, describe los datos de esta marea y se reemplaza junto con ella.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "origen",
+              "momento",
+              "entidad",
+              "accion",
+              "registroId",
+              "campo",
+              "anterior",
+              "nuevo"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "origen": {
+                "type": "string",
+                "enum": [
+                  "SIGMA"
+                ],
+                "description": "Dónde se corrigió. Quién lo hizo queda solo en SIGMA"
+              },
+              "momento": {
+                "type": "string",
+                "description": "Cuándo se corrigió por última vez (ISO 8601, UTC)"
+              },
+              "entidad": {
+                "type": "string",
+                "enum": [
+                  "marea",
+                  "artes",
+                  "productos",
+                  "categoriasBlock",
+                  "redes",
+                  "palangres",
+                  "etapas",
+                  "lances",
+                  "arrastre",
+                  "palangre",
+                  "potera",
+                  "capturas",
+                  "muestras",
+                  "frecuencias",
+                  "frecuenciasEstadio",
+                  "ejemplares",
+                  "contenidoGastrico",
+                  "produccion",
+                  "jornadasSinPesca",
+                  "remanentes",
+                  "ficha",
+                  "poteras",
+                  "lamparas",
+                  "equipos",
+                  "pozos",
+                  "piezas",
+                  "cotas",
+                  "croquis",
+                  "cajones",
+                  "informe",
+                  "bitacora"
+                ],
+                "description": "Parte del archivo a la que pertenece el registro, con el nombre de su clave: marea, lances, capturas…"
+              },
+              "accion": {
+                "type": "string",
+                "enum": [
+                  "alta",
+                  "modificacion",
+                  "baja"
+                ],
+                "description": "alta | modificacion | baja"
+              },
+              "registroId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "description": "Id del registro; en los objetos sin id propio (arrastre, palangre, potera), el de su lance; en artes, el del arte. En una baja ya no existe en el archivo"
+              },
+              "campo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Campo corregido; null en altas y bajas"
+              },
+              "anterior": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Valor del observador, como JSON en texto (\"null\" si no había). En una baja, el registro completo con lo que contenía"
+              },
+              "nuevo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Valor corregido, como JSON en texto (\"null\" si se borró). Null en altas y bajas: el alta está en los datos"
+              }
+            }
+          }
         }
       }
+    },
+    "firma": {
+      "type": "string",
+      "description": "HMAC-SHA256 en hexadecimal del archivo sin esta clave, como JSON compacto."
     }
   }
 }

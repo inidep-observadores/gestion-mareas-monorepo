@@ -211,7 +211,18 @@ También se corrigió la semilla de especies: emparejaba por nombre vulgar y fun
 - `catalogos` incluye las filas que solo nombra una corrección. **Puede traer más de un buque**: el de la marea es el de `marea.buqueId`, no el primero.
 - Al reimportar en OBS, las correcciones se reemplazan junto con los datos.
 
-**Para empezar la fase 4**, una vez confirmada en git la fase 3: traer el contrato 5 con `scripts/obs-domain.mjs` (lee de un commit) y agregar en SIGMA las tablas `correcciones` e `imp_correcciones`, para conservar las de una marea que vuelve a entregarse. Al exportar por segunda vez hay que combinar las recibidas con las nuevas en un solo resultado neto (fase 5).
+**Fase 4 (26/12/2026).** SIGMA recibe las versiones 2 a 5 de los tres artes.
+- **Verificación** (`archivo-marea.ts`): formato, versión, firma, esquema de esa versión y referencias internas, en ese orden y antes de guardar nada. Necesita `OBS2027_CLAVE_FIRMA`; sin ella no se importa. Los esquemas del backend son copias generadas por `scripts/obs-domain.mjs`.
+- **Carga** (`volcado-marea.ts`): los campos se toman del archivo y del esquema de Prisma, sin enumerarlos. Un dato sin columna corta la importación en lugar de perderse.
+- **Códigos fuera de lista**: un código numérico que no está en su lista no impide recibir la marea, porque es un dato a corregir. La marea real de arrastre trae tres repleciones gástricas «4», que OBS admite al importar del sistema anterior y señala con `BR-SUB-010`. **SIGMA todavía no los señala**: la validación no llama a `validarEjemplar`. Es parte de la fase 6 y no debe consolidarse ninguna marea antes.
+- **Conciliación** (`conciliacion-marea.service.ts`): lo elegido se aplica a los registros y se recuerda. Mientras falte algo, no se corrige ni se consolida. Las especies ya no se emparejan por nombre vulgar.
+- **Productos propios**: se crean con la marea. En la versión 2, que no los distingue, un producto desconocido se concilia.
+- **Reenvíos**: solo se rechaza un archivo repetido si su lote sigue vigente. Confirmar una cabecera distinta exige un motivo.
+- Migración `20261226230000_obs2027_correcciones`, con las tablas `correcciones` e `imp_correcciones`.
+
+Probada en una base temporal: las tres mareas reales entran con todos sus datos (22.673, 39.331 y 6.740 valores, contados contra el archivo). **Falta** aplicar la migración en la base de desarrollo.
+
+**Para la fase 5:** al exportar por segunda vez hay que combinar las correcciones recibidas (`imp_correcciones`) con las nuevas en un solo resultado neto. La consolidación todavía no guarda las tablas de calamar, el historial ni las correcciones (fase 11).
 
 ## 5. Dependencias
 

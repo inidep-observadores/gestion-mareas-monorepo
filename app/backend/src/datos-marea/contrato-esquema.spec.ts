@@ -89,6 +89,7 @@ const TABLAS: Array<[string, string[], string[]?]> = [
     ['ImpInformeMarea', ['marea', 'informe']],
     ['ImpNotaBitacora', ['marea', 'bitacora']],
     ['ImpCambioDato', ['marea', 'cambios']],
+    ['ImpCorreccion', ['marea', 'correcciones']],
 ];
 
 describe('El esquema de SIGMA cubre el contrato de OBS 2027', () => {

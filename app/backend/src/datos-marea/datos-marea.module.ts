@@ -3,6 +3,7 @@ import { AuthModule } from '../auth/auth.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { DatosMareaController } from './datos-marea.controller';
 import { IngestaMareaService } from './ingesta-marea.service';
+import { ConciliacionMareaService } from './conciliacion-marea.service';
 import { ValidacionMareaService } from './validacion-marea.service';
 import { CorreccionMareaService } from './correccion-marea.service';
 import { ConsolidacionMareaService } from './consolidacion-marea.service';
@@ -15,6 +16,7 @@ import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
     controllers: [DatosMareaController],
     providers: [
         IngestaMareaService,
+        ConciliacionMareaService,
         ValidacionMareaService,
         CorreccionMareaService,
         ConsolidacionMareaService,

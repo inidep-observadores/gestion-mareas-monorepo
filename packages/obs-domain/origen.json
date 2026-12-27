@@ -1,13 +1,14 @@
 {
   "version": "0.43.0",
-  "commit": "657f60d270e8aff5071d3d10eb97c81257a9357f",
+  "commit": "4f8954ac0b0272f07795c653197570ec1fa595f5",
   "archivos": {
     "contrato/catalogos.json": "e8256489313c03c29cd0c695e33c1c8d4499882d732785f403ef5f3114837db2",
-    "contrato/ejemplo-marea.json": "edf367e6ef2ad0029ef0a52d3325f82819e16e11ee5a4f15a7b9fd8a240578ae",
-    "contrato/marea.schema.json": "01941a6a1e4bdf7dd708311ff8a65c7b6acc304b3557b3480562de28663361a5",
+    "contrato/ejemplo-marea.json": "8cd1b5b51c0ed2f87e7b69aea50f52827e87fdf375c2d999e642b95d1002e0ec",
+    "contrato/marea.schema.json": "fc3bd8db0e969c73fe83b448c01567315ab604ea9020c433bdae9a103dbbd7b9",
     "contrato/marea.schema.v2.json": "15c755b66a28347a2dd7224607db74226267837891a3c65073d2ff1f2c15a858",
     "contrato/marea.schema.v3.json": "a5c09c1e100231913a8b20f3e89f34a343dfd4ace5793a9d0c8113aedd1ff8ab",
-    "contrato/modelo-sigma.prisma": "113c9e6c4f8c6fb8fbf0f8314572cae7b041ee9ef97c85209c7a0d9ffdd81df9",
+    "contrato/marea.schema.v4.json": "01941a6a1e4bdf7dd708311ff8a65c7b6acc304b3557b3480562de28663361a5",
+    "contrato/modelo-sigma.prisma": "8865bcfd324398934bd0eee09b05adc159fabaf2cd154e793624071fcc13d365",
     "src/actualizacion.ts": "422f3243b2dd474e873eefade7309022e69d2b836e52cdd83f19600ec8961de2",
     "src/arrastre.ts": "9c4d925edadcd9aa583c0280e606848c2ee0201dd3270c6c4c1bdabb0ff57713",
     "src/artes.ts": "3cac45610e51130bd956eeb6c3743ab7d10d3b475345311b4e7e401fc3f67681",

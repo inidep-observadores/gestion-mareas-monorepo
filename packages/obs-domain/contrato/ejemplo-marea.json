@@ -1,6 +1,6 @@
 {
   "formato": "obs2027.marea",
-  "version": 4,
+  "version": 5,
   "generado": "2026-12-12T12:00:00-03:00",
   "aplicacion": {
     "nombre": "OBS 2027",
@@ -516,7 +516,20 @@
         "diferenciaDespuesG": 400000,
         "produccionCargada": true
       }
+    ],
+    "correcciones": [
+      {
+        "id": "01a26900-0000-7000-8000-0000000000d1",
+        "origen": "SIGMA",
+        "momento": "2026-05-10T14:20:00.000Z",
+        "entidad": "capturas",
+        "accion": "modificacion",
+        "registroId": "0190c000-0000-7000-8000-000000000006",
+        "campo": "datoDescarteX100",
+        "anterior": "1000",
+        "nuevo": "10000"
+      }
     ]
   },
-  "firma": "9cf307d990b9f7d39ae0728e22cc7a511df0601a5b66bba9ace832e4a0b9f45c"
+  "firma": "49307b3a88157b65fddb21e329f704c16f2465125f764aacf144d654742d2a4a"
 }

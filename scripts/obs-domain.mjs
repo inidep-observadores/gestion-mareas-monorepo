@@ -16,18 +16,23 @@ const ORIGEN = join(PAQUETE, 'origen.json');
 const COPIAS = ['app/backend/src/obs-domain', 'app/frontend/src/modules/datos-marea/domain'];
 const AVISO =
   '// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs\n';
+/** Esquemas de las versiones del formato que SIGMA acepta; el que no lleva número es el de la última. */
+const ESQUEMAS = ['marea.schema.v2.json', 'marea.schema.v3.json', 'marea.schema.v4.json', 'marea.schema.json'];
 /** Carpeta o archivo de OBS 2027 → destino dentro del paquete. */
 const FUENTES = [
   ['packages/domain/src/', 'src/'],
   ['packages/domain/test/', 'test/'],
-  ...['ejemplo-marea.json', 'marea.schema.json', 'marea.schema.v2.json', 'marea.schema.v3.json', 'modelo-sigma.prisma'].map((f) => [
+  ...['ejemplo-marea.json', ...ESQUEMAS, 'modelo-sigma.prisma'].map((f) => [
     `docs/integracion-sigma/${f}`,
     `contrato/${f}`,
   ]),
   ['packages/db/seed/catalogos.json', 'contrato/catalogos.json'],
 ];
 /** Archivos del contrato que la imagen del backend necesita dentro de su carpeta. */
-const COPIAS_DEL_CONTRATO = [['contrato/catalogos.json', 'app/backend/prisma/data/obs2027-catalogos.json']];
+const COPIAS_DEL_CONTRATO = [
+  ['contrato/catalogos.json', 'app/backend/prisma/data/obs2027-catalogos.json'],
+  ...ESQUEMAS.map((f) => [`contrato/${f}`, `app/backend/src/datos-marea/schemas/${f}`]),
+];
 
 const leer = (ruta) => readFileSync(ruta, 'utf8').replace(/\r\n/g, '\n');
 const suma = (texto) => createHash('sha256').update(texto).digest('hex');

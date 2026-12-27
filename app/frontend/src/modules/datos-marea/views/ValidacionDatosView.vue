@@ -88,7 +88,7 @@
                     <span class="ml-1 text-xs font-normal text-text-muted">({{ lote.marea.tipoMarea }})</span>
                   </div>
                   <div class="text-[11px] text-text-muted mt-0.5">
-                    Recibido: {{ fmtFechaHora(lote.fechaRecepcion || lote.createdAt) }}
+                    Recibido: {{ fmtFechaHora(lote.creadoEn) }}
                   </div>
                 </td>
                 <td class="px-4 py-3 text-text font-medium">
@@ -101,6 +101,9 @@
                 <td class="px-4 py-3">
                   <span :class="badgeEstadoClase(lote.estado)" class="px-2.5 py-0.5 rounded-full text-xs font-bold border">
                     {{ lote.estado }}
+                  </span>
+                  <span v-if="lote._count?.referenciasPendientes && !esHistorico(lote.estado)" class="block mt-1 text-[11px] font-semibold text-warning">
+                    Catálogos sin conciliar
                   </span>
                 </td>
                 <td class="px-4 py-3 text-xs text-text-muted">
@@ -140,8 +143,32 @@
     </div>
 
     <!-- Modal Importar .marea.json (BaseModal SIGMA) -->
-    <BaseModal :show="modalImportarAbierto" title="Recibir archivo .marea.json (OBS 2027)" maxWidth="lg" @close="cerrarModalImportar">
-      <div v-form-nav class="space-y-4">
+    <BaseModal
+      :show="modalImportarAbierto"
+      :title="importado ? 'Marea importada' : 'Recibir archivo .marea.json (OBS 2027)'"
+      maxWidth="lg"
+      @close="cerrarModalImportar"
+    >
+      <div v-if="importado" class="space-y-5">
+        <ResumenImportacion :resumen="importado.resumen!" :pendientes="importado.pendientesConciliacion ?? 0" />
+        <div class="flex justify-end gap-3">
+          <button
+            type="button"
+            class="px-4 py-2 rounded-lg border border-border bg-surface text-xs font-bold text-text hover:bg-surface-muted transition-colors"
+            @click="cerrarModalImportar"
+          >
+            Cerrar
+          </button>
+          <button
+            type="button"
+            class="px-4 py-2 rounded-lg bg-primary text-primary-fg hover:opacity-90 text-xs font-bold shadow-theme-xs transition-all"
+            @click="irACorreccion(importado.loteId!)"
+          >
+            Abrir la marea
+          </button>
+        </div>
+      </div>
+      <div v-else v-form-nav class="space-y-4">
         <!-- Buscador de Marea -->
         <div>
           <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">
@@ -176,7 +203,7 @@
               <strong class="block text-primary">{{ mareaSeleccionada.title }}</strong>
               <span class="text-text-muted">{{ mareaSeleccionada.subtitle }}</span>
             </div>
-            <button type="button" @click="mareaSeleccionada = null" class="text-primary underline font-bold">
+            <button type="button" @click="seleccionarMarea(null)" class="text-primary underline font-bold">
               Cambiar
             </button>
           </div>
@@ -250,7 +277,7 @@
           <button
             type="button"
             data-allow-enter
-            :disabled="importando || !mareaSeleccionada || !archivoSeleccionado"
+            :disabled="importando || !mareaSeleccionada || !archivoSeleccionado || faltaConfirmar"
             @click="ejecutarImportacion"
             class="px-4 py-2 rounded-lg bg-primary text-primary-fg hover:opacity-90 disabled:opacity-50 text-xs font-bold shadow-theme-xs transition-all"
           >
@@ -271,6 +298,8 @@ import BaseModal from '@/components/common/BaseModal.vue';
 import { useAuthStore } from '@/modules/auth/stores/auth.store';
 import mareasService from '@/modules/mareas/services/mareas.service';
 import datosMareaService from '../services/datos-marea.service';
+import ResumenImportacion from '../components/ResumenImportacion.vue';
+import type { ResultadoIngestaMarea } from '../types/importacion.types';
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -295,6 +324,13 @@ const motivoDiferenciaCabecera = ref('');
 const requiereConfirmacionReemplazo = ref(false);
 const confirmarReemplazo = ref(false);
 const errorImportacion = ref('');
+const importado = ref<ResultadoIngestaMarea | null>(null);
+
+const faltaConfirmar = computed(
+  () =>
+    (requiereConfirmacionCabecera.value && !(confirmarDiferenciaCabecera.value && motivoDiferenciaCabecera.value.trim())) ||
+    (requiereConfirmacionReemplazo.value && !confirmarReemplazo.value),
+);
 
 const estadosFiltro = [
   { value: '', label: 'Activos' },
@@ -327,6 +363,7 @@ const textoBotonAccion = (lote: any) => {
   if (lote.estado === 'CONSOLIDADO') return 'Ver / Exportar';
   if (lote.estado === 'RECIBIDO') return 'Tomar y corregir';
   if (lote.estado === 'EN_CORRECCION') {
+    if (!lote.usuarioBloqueoId) return 'Tomar y corregir';
     return lote.usuarioBloqueoId === authStore.user?.id ? 'Continuar corrección' : 'Ver (en uso)';
   }
   return 'Abrir área de trabajo';
@@ -377,17 +414,23 @@ const irACorreccion = (loteId: string) => {
   router.push({ name: 'CorreccionLote', params: { loteId } });
 };
 
-const abrirModalImportar = () => {
-  mareaSeleccionada.value = null;
-  archivoSeleccionado.value = null;
-  busquedaMarea.value = '';
-  resultadosMareas.value = [];
+// Lo confirmado vale para esa marea y ese archivo: al cambiar uno, se vuelve a preguntar
+const reiniciarConfirmaciones = () => {
   requiereConfirmacionCabecera.value = false;
   confirmarDiferenciaCabecera.value = false;
   motivoDiferenciaCabecera.value = '';
   requiereConfirmacionReemplazo.value = false;
   confirmarReemplazo.value = false;
   errorImportacion.value = '';
+};
+
+const abrirModalImportar = () => {
+  mareaSeleccionada.value = null;
+  archivoSeleccionado.value = null;
+  busquedaMarea.value = '';
+  resultadosMareas.value = [];
+  importado.value = null;
+  reiniciarConfirmaciones();
   modalImportarAbierto.value = true;
 };
 
@@ -410,11 +453,13 @@ const buscarMareas = async () => {
 const seleccionarMarea = (m: any) => {
   mareaSeleccionada.value = m;
   resultadosMareas.value = [];
+  reiniciarConfirmaciones();
 };
 
 const onFileSelected = (event: Event) => {
   const target = event.target as HTMLInputElement;
   archivoSeleccionado.value = target.files?.[0] ?? null;
+  reiniciarConfirmaciones();
 };
 
 const ejecutarImportacion = async () => {
@@ -441,9 +486,9 @@ const ejecutarImportacion = async () => {
       return;
     }
 
-    toast.success(`Archivo importado: ${res.resumen?.lances ?? 0} lances recibidos.`);
-    modalImportarAbierto.value = false;
-    router.push({ name: 'CorreccionLote', params: { loteId: res.loteId } });
+    toast.success('La marea se importó correctamente.');
+    importado.value = res;
+    cargarLotes();
   } catch (error: any) {
     const msg = error?.response?.data?.message || error?.message || 'Error al importar el archivo.';
     errorImportacion.value = msg;

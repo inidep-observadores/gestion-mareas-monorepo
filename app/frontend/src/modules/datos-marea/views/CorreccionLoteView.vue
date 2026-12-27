@@ -45,7 +45,7 @@
             v-if="detalle.lote.estado !== 'CONSOLIDADO' && detalle.lote.estado !== 'REEMPLAZADO'"
             size="sm"
             variant="success"
-            :disabled="detalle.validacion.resumen.totalErrores > 0 || !esPropietario"
+            :disabled="detalle.validacion.resumen.totalErrores > 0 || !esPropietario || sinConciliar"
             :onClick="intentarConsolidar"
           >
             Consolidar a definitivas
@@ -104,6 +104,13 @@
             </p>
           </div>
         </div>
+
+        <PanelConciliacion
+          v-if="sinConciliar"
+          :lote-id="loteId"
+          :puede-conciliar="puedeConciliar"
+          @conciliado="cargarTodo"
+        />
 
         <!-- Pestañas estilo SIGMA -->
         <div class="flex flex-wrap gap-1 bg-surface-muted p-1 rounded-xl border border-border w-fit">
@@ -266,6 +273,7 @@ import ConfirmationDialog from '@/components/common/ConfirmationDialog.vue';
 import Button from '@/components/ui/Button.vue';
 import { useAuthStore } from '@/modules/auth/stores/auth.store';
 import datosMareaService from '../services/datos-marea.service';
+import PanelConciliacion from '../components/PanelConciliacion.vue';
 import TabValidacion from '../components/TabValidacion.vue';
 import TabMareaEtapas from '../components/TabMareaEtapas.vue';
 import TabLancesCapturas from '../components/TabLancesCapturas.vue';
@@ -319,7 +327,18 @@ const puedeTomar = computed(() => {
   const est = detalle.value?.lote?.estado;
   return est === 'RECIBIDO' || (est === 'EN_CORRECCION' && !detalle.value?.lote?.usuarioBloqueoId);
 });
-const puedeEditar = computed(() => esPropietario.value && detalle.value?.lote?.estado === 'EN_CORRECCION');
+// Con catálogos sin equivalente la marea se ve, pero no se corrige. El historial no se concilia
+const sinConciliar = computed(
+  () =>
+    detalle.value?.lote?._count?.referenciasPendientes > 0 &&
+    !['REEMPLAZADO', 'DESESTIMADO'].includes(detalle.value.lote.estado),
+);
+const puedeConciliar = computed(
+  () => ['RECIBIDO', 'EN_CORRECCION'].includes(detalle.value?.lote?.estado) && (!detalle.value.lote.usuarioBloqueoId || esPropietario.value),
+);
+const puedeEditar = computed(
+  () => esPropietario.value && detalle.value?.lote?.estado === 'EN_CORRECCION' && !sinConciliar.value,
+);
 
 const cargarTodo = async () => {
   cargando.value = true;

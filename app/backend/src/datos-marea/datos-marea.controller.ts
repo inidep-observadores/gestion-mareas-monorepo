@@ -19,6 +19,7 @@ import { LoteEstado, User } from '@prisma/client';
 import { Auth, GetUser } from '../auth/decorators';
 import { ValidRoles } from '../auth/interfaces';
 import { IngestaMareaService } from './ingesta-marea.service';
+import { ConciliacionMareaService } from './conciliacion-marea.service';
 import { ValidacionMareaService } from './validacion-marea.service';
 import { CorreccionMareaService } from './correccion-marea.service';
 import { ConsolidacionMareaService } from './consolidacion-marea.service';
@@ -44,6 +45,7 @@ import {
 export class DatosMareaController {
     constructor(
         private readonly ingestaService: IngestaMareaService,
+        private readonly conciliacionService: ConciliacionMareaService,
         private readonly validacionService: ValidacionMareaService,
         private readonly correccionService: CorreccionMareaService,
         private readonly consolidacionService: ConsolidacionMareaService,
@@ -88,12 +90,18 @@ export class DatosMareaController {
         return this.ingestaService.importarArchivo(mareaId, file, user.id, opciones);
     }
 
+    @Get('lotes/:loteId/conciliacion')
+    obtenerConciliacion(@Param('loteId', ParseUUIDPipe) loteId: string) {
+        return this.conciliacionService.obtenerPendientes(loteId);
+    }
+
     @Post('lotes/:loteId/conciliar-catalogos')
     conciliarCatalogos(
         @Param('loteId', ParseUUIDPipe) loteId: string,
         @Body() dto: ConciliarCatalogosDto,
+        @GetUser() user: User,
     ) {
-        return this.ingestaService.conciliarCatalogos(loteId, dto);
+        return this.conciliacionService.conciliar(loteId, dto, user.id);
     }
 
     // =========================================================================

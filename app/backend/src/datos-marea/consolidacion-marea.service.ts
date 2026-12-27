@@ -7,6 +7,7 @@ import {
 import { LoteEstado } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MareaEstado } from '../mareas/mareas.constants';
+import { ConciliacionMareaService } from './conciliacion-marea.service';
 import { ValidacionMareaService } from './validacion-marea.service';
 import { ConsolidarLoteDto } from './dto/correccion-marea.dto';
 import { calcularCapturas } from '../obs-domain';
@@ -21,6 +22,7 @@ export class ConsolidacionMareaService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly validacionService: ValidacionMareaService,
+        private readonly conciliacionService: ConciliacionMareaService,
     ) {}
 
     async consolidarLote(loteId: string, dto: ConsolidarLoteDto, usuarioId: string) {
@@ -68,15 +70,17 @@ export class ConsolidacionMareaService {
             throw new BadRequestException('El lote no contiene datos de cabecera de marea.');
         }
 
-        // Verificar que no haya referencias sin conciliar
+        await this.conciliacionService.exigirConciliada(loteId);
+
+        // Un registro cargado en SIGMA puede haber quedado sin estos datos
         if (lote.capturas.some(c => !c.especieId) || lote.muestras.some(m => !m.especieId)) {
-            throw new BadRequestException('Existen especies sin conciliar. Complete la conciliación de catálogos antes de consolidar.');
+            throw new BadRequestException('Existen capturas o muestras sin especie. Complételas antes de consolidar.');
         }
         if (lote.productos.some(p => !p.especieId || !p.productoId)) {
-            throw new BadRequestException('Existen productos de la marea sin conciliar. Complete la conciliación antes de consolidar.');
+            throw new BadRequestException('Existen productos de la marea sin especie o sin producto. Complételos antes de consolidar.');
         }
         if (lote.lances.some(l => !l.arteId)) {
-            throw new BadRequestException('Existen lances sin arte de pesca conciliado.');
+            throw new BadRequestException('Existen lances sin arte de pesca. Complételos antes de consolidar.');
         }
 
         // IC-CON-01: Solo sin errores pendientes

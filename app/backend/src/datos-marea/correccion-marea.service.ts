@@ -9,6 +9,7 @@ import { LoteEstado, Prisma } from '@prisma/client';
 import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { MareaEstado } from '../mareas/mareas.constants';
+import { ConciliacionMareaService } from './conciliacion-marea.service';
 import { ValidacionMareaService } from './validacion-marea.service';
 import {
     AceptarAdvertenciaDto,
@@ -75,6 +76,7 @@ export class CorreccionMareaService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly validacionService: ValidacionMareaService,
+        private readonly conciliacionService: ConciliacionMareaService,
     ) {}
 
     // =========================================================================
@@ -217,6 +219,7 @@ export class CorreccionMareaService {
                     take: 200,
                 },
                 advertenciasAceptadas: true,
+                _count: { select: { referenciasPendientes: true } },
             },
         });
 
@@ -224,7 +227,7 @@ export class CorreccionMareaService {
 
         const [especies, productos, puertos, artesSigma, eqArtes, estadosTiempo, estadosMar, relacionesLargoPeso, validacion] = await Promise.all([
             this.prisma.especie.findMany({ where: { activo: true }, orderBy: { nombreVulgar: 'asc' } }),
-            this.prisma.productoPesquero.findMany({ where: { activo: true }, orderBy: { orden: 'asc' } }),
+            this.prisma.productoPesquero.findMany({ where: { activo: true, OR: [{ mareaId: null }, { mareaId: lote.mareaId }] }, orderBy: { orden: 'asc' } }),
             this.prisma.puerto.findMany({ where: { activo: true }, orderBy: { orden: 'asc' } }),
             this.prisma.artePesca.findMany({ where: { activo: true }, orderBy: { nombre: 'asc' } }),
             this.prisma.catalogoEquivalencia.findMany({ where: { entidad: 'arte' } }),
@@ -274,6 +277,7 @@ export class CorreccionMareaService {
         if (lote.usuarioBloqueoId && lote.usuarioBloqueoId !== usuarioId) {
             throw new ForbiddenException('El lote está bloqueado por otro usuario.');
         }
+        await this.conciliacionService.exigirConciliada(loteId);
         return lote;
     }
 

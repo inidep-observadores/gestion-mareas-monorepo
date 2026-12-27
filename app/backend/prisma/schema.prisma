@@ -537,6 +537,7 @@ model MareaDatos {
   informeMarea_marea        InformeMarea?         @relation("InformeMarea_marea")
   artePoteras_marea         ArtePoteras?          @relation("ArtePoteras_marea")
   cambioDato_marea          CambioDato[]          @relation("CambioDato_marea")
+  correccion_marea          Correccion[]          @relation("Correccion_marea")
 
   @@map("mareas_datos")
   @@schema("public")
@@ -1248,6 +1249,33 @@ model CambioDato {
   @@schema("public")
 }
 
+/// Lo corregido en SIGMA que ya traía el archivo, si la marea se había devuelto a OBS 2027. Es el resultado neto por registro y campo, y no se modifica: lo que se corrige ahora queda en ImportacionCambio
+model Correccion {
+  id         String     @id @default(uuid()) @db.Uuid
+  mareaId    String     @map("marea_id") @db.Uuid
+  marea      MareaDatos @relation("Correccion_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  /// Dónde se corrigió
+  origen     String
+  /// Cuándo se corrigió por última vez (ISO 8601, UTC)
+  momento    String
+  /// Parte del archivo a la que pertenece el registro, con el nombre de su clave: marea, lances, capturas…
+  entidad    String
+  /// alta | modificacion | baja
+  accion     String
+  /// Id del registro; en los objetos sin id propio, el de su lance; en artes, el del arte
+  registroId String     @map("registro_id") @db.Uuid
+  /// Campo corregido; null en altas y bajas
+  campo      String?
+  /// Valor del observador, como JSON en texto. En una baja, el registro completo. Los identificadores de catálogo son los de OBS 2027
+  anterior   String?
+  /// Valor corregido, como JSON en texto. Null en altas y bajas
+  nuevo      String?
+
+  @@index([mareaId])
+  @@map("correcciones")
+  @@schema("public")
+}
+
 // ============================================================================
 // ESQUEMA IMPORT (STAGING / ÁREA DE TRABAJO DE CORRECCIÓN)
 // ============================================================================
@@ -1328,6 +1356,7 @@ model LoteImportacion {
   categoriasBlock       ImpCategoriaBlock[]
   cambiosObservador     ImpCambioDato[]
   referenciasPendientes ImpReferenciaPendiente[]
+  correccionesPrevias   ImpCorreccion[]
 
   @@index([mareaId])
   @@index([mareaId, sha256])
@@ -2646,6 +2675,25 @@ model ImpCambioDato {
 
   @@id([loteId, id])
   @@map("imp_cambios_datos")
+  @@schema("import")
+}
+
+/// Correcciones de SIGMA que ya traía el archivo (ver Correccion)
+model ImpCorreccion {
+  loteId     String          @map("lote_id") @db.Uuid
+  lote       LoteImportacion @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  id         String          @db.Uuid
+  origen     String
+  momento    String
+  entidad    String
+  accion     String
+  registroId String          @map("registro_id") @db.Uuid
+  campo      String?
+  anterior   String?
+  nuevo      String?
+
+  @@id([loteId, id])
+  @@map("imp_correcciones")
   @@schema("import")
 }
 

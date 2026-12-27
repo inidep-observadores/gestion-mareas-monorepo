@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Archivo de marea de OBS 2027 (formato 4)",
+  "title": "Archivo de marea de OBS 2027 (formato 5)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,7 +17,7 @@
       "const": "obs2027.marea"
     },
     "version": {
-      "const": 4
+      "const": 5
     },
     "generado": {
       "type": "string",
@@ -388,7 +388,8 @@
         "cajones",
         "informe",
         "bitacora",
-        "cambios"
+        "cambios",
+        "correcciones"
       ],
       "properties": {
         "id": {
@@ -3262,6 +3263,114 @@
               "produccionCargada": {
                 "type": "boolean",
                 "description": "Si ya había producción cargada contra la cual comparar al hacer el cambio"
+              }
+            }
+          }
+        },
+        "correcciones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Lo que el INIDEP corrigió en SIGMA respecto de lo que entregó el observador: el resultado neto de cada dato, no cada paso. Llega en el archivo de una marea corregida y se conserva al volver a exportarla; la app no lo escribe ni lo muestra. A diferencia de `CambioDato`, describe los datos de esta marea y se reemplaza junto con ella.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "origen",
+              "momento",
+              "entidad",
+              "accion",
+              "registroId",
+              "campo",
+              "anterior",
+              "nuevo"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "origen": {
+                "type": "string",
+                "enum": [
+                  "SIGMA"
+                ],
+                "description": "Dónde se corrigió. Quién lo hizo queda solo en SIGMA"
+              },
+              "momento": {
+                "type": "string",
+                "description": "Cuándo se corrigió por última vez (ISO 8601, UTC)"
+              },
+              "entidad": {
+                "type": "string",
+                "enum": [
+                  "marea",
+                  "artes",
+                  "productos",
+                  "categoriasBlock",
+                  "redes",
+                  "palangres",
+                  "etapas",
+                  "lances",
+                  "arrastre",
+                  "palangre",
+                  "potera",
+                  "capturas",
+                  "muestras",
+                  "frecuencias",
+                  "frecuenciasEstadio",
+                  "ejemplares",
+                  "contenidoGastrico",
+                  "produccion",
+                  "jornadasSinPesca",
+                  "remanentes",
+                  "ficha",
+                  "poteras",
+                  "lamparas",
+                  "equipos",
+                  "pozos",
+                  "piezas",
+                  "cotas",
+                  "croquis",
+                  "cajones",
+                  "informe",
+                  "bitacora"
+                ],
+                "description": "Parte del archivo a la que pertenece el registro, con el nombre de su clave: marea, lances, capturas…"
+              },
+              "accion": {
+                "type": "string",
+                "enum": [
+                  "alta",
+                  "modificacion",
+                  "baja"
+                ],
+                "description": "alta | modificacion | baja"
+              },
+              "registroId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "description": "Id del registro; en los objetos sin id propio (arrastre, palangre, potera), el de su lance; en artes, el del arte. En una baja ya no existe en el archivo"
+              },
+              "campo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Campo corregido; null en altas y bajas"
+              },
+              "anterior": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Valor del observador, como JSON en texto (\"null\" si no había). En una baja, el registro completo con lo que contenía"
+              },
+              "nuevo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Valor corregido, como JSON en texto (\"null\" si se borró). Null en altas y bajas: el alta está en los datos"
               }
             }
           }

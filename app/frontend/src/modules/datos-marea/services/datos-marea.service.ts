@@ -1,11 +1,5 @@
 import httpClient from '@/config/http/http.client';
-
-export interface EquivalenciaItem {
-    entidad: 'especie' | 'buque' | 'puerto' | 'arte' | 'producto';
-    obsUuid: string;
-    sigmaId: string;
-    claveNatural?: string;
-}
+import type { ConciliacionLote, EquivalenciaItem, ResultadoIngestaMarea } from '../types/importacion.types';
 
 const datosMareaService = {
     listarLotes: async (estado?: string) => {
@@ -37,7 +31,7 @@ const datosMareaService = {
             confirmarDiferenciaCabecera?: boolean;
             motivoDiferenciaCabecera?: string;
         } = {},
-    ) => {
+    ): Promise<ResultadoIngestaMarea> => {
         const formData = new FormData();
         formData.append('archivo', file);
         if (opciones.confirmarReemplazo !== undefined) {
@@ -56,7 +50,12 @@ const datosMareaService = {
         return data;
     },
 
-    conciliarCatalogos: async (loteId: string, equivalencias: EquivalenciaItem[]) => {
+    obtenerConciliacion: async (loteId: string): Promise<ConciliacionLote> => {
+        const { data } = await httpClient.get(`/datos-marea/lotes/${loteId}/conciliacion`);
+        return data;
+    },
+
+    conciliarCatalogos: async (loteId: string, equivalencias: EquivalenciaItem[]): Promise<ConciliacionLote> => {
         const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/conciliar-catalogos`, {
             equivalencias,
         });

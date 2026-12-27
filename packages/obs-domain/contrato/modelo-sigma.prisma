@@ -117,6 +117,7 @@ model MareaDatos {
   artePoteras_marea ArtePoteras? @relation("ArtePoteras_marea")
   palangre_marea Palangre[] @relation("Palangre_marea")
   remanenteProduccion_marea RemanenteProduccion[] @relation("RemanenteProduccion_marea")
+  correccion_marea Correccion[] @relation("Correccion_marea")
   fichaBuque_marea FichaBuque? @relation("FichaBuque_marea")
   equipoBuque_marea EquipoBuque[] @relation("EquipoBuque_marea")
   pozoBuque_marea PozoBuque[] @relation("PozoBuque_marea")
@@ -679,6 +680,32 @@ model CambioDato {
   produccionCargada Boolean @default(false) @map("produccion_cargada")
   @@index([mareaId])
   @@map("cambios_datos")
+  @@schema("public")
+}
+
+/// Lo que el INIDEP corrigió en SIGMA respecto de lo que entregó el observador: el resultado neto de cada dato, no cada paso. Llega en el archivo de una marea corregida y se conserva al volver a exportarla; la app no lo escribe ni lo muestra. A diferencia de `CambioDato`, describe los datos de esta marea y se reemplaza junto con ella.
+model Correccion {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("Correccion_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  /// Dónde se corrigió. Quién lo hizo queda solo en SIGMA
+  origen String
+  /// Cuándo se corrigió por última vez (ISO 8601, UTC)
+  momento String
+  /// Parte del archivo a la que pertenece el registro, con el nombre de su clave: marea, lances, capturas…
+  entidad String
+  /// alta | modificacion | baja
+  accion String
+  /// Id del registro; en los objetos sin id propio (arrastre, palangre, potera), el de su lance; en artes, el del arte. En una baja ya no existe en el archivo
+  registroId String @map("registro_id") @db.Uuid
+  /// Campo corregido; null en altas y bajas
+  campo String?
+  /// Valor del observador, como JSON en texto ("null" si no había). En una baja, el registro completo con lo que contenía
+  anterior String?
+  /// Valor corregido, como JSON en texto ("null" si se borró). Null en altas y bajas: el alta está en los datos
+  nuevo String?
+  @@index([mareaId])
+  @@map("correcciones")
   @@schema("public")
 }
 

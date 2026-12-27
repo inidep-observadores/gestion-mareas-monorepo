@@ -1,4 +1,4 @@
-import { IsArray, IsBoolean, IsOptional, IsString, IsUUID, ValidateNested } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsOptional, IsString, IsUUID, ValidateNested } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 export class ImportarMareaOpcionesDto {
@@ -18,22 +18,19 @@ export class ImportarMareaOpcionesDto {
 }
 
 export class EquivalenciaItemDto {
-    @IsString()
-    entidad!: 'especie' | 'buque' | 'puerto' | 'arte' | 'producto';
+    @IsIn(['especie', 'puerto', 'arte', 'producto'])
+    entidad!: 'especie' | 'puerto' | 'arte' | 'producto';
 
     @IsUUID()
     obsUuid!: string;
 
     @IsUUID()
     sigmaId!: string;
-
-    @IsOptional()
-    @IsString()
-    claveNatural?: string;
 }
 
 export class ConciliarCatalogosDto {
     @IsArray()
+    @ArrayNotEmpty()
     @ValidateNested({ each: true })
     @Type(() => EquivalenciaItemDto)
     equivalencias!: EquivalenciaItemDto[];
