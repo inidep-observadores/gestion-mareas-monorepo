@@ -1,0 +1,244 @@
+# Plan: corrección de mareas de OBS 2027 en SIGMA
+
+**Estado:** en curso. Fases 0 a 3 hechas; la 3, pendiente de revisión (ver «Avance»).
+**Fecha:** 26/12/2026. **Base:** SIGMA `e0544917`, OBS 2027 `0.43.0` (formato de archivo 4).
+
+El análisis inicial se hizo leyendo y comparando código y esquemas, sin ejecutar nada.
+
+## 1. Objetivo
+
+Exportar una marea desde OBS 2027, importarla en SIGMA vinculada a su marea, validarla, corregir cualquier registro y exportarla corregida para que OBS 2027 pueda volver a importarla. Para **arrastre, palangre y calamar**.
+
+Los requisitos funcionales (`IC-…`) y los criterios de aceptación están en `docs/integracion-sigma/importacion-y-correccion.md` de OBS 2027.
+
+## 2. Decisiones tomadas
+
+| Tema | Decisión |
+|---|---|
+| Migración existente | No está en producción. Se agrega una migración nueva encima |
+| Reglas y cálculos | Una única fuente en `packages/obs-domain`, sincronizada desde OBS. Un script genera las copias de backend y frontend, y un test falla si difieren. El despliegue no cambia |
+| Archivos aceptados | Versión 2 en adelante, con firma válida. La versión 1 se rechaza |
+| Exportación | En corrección (con aviso de estado intermedio) y consolidada |
+| Historial | Formato **5**: historial del observador intacto, más una lista aparte `correcciones` con origen SIGMA y sin nombre del técnico |
+| Quién ve el historial del observador | Coordinador y administrador |
+| Cabecera distinta | Se confirma con motivo. El archivo corregido lleva año, número y buque de SIGMA, y conserva el identificador original de OBS |
+| Catálogos | Los productos propios quedan asociados a la marea, automáticamente. Lo demás se concilia a mano antes de corregir |
+| Edición | Hay que tomar la marea para editarla |
+| Consolidación | Cero errores y cada advertencia aceptada con su motivo. Es más estricto que `IC-CON-01`: se actualiza el requisito |
+| Funciones auxiliares | Se incluyen teclado y alta continua |
+| Fuera de alcance | Escala Beaufort, presión en mmHg, altas sin salir del formulario, croquis y cubicador, dictado por voz |
+| Pantallas | Escritorio para corregir; consulta en el teléfono |
+| Orden | Arrastre, palangre, calamar |
+| Repositorio OBS 2027 | Cambios acotados, consultados antes |
+| Archivos de prueba | Los exporta el usuario desde OBS 2027 0.43 |
+
+## 3. Diagnóstico
+
+### 3.1 Qué se conserva
+
+El área de trabajo `import` separada de las tablas definitivas, la recepción con SHA-256, tomar, liberar y reasignar, el historial por campo, las acciones masivas, la consolidación, la reapertura, los informes y la mayoría de las tablas de arrastre y palangre. No hace falta empezar de nuevo.
+
+### 3.2 Problemas que cortan el circuito
+
+1. **No se puede importar ninguna marea actual.** SIGMA exige versión 1 y OBS exporta la 4.
+2. **OBS rechaza lo que SIGMA exporta**: versión 1, sin firma y con secciones faltantes.
+3. **Los identificadores no vuelven.** SIGMA exporta los suyos, no los de OBS: al reimportar se crearían artes y especies duplicados. El `marea.id` original ni siquiera se guarda.
+4. **Solo se exporta lo consolidado**, nunca lo que está en corrección.
+5. **La conciliación de catálogos no tiene pantalla** y, además, guarda la equivalencia sin aplicarla a los registros.
+
+### 3.3 Base de datos
+
+| Falta | Detalle |
+|---|---|
+| Modelos (definitivo y de importación) | `LancePotera`, `ArtePoteras`, `LamparaPotera`, `JornadaSinPesca`, `CategoriaBlock`, `CambioDato`, `EspecieFrecuente` |
+| `Muestra` | `fechaToma`, `horaToma`, `sinMedidasSexuales` |
+| `Submuestra` | `nidamentalMm`, `hectocotiloTotalMm`, `hectocotiloSinVentosasMm` |
+| `MareaProducto` | `categorias`, `enDesuso` |
+| `ProductoPesquero` | `propio` |
+| Lote | Identificador original de la marea y del catálogo de cada fila |
+| Semilla | 2 productos (20 en SIGMA, 22 en OBS) |
+
+### 3.4 Errores del motor de corrección
+
+- **Deshacer** ignora altas, bajas y cambios de tallas. En la conversión de descartes y el desplazamiento de fechas restaura solo una parte y deja datos incoherentes.
+- Se puede editar sin haber tomado la marea.
+- Se aceptan nombres de campo arbitrarios. Ya causa un problema: el lance de palangre envía `cantidadTramos` y `anzuelosTotales`, que no existen (son `tramosLineaMadre` y `anzuelosTotal`).
+- El formulario de submuestra usa campos que no existen (`largoMm`, `pesoTotalG`, `replecion`, en vez de `largoTotalMm`, `pesoTotalGX10`, `replecionGastrica`): no muestra largo, peso ni repleción, y no se pueden guardar.
+- Un lance se guarda en tres llamadas separadas (lance, arte, capturas): si una falla, queda a medias.
+- Se puede borrar una red, un palangre, un producto o un lance que otros registros usan.
+- Consolidar completa con la fecha de hoy si falta una fecha.
+- Un archivo ya recibido se rechaza aunque su lote se haya reemplazado o desestimado.
+- No se pueden editar estadíos, contenido gástrico ni equipos.
+- Los tests dependen de rutas locales y pasan en silencio si los archivos no están.
+
+### 3.5 Validaciones
+
+Las copias de las reglas estaban atrasadas (resuelto en la fase 1). No se aplican en SIGMA: las 21 reglas de calamar; las de red, palangre de la marea, especies repetidas, ficha del buque, equipos, pozos, valoración, proporción de sexos, factor de captura y categorías propias; ni varios controles generales (producción fuera de etapa, días faltantes, peso de cajón, blocks muestreados).
+
+### 3.6 Formularios
+
+| Formulario de OBS | Estado en SIGMA | Trabajo |
+|---|---|---|
+| Lance de arrastre | Parecido | Errores en cada campo y salto desde el panel, teclado y máscaras, totales de descarte y muestra, minimapa con los demás lances |
+| Lance de palangre | Mínimo | **Rehacer**: faltan fin de filado, inicio de virado, ambiente, línea madre, anzuelos con y sin carnada, carnada y elección del palangre |
+| Lance de calamar | No existe | **Nuevo** |
+| Grilla de captura | Parcial | Alinear métodos (kg, %, muestra), piezas en palangre y totales |
+| Muestra de tallas | Parcial | Falta la grilla por **estadío** (la casilla está, la grilla no) |
+| Muestra de calamar | No existe | **Nuevo**: un renglón por ejemplar |
+| Submuestra | No funciona | Corregir los campos (punto 3.4) y agregar contenido gástrico |
+| Marea | Casi completo | Alinear distribución y validaciones |
+| Etapa | Parcial | Faltan capitán, oficiales, combustible, maniobra, marea del buque y comentarios |
+| Red | Mínimo | Faltan mallas por sección, hilo, portones, copo, sobrecopo y dispositivo |
+| Palangre de la marea | Mínimo | Faltan tipo, material, brazolada, separación, anzuelo y observaciones |
+| Poteras y lámparas; día sin pesca | No existen | **Nuevos** |
+| Producción, cajas y bolsas del día | Parcial | Alinear; faltan el cambio de factor durante la marea y las categorías propias |
+| Blocks de calamar | No existe | **Nuevo** |
+| Ficha del buque | Parcial | Completar campos |
+| Equipos | No existe | **Nuevo** |
+| Pozos y cajones | Solo lectura | Editar valores numéricos; el croquis viaja intacto |
+| Bitácora | Alta y baja | Agregar edición |
+
+## 4. Fases
+
+Cada fase termina con sus tests en verde y una revisión suya antes de seguir. **Hito principal: al cerrar la fase 5, el circuito completo funciona para los tres artes**, aunque los formularios todavía no estén alineados.
+
+### Fase 0. Preparación
+- Traer a la rama los 13 commits nuevos de `develop`.
+- Ejecutar compilación, tipos y tests en ambos repositorios, y anotar el punto de partida.
+- Recibir los tres archivos reales y guardarlos en una carpeta ignorada por git. Los tests avisan si faltan, en vez de pasar en silencio.
+- Definir la clave de firma como variable de entorno de SIGMA. Se entrega en privado y no se escribe en el repositorio.
+
+**Listo cuando:** se sabe qué funciona hoy y están los tres archivos.
+
+### Fase 1. Reglas compartidas
+- Crear `packages/obs-domain` con la versión 0.43.0 y sus tests.
+- Script de sincronización (OBS → `packages/` → backend y frontend) que registra versión y commit de origen, y test que detecta ediciones a mano.
+- Reemplazar las dos copias actuales. Los retoques propios que sigan haciendo falta van fuera del paquete.
+
+**Listo cuando:** los tests del dominio pasan en SIGMA y no quedan copias editadas.
+
+### Fase 2. Base de datos
+- Migración nueva con todo lo del punto 3.3, en `import` y en `public`.
+- Guardar en cada lote los identificadores originales de OBS.
+- Actualizar la semilla de catálogos.
+- Test que compara el esquema de SIGMA con el JSON Schema del contrato y falla si falta un campo.
+
+**Listo cuando:** la migración corre sobre una base vacía y sobre la de desarrollo, y no hay diferencias con el contrato.
+
+### Fase 3. Formato 5 en OBS 2027
+- Lista `correcciones`: registro, campo, valor anterior, valor nuevo, fecha y origen. Tabla nueva con su migración.
+- OBS exporta e importa la versión 5 y sigue leyendo de la 2 a la 4. Al reexportar conserva las correcciones.
+- Regenerar el contrato, archivar el esquema 4 y corregir la documentación desactualizada (estado de la versión 4 y ubicación del descarte de producción).
+- El mecanismo se documenta solo en `docs/`, según las reglas de ese repositorio.
+
+**Listo cuando:** OBS exporta e importa una marea 5 sin pérdida.
+
+> Una marea corregida solo se podrá abrir con la versión nueva de OBS 2027. Hay que publicarla antes de devolver mareas a los observadores.
+
+### Fase 4. Importación
+- Verificar la firma sobre el archivo recibido, antes de guardar nada, y validar contra el esquema de su versión (2 a 5).
+- Cargar los tres artes, el historial y las especies frecuentes.
+- Productos propios asociados a la marea. **Pantalla de conciliación** para el resto, que aplica la equivalencia a los registros y la recuerda.
+- Permitir volver a recibir un archivo cuyo lote fue reemplazado o desestimado.
+- Resumen de lo importado, con errores y advertencias.
+
+**Listo cuando:** los tres archivos reales entran completos, y se rechazan con un mensaje claro los alterados, los de versión 1 y los desconocidos.
+
+### Fase 5. Exportación e ida y vuelta
+- Un único exportador para datos en corrección y consolidados: versión 5, firmado, con los identificadores de OBS y la cabecera de SIGMA.
+- **Prueba de ida y vuelta por arte**: importar y exportar sin corregir da los mismos datos, salvo `generado`, `aplicacion`, `firma` y la cabecera si difería.
+- Prueba con el importador real de OBS: la acepta, reemplaza la marea correcta y no crea catálogos duplicados.
+
+**Listo cuando:** ambas pruebas pasan para los tres artes.
+
+### Fase 6. Validación completa
+- Aplicar todas las reglas `BR-…` y los controles generales de `consistencia.ts`, con los mismos códigos, niveles y textos.
+- Test que compara, marea por marea, los errores y advertencias de SIGMA con los de OBS, y los cálculos con `capturas[].calculado`.
+- Cada problema indica el registro y el campo, para poder saltar a él.
+
+**Listo cuando:** los resultados coinciden para los tres archivos reales. Si se conserva la regla propia `CM-PAL-001`, se informa aparte.
+
+### Fase 7. Motor de corrección
+- Exigir la toma de la marea para toda edición.
+- Guardar cada formulario completo en una sola transacción.
+- Lista cerrada de campos editables por tabla, con tipos y rangos.
+- Agrupar los cambios de una misma operación y **deshacerla entera**, incluidas altas, bajas, tallas y acciones masivas.
+- Impedir borrar lo que está en uso, indicando dónde. Al borrar un lance, mostrar qué se pierde y pedir confirmación.
+- Habilitar estadíos, contenido gástrico, equipos y todo lo de calamar.
+- Acciones masivas que faltan: unificar redes y palangres (`IC-MAS-02`) y cambiar un factor (`IC-MAS-03`).
+
+**Listo cuando:** cada tipo de operación se hace, se deshace y deja la marea idéntica.
+
+### Fase 8. Base de formularios, partes comunes y arrastre
+- **Componentes base** con el estilo de SIGMA: campo con unidad y error, catálogo, fecha, hora, coordenada, opciones, panel de validación y ventana.
+- **Comportamiento común**, equivalente a `useFormulario` de OBS: foco, Enter, coma decimal, errores en el campo, confirmación de advertencias, alta continua y aviso de descarte.
+- Marea, etapas, red, lance de arrastre, grilla de captura, muestra con estadíos, submuestra, producción, ficha, equipos, pozos y bitácora.
+- Dividir los componentes grandes (`TabProduccionControl` tiene 1.155 líneas).
+
+**Listo cuando:** una marea real de arrastre se corrige de punta a punta y usted aprueba cada formulario comparado con el de OBS, en claro y oscuro.
+
+### Fase 9. Palangre
+Palangre de la marea, lance rehecho, captura con piezas y producción por bolsas. **Listo cuando:** lo mismo, con una marea real de palangre.
+
+### Fase 10. Calamar
+Poteras y lámparas, lance, día sin pesca, muestra por ejemplar, producción por blocks y sus muestreos. **Listo cuando:** lo mismo, con una marea real de calamar.
+
+### Fase 11. Cierre
+- Consolidación de los tres artes, con cada advertencia justificada y sin completar datos faltantes.
+- Historial del observador, solo para coordinador y administrador.
+- Revisar que los informes existentes (Word, mapa, otolitos) sigan correctos.
+- Los siete criterios de aceptación, documentación y ensayo de la migración sobre una copia de producción.
+
+## Avance
+
+**Fase 0 (26/12/2026).** Rama al día con `develop`. Punto de partida: OBS 2027, 770 tests en verde; SIGMA, 369 de 370 en el backend (fallaba el del ejemplo, por ser formato 4) y 125 en el frontend. Los tests del módulo ya no dependen de rutas locales: las mareas reales van en `test-data/obs2027/` (ignorada por git) y su falta se informa como pendiente. La clave de firma se define en `OBS2027_CLAVE_FIRMA`. **Falta:** recibir los tres archivos reales.
+
+**Fase 1 (26/12/2026).** Reglas 0.43.0 en `packages/obs-domain`, con copias generadas por `scripts/obs-domain.mjs` y un test que detecta ediciones a mano. Se descartó el único retoque propio de SIGMA (dos mensajes de la muestra de langostino), para coincidir con los textos de OBS. Las reglas nuevas están disponibles, pero aplicarlas al validar es la fase 6.
+
+**Fase 2 (26/12/2026).** Migración `20261226203000_obs2027_calamar_y_contrato_v4`, con todo lo del punto 3.3 y además:
+- Una marea admite el mismo producto con **dos factores** (SIGMA lo impedía y OBS lo permite cuando el factor cambia durante la marea).
+- **Productos propios**: pertenecen a una marea y se borran con ella. Su código puede repetirse entre mareas, no en el catálogo general.
+- **Referencias pendientes** (`imp_referencias_pendientes`): registro, campo e identificador de OBS de cada dato sin equivalente. Es lo que la conciliación completará en la fase 4 y lo que bloquea la corrección.
+- Las **especies frecuentes** se guardan en el lote, sin tabla propia: son una ayuda de carga, no un dato de la marea.
+- La semilla queda con los 22 productos y se copia del contrato. Un test compara el esquema con el contrato y dice qué falta.
+
+Probada en bases temporales: desde cero y sobre una copia de la de desarrollo. **Aplicada en la base de desarrollo el 26/12/2026**, después de un respaldo completo (`app/backend/backups/BKP-2026-12-26-DEV-antes-de-obs2027.dump`, verificado restaurándolo) y de eliminar el esquema `import` que había quedado de la prueba del 12/12, con 2 lotes en formato 1. También se cargaron los catálogos: 1.335 especies (las 10 anteriores se conservan), 22 productos y 512 de 513 buques emparejados. La migración no incluye diferencias viejas, ajenas a este módulo, entre `schema.prisma` y las migraciones (claves de `audit` y `datos_api`, y `novedades_email_logs`).
+
+También se corrigió la semilla de especies: emparejaba por nombre vulgar y fundía especies distintas (las cuatro «Centolla» de OBS en una, con el código equivocado). Ahora usa el código INIDEP o el nombre científico. **La importación tiene el mismo defecto** (`ingesta-marea.service.ts`) y se corrige en la fase 4, junto con la conciliación.
+
+**Fase 3 (26/12/2026), en OBS 2027.** Exporta e importa la versión 5 y sigue leyendo de la 2 a la 4. El contrato está en `docs/integracion-sigma/formato-marea-json.md` de ese repositorio. Lo que SIGMA debe respetar:
+- `correcciones[]`: `id`, `origen` ("SIGMA"), `momento`, `entidad` (clave del árbol), `accion`, `registroId`, `campo`, `anterior` y `nuevo` (JSON en texto). A lo sumo una fila por registro y campo. El alta no repite los datos; la baja lleva el registro completo.
+- `catalogos` incluye las filas que solo nombra una corrección. **Puede traer más de un buque**: el de la marea es el de `marea.buqueId`, no el primero.
+- Al reimportar en OBS, las correcciones se reemplazan junto con los datos.
+
+**Para empezar la fase 4**, una vez confirmada en git la fase 3: traer el contrato 5 con `scripts/obs-domain.mjs` (lee de un commit) y agregar en SIGMA las tablas `correcciones` e `imp_correcciones`, para conservar las de una marea que vuelve a entregarse. Al exportar por segunda vez hay que combinar las recibidas con las nuevas en un solo resultado neto (fase 5).
+
+## 5. Dependencias
+
+```
+0 → 1 → 2 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
+        3 ──────┘
+```
+
+La fase 3 (en OBS 2027) puede hacerse en paralelo con la 2 y la 4, pero debe estar lista para cerrar la 5.
+
+## 6. Riesgos
+
+| Riesgo | Cómo se controla |
+|---|---|
+| El backend de SIGMA aplica las migraciones solo, al arrancar, y la primera elimina columnas de las tablas de lances, capturas y muestras | Antes de fusionar en `develop`, comprobar en producción que esas tablas están vacías, y hacer una copia de seguridad |
+| OBS 2027 sigue cambiando mientras se hace esto | Los tests de contrato y de deriva avisan; la actualización es ejecutar el script |
+| Observadores con una versión vieja de OBS | Publicar la versión nueva antes de devolver mareas |
+| Datos personales en los archivos reales | Carpeta ignorada por git; nunca se suben |
+
+## 7. Detalles propuestos, a confirmar con el plan
+
+No se consultaron por separado. Si no está de acuerdo con alguno, se cambia antes de empezar.
+
+1. `correcciones` lleva el **resultado neto** por campo (valor del observador → valor final), no cada paso intermedio.
+2. SIGMA exporta **siempre en versión 5**, aunque la marea haya entrado en la 4.
+3. OBS 2027 guarda y conserva las correcciones, pero **no las muestra** en pantalla.
+4. Mientras haya catálogos sin conciliar, la marea se puede **ver pero no corregir**.
+5. Puede exportar quien tiene tomada la marea, además de coordinadores y administradores.
+6. El lance de arrastre sigue tomando de la red elegida sus medidas y mallas. Es parte del dato, no una ayuda de carga.
+7. Un cambio de estructura en las tablas de `public` no modifica los datos de `Marea`: al importar solo cambia su estado.
