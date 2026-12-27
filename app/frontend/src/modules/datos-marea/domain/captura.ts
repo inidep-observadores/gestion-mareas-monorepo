@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 import { advertencia, error, repetidos, type Hallazgo } from './validacion'
 
 /** Método de estimación de la captura de la especie (`ItemCaptura.tipoDatoCaptura`). */

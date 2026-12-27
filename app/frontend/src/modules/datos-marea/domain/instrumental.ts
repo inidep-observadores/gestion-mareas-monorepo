@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 // Instrumental del buque en la marea (BR-INS): equipos de ecodetección, comunicaciones y navegación,
 // con su marca y modelo, como los pide la planilla «Instrumental del buque» del programa merluza.
 import { advertencia, error, type Hallazgo } from './validacion'

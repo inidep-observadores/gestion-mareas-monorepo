@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 // Secciones de texto libre del informe final de marea, con los títulos y las indicaciones del modelo del
 // INIDEP (Subprograma Observadores a bordo). El editor y el generador del Word las comparten.
 

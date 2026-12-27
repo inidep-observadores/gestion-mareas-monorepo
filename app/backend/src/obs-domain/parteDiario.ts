@@ -1,10 +1,13 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 // Cálculos del Parte Diario de observadores (planilla Excel del INIDEP): modas, rangos de talla,
 // juveniles y la posición en seis dígitos. Funciones puras; el armado del archivo está en la app.
+
+import { TALLA_JUVENIL_CM } from './juveniles'
 
 /** Merluza común (Merluccius hubbsi): la que lleva columnas propias en el parte */
 export const CODIGO_MERLUZA = '7210040101'
 /** Los ejemplares de merluza menores que esta talla (cm) cuentan como juveniles (%JUVM) */
-export const TALLA_JUVENIL_MERLUZA_CM = 35
+export const TALLA_JUVENIL_MERLUZA_CM = TALLA_JUVENIL_CM[CODIGO_MERLUZA]!
 
 /** Posición en seis dígitos «ggmmcc» (grados, minutos y centésimas de minuto), sin signos ni separadores. */
 export const posicionSeisDigitos = (grados: number | null | undefined, minutosX100: number | null | undefined): number | null =>

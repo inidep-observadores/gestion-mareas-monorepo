@@ -122,3 +122,6 @@ Thumbs.db
 demos/
 # Documentacion de origen del sistema SIPEA (no versionar)
 docs/DOCUMENTOS SIPEA/
+
+# Mareas reales para pruebas (datos personales: nunca se versionan)
+/test-data/

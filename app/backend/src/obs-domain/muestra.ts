@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 import { advertencia, error, repetidos, type Hallazgo } from './validacion'
 
 /** Código INIDEP de *Pleoticus muelleri*: las reglas de langostino se aplican solo a esta especie (D10). */
@@ -43,7 +44,16 @@ export const ESTADIOS: readonly { codigo: number; nombre: string; descripcion: s
     descripcion: 'Etapa de recuperación tras haberse reproducido, que puede extenderse varios meses antes de un nuevo ciclo. En hembras, las gónadas son más grandes que en juveniles y presentan pared más gruesa y opaca.'
   }
 ]
-export const estadioMaximo = (codigoEspecie?: string | null) => ESTADIO_MAXIMO_POR_ESPECIE[codigoEspecie ?? ''] ?? ESTADIO_MAXIMO
+/** Calamares (Teuthoidea): tienen sus propias escalas de madurez y de repleción. */
+export const esCalamar = (codigoEspecie?: string | null) => !!codigoEspecie?.startsWith('5702')
+/** Madurez del calamar: machos I a VII, hembras I a VIII. */
+export const ESTADIO_MAXIMO_CALAMAR = { macho: 7, hembra: 8 } as const
+
+/** Sin sexo, el calamar admite el mayor de los dos. */
+export const estadioMaximo = (codigoEspecie?: string | null, sexo?: number | null) =>
+  esCalamar(codigoEspecie)
+    ? sexo === 1 ? ESTADIO_MAXIMO_CALAMAR.macho : ESTADIO_MAXIMO_CALAMAR.hembra
+    : (ESTADIO_MAXIMO_POR_ESPECIE[codigoEspecie ?? ''] ?? ESTADIO_MAXIMO)
 
 /**
  * La sucesión de estadíos de una celda, un dígito por ejemplar («11232»: dos en 1, dos en 2, uno en 3). Los espacios
@@ -156,11 +166,9 @@ export interface ContextoMuestra {
 export function validarMuestra(m: DatosMuestra, frecuencias: Frecuencia[], ctx: ContextoMuestra = {}, estadios: FrecuenciaEstadio[] = []): Hallazgo[] {
   const h: Hallazgo[] = []
   if (m.especieId == null) h.push(error('BR-MUE-001', 'Falta la especie de la muestra', 'especieId'))
-  const esLang = ctx.codigoEspecie === CODIGO_LANGOSTINO
-  if (m.pesoMuestraG != null && m.pesoMuestraG <= 0)
-    h.push(error('BR-MUE-001', esLang ? 'El peso de la muestra (machos + hembras) debe ser mayor que 0' : 'El peso de la muestra debe ser mayor que 0', 'pesoMuestraG'))
+  if (m.pesoMuestraG != null && m.pesoMuestraG <= 0) h.push(error('BR-MUE-001', 'El peso de la muestra debe ser mayor que 0', 'pesoMuestraG'))
   if (m.pesoMuestraG == null && frecuencias.length)
-    h.push(advertencia('BR-MUE-007', esLang ? 'Hay tallas pero falta el peso de la muestra (ingrese el peso de los machos y de las hembras)' : 'Hay tallas pero falta el peso de la muestra', 'pesoMuestraG'))
+    h.push(advertencia('BR-MUE-007', 'Hay tallas pero falta el peso de la muestra', 'pesoMuestraG'))
   if (ctx.especieConCaptura === false && m.especieId != null)
     h.push(error('BR-MUE-003', 'La especie muestreada no tiene captura en el lance', 'especieId'))
   if (ctx.capturaEspecieG != null && m.pesoMuestraG != null && m.pesoMuestraG > ctx.capturaEspecieG)
@@ -226,9 +234,8 @@ function validarEstadios(m: DatosMuestra, frecuencias: Frecuencia[], ctx: Contex
   }
   if (m.discriminaSexo === false) h.push(error('BR-MUE-010', 'La muestra con estadío se separa por sexo', 'conEstadio'))
   if (ctx.codigoEspecie === CODIGO_LANGOSTINO) h.push(error('BR-MUE-010', 'El langostino no lleva muestra con estadío', 'conEstadio'))
-  const maximo = estadioMaximo(ctx.codigoEspecie)
-  for (const e of estadios.filter((e) => !(Number.isInteger(e.estadio) && e.estadio >= 1 && e.estadio <= maximo)))
-    h.push(error('BR-MUE-010', `Talla ${e.tallaX10 / 10}: el estadío ${e.estadio} no está en la escala (1 a ${maximo})`, 'estadio'))
+  for (const e of estadios.filter((e) => !(Number.isInteger(e.estadio) && e.estadio >= 1 && e.estadio <= estadioMaximo(ctx.codigoEspecie, e.sexo))))
+    h.push(error('BR-MUE-010', `Talla ${e.tallaX10 / 10}: el estadío ${e.estadio} no está en la escala (1 a ${estadioMaximo(ctx.codigoEspecie, e.sexo)})`, 'estadio'))
   // BR-MUE-011: los machos y las hembras de cada talla son los ejemplares con estadío
   const suma = (tallaX10: number, sexo: 1 | 2) => estadios.filter((e) => e.tallaX10 === tallaX10 && e.sexo === sexo).reduce((s, e) => s + e.cantidad, 0)
   const tallas = new Set([...frecuencias.map((f) => f.tallaX10), ...estadios.map((e) => e.tallaX10)])

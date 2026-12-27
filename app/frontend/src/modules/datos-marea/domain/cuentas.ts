@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 // BR-GEN-010: en un campo numérico se puede escribir una cuenta (`800+250+120`, `3,5*60`,
 // `(1200-80)/2`) y al salir del campo queda el resultado. Sin `eval`: un analizador propio que
 // solo entiende números, las cuatro operaciones y paréntesis.

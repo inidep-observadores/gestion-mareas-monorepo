@@ -1,5 +1,5 @@
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 
 export default defineConfig({
@@ -12,5 +12,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
+    // También los tests de las reglas de OBS 2027 (packages/obs-domain/README.md)
+    include: [...configDefaults.include, '../../packages/obs-domain/test/**/*.test.ts'],
   },
 })

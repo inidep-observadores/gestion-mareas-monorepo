@@ -1,0 +1,522 @@
+{
+  "formato": "obs2027.marea",
+  "version": 4,
+  "generado": "2026-12-12T12:00:00-03:00",
+  "aplicacion": {
+    "nombre": "OBS 2027",
+    "version": "0.35.0"
+  },
+  "catalogos": {
+    "buques": [
+      {
+        "id": "01a26814-7366-701c-b162-da6d3edac314",
+        "nombre": "BUQUE DE EJEMPLO",
+        "matricula": "0000",
+        "idRadial": null,
+        "mmsi": null,
+        "tipo": "31",
+        "esloraX100": 2720,
+        "potencia": 521,
+        "activo": true
+      }
+    ],
+    "especies": [
+      {
+        "id": "01a26814-736c-7082-918c-05e1272f064c",
+        "codigoInidep": "7210040101",
+        "codigoFao": null,
+        "nombreCientifico": "Merluccius hubbsi",
+        "nombreVulgar": "Merluza común",
+        "frecuente": false
+      },
+      {
+        "id": "01a26814-736c-71ab-98df-195694260e51",
+        "codigoInidep": "7226030101",
+        "codigoFao": null,
+        "nombreCientifico": "Genypterus blacodes",
+        "nombreVulgar": "Abadejo manchado",
+        "frecuente": false
+      },
+      {
+        "id": "01a26814-736c-705a-8fb0-7a7b958f207a",
+        "codigoInidep": "7204020101",
+        "codigoFao": null,
+        "nombreCientifico": "Engraulis anchoita",
+        "nombreVulgar": "Anchoíta",
+        "frecuente": false
+      },
+      {
+        "id": "01a26814-736a-7023-9e10-ecee1b95936b",
+        "codigoInidep": "2900000000",
+        "codigoFao": null,
+        "nombreCientifico": "Algae spp.",
+        "nombreVulgar": "Algas",
+        "frecuente": false
+      }
+    ],
+    "relacionesLargoPeso": [
+      {
+        "id": "01a26814-736e-70d9-ac7a-9b9907eb31ae",
+        "codigoEspecie": "7210040101",
+        "sexo": 0,
+        "paramA": "0.009",
+        "paramB": "2.92527",
+        "tipoMedida": "LT",
+        "observaciones": "Oficial 2026 - Total"
+      },
+      {
+        "id": "01a26814-736e-70da-9d96-6734a437911c",
+        "codigoEspecie": "7210040101",
+        "sexo": 1,
+        "paramA": "0.01048",
+        "paramB": "2.87878",
+        "tipoMedida": "LT",
+        "observaciones": "Oficial 2026 - Machos"
+      },
+      {
+        "id": "01a26814-736e-70db-a2fb-08901c02e72b",
+        "codigoEspecie": "7210040101",
+        "sexo": 2,
+        "paramA": "0.00855",
+        "paramB": "2.94086",
+        "tipoMedida": "LT",
+        "observaciones": "Oficial 2026 - Hembras"
+      },
+      {
+        "id": "01a26814-736e-70dc-bbef-d8677576ca0c",
+        "codigoEspecie": "7226030101",
+        "sexo": 0,
+        "paramA": "0.00096",
+        "paramB": "3.352",
+        "tipoMedida": "LT",
+        "observaciones": "Oficial 2026 - Total"
+      }
+    ],
+    "puertos": [
+      {
+        "id": "01a26814-7366-700b-b281-bf6761d0bba4",
+        "nombre": "Mar del Plata",
+        "codigo": "1",
+        "codigoExterno": "MPLA",
+        "gradosLat": 38,
+        "minutosLatX100": 400,
+        "gradosLon": 57,
+        "minutosLonX100": 3300,
+        "esLocal": true,
+        "activo": true,
+        "orden": 6
+      }
+    ],
+    "artes": [
+      {
+        "id": "01a26814-7366-7000-8a0d-2edf2a966e85",
+        "nombre": "Arrastre de fondo",
+        "tipo": "arrastre"
+      }
+    ],
+    "productos": [
+      {
+        "id": "02fb0f7d-eb14-5b0e-a4ad-f15dc8f7b663",
+        "codigo": "HGT",
+        "descripcion": null,
+        "orden": 13,
+        "activo": true,
+        "propio": false
+      }
+    ]
+  },
+  "marea": {
+    "id": "0190c000-0000-7000-8000-000000000001",
+    "anioInidep": 2026,
+    "numeroInidep": 999,
+    "buqueId": "01a26814-7366-701c-b162-da6d3edac314",
+    "tipoArte": "arrastre",
+    "tipoBuque": "congelador",
+    "pesoCajonG": null,
+    "observador": "Observador de Ejemplo",
+    "fechaInicio": "2026-03-01",
+    "fechaFin": "2026-03-02",
+    "comentarios": null,
+    "factorCapturaKgM3X100": null,
+    "artes": [
+      "01a26814-7366-7000-8a0d-2edf2a966e85"
+    ],
+    "especiesFrecuentes": [
+      "01a26814-736a-7023-9e10-ecee1b95936b",
+      "01a26814-736c-705a-8fb0-7a7b958f207a",
+      "01a26814-736c-7082-918c-05e1272f064c",
+      "01a26814-736c-71ab-98df-195694260e51"
+    ],
+    "productos": [
+      {
+        "id": "0190c000-0000-7000-8000-000000000002",
+        "especieId": "01a26814-736c-7082-918c-05e1272f064c",
+        "productoId": "02fb0f7d-eb14-5b0e-a4ad-f15dc8f7b663",
+        "factorConversionX100": 170,
+        "factorBuqueX100": null,
+        "categorias": null,
+        "enDesuso": false,
+        "comentarios": null,
+        "categoriasBlock": []
+      }
+    ],
+    "redes": [
+      {
+        "id": "0190c000-0000-7000-8000-000000000003",
+        "arteId": "01a26814-7366-7000-8a0d-2edf2a966e85",
+        "nombre": "Red de ejemplo",
+        "mallaCopoMm": 120,
+        "mallaAlasMm": null,
+        "sobrecopo": false,
+        "mallaSobrecopoMm": null,
+        "calcetin": false,
+        "selectividad": false,
+        "relingaSuperiorX10": null,
+        "relingaInferiorX10": null,
+        "distanciaAlasX10": 250,
+        "distanciaPortonesX10": null,
+        "aberturaVerticalX10": null,
+        "comentarios": null,
+        "hiloAlasX10": null,
+        "mallasAlas": null,
+        "mallaCuadradaMm": null,
+        "hiloCuadradaX10": null,
+        "mallasCuadrada": null,
+        "mallaCuerpoMm": null,
+        "hiloCuerpoX10": null,
+        "mallasCuerpo": null,
+        "mallaAntebolsaMm": null,
+        "hiloAntebolsaX10": null,
+        "mallasAntebolsa": null,
+        "hiloCopoX10": null,
+        "mallasCopo": null,
+        "portonesTipo": null,
+        "portonesPesoKg": null,
+        "portonesAreaX10": null,
+        "tipoRed": "fondo",
+        "cantidadPanos": null,
+        "tipoPano": null,
+        "pesoRelingaInferiorKg": null,
+        "proteccionRelingaInferior": null,
+        "largoTotalX10": null,
+        "longitudBridasX10": null,
+        "longitudPatentesX10": null,
+        "cantidadFlotadores": null,
+        "diametroFlotadoresMm": null,
+        "flotacionKg": null,
+        "longitudCopoX10": null,
+        "materialCopo": null,
+        "cantidadEstrobos": null,
+        "distanciaEstrobosX10": null,
+        "mallaCalcetinMm": null,
+        "parpalla": false,
+        "nombreDispositivo": null
+      }
+    ],
+    "palangres": [],
+    "etapas": [
+      {
+        "id": "0190c000-0000-7000-8000-000000000004",
+        "numero": 1,
+        "fechaZarpada": "2026-03-01",
+        "fechaArribo": "2026-03-02",
+        "puertoZarpadaId": "01a26814-7366-700b-b281-bf6761d0bba4",
+        "puertoArriboId": "01a26814-7366-700b-b281-bf6761d0bba4",
+        "especieObjetivoId": "01a26814-736c-7082-918c-05e1272f064c",
+        "capitan": "Capitán de Ejemplo",
+        "oficialPesca": null,
+        "oficialCubierta": null,
+        "combustibleL": null,
+        "tipoManiobra": null,
+        "anioMareaBuque": null,
+        "numeroMareaBuque": null,
+        "comentarios": null,
+        "lances": [
+          {
+            "id": "0190c000-0000-7000-8000-000000000005",
+            "nroLance": 1,
+            "arteId": "01a26814-7366-7000-8a0d-2edf2a966e85",
+            "presenciado": true,
+            "fecha": "2026-03-01",
+            "horaIni": 480,
+            "fechaFin": "2026-03-01",
+            "horaFin": 720,
+            "gradosLatIni": 43,
+            "minutosLatIniX100": 1500,
+            "gradosLonIni": 62,
+            "minutosLonIniX100": 3000,
+            "gradosLatFin": 43,
+            "minutosLatFinX100": 3000,
+            "gradosLonFin": 62,
+            "minutosLonFinX100": 3000,
+            "profundidadIniX10": 900,
+            "profundidadFinX10": 920,
+            "rumboGrados": null,
+            "estadoTiempoCodigo": 2,
+            "estadoMarCodigo": 3,
+            "vientoDireccion": null,
+            "vientoVelocidadX10": null,
+            "temperaturaAireX10": null,
+            "temperaturaSuperficieX10": null,
+            "temperaturaFondoX10": null,
+            "presionX10": 10130,
+            "unidadPresion": "hPa",
+            "capturaTotalG": 10000000,
+            "descarteTotalG": 600000,
+            "comentarios": null,
+            "arrastre": {
+              "redId": "0190c000-0000-7000-8000-000000000003",
+              "numeroRedes": null,
+              "velocidadX10": 40,
+              "cableFiladoM": null,
+              "aberturaVerticalX10": null,
+              "distanciaAlasX10": 250,
+              "distanciaPortonesX10": null,
+              "profundidadArteX10": null,
+              "espantapajaros": false
+            },
+            "palangre": null,
+            "potera": null,
+            "capturas": [
+              {
+                "id": "0190c000-0000-7000-8000-000000000006",
+                "numeroOrden": 1,
+                "especieId": "01a26814-736c-7082-918c-05e1272f064c",
+                "tipoDatoCaptura": 0,
+                "datoCapturaX100": 600000,
+                "tipoDatoDescarte": 0,
+                "datoDescarteX100": 10000,
+                "piezas": null,
+                "calculado": {
+                  "capturaG": 6000000,
+                  "descarteG": 100000
+                }
+              },
+              {
+                "id": "0190c000-0000-7000-8000-000000000007",
+                "numeroOrden": 2,
+                "especieId": "01a26814-736c-71ab-98df-195694260e51",
+                "tipoDatoCaptura": 1,
+                "datoCapturaX100": 1000,
+                "tipoDatoDescarte": 1,
+                "datoDescarteX100": 5000,
+                "piezas": null,
+                "calculado": {
+                  "capturaG": 1000000,
+                  "descarteG": 500000
+                }
+              },
+              {
+                "id": "0190c000-0000-7000-8000-000000000008",
+                "numeroOrden": 3,
+                "especieId": "01a26814-736c-705a-8fb0-7a7b958f207a",
+                "tipoDatoCaptura": 2,
+                "datoCapturaX100": 3000,
+                "tipoDatoDescarte": 0,
+                "datoDescarteX100": 0,
+                "piezas": null,
+                "calculado": {
+                  "capturaG": 2250000,
+                  "descarteG": 0
+                }
+              },
+              {
+                "id": "0190c000-0000-7000-8000-000000000009",
+                "numeroOrden": 4,
+                "especieId": "01a26814-736a-7023-9e10-ecee1b95936b",
+                "tipoDatoCaptura": 2,
+                "datoCapturaX100": 1000,
+                "tipoDatoDescarte": 0,
+                "datoDescarteX100": 0,
+                "piezas": null,
+                "calculado": {
+                  "capturaG": 750000,
+                  "descarteG": 0
+                }
+              }
+            ],
+            "muestras": [
+              {
+                "id": "0190c000-0000-7000-8000-000000000010",
+                "especieId": "01a26814-736c-7082-918c-05e1272f064c",
+                "numeroOrden": 1,
+                "tipo": 1,
+                "origen": 0,
+                "pesoMuestraG": 3000,
+                "pesoBrutoG": null,
+                "mareaProductoId": null,
+                "categoria": null,
+                "pesoMachosG": null,
+                "pesoHembrasG": null,
+                "pesoDescartadoG": null,
+                "ejemplaresDescartados": null,
+                "unidadTalla": "cm",
+                "modoMedicion": 0,
+                "intervaloX10": 10,
+                "discriminaSexo": true,
+                "hayIndeterminados": false,
+                "conEstadio": false,
+                "cargaPorEjemplares": false,
+                "ejemplaresPorKg": null,
+                "fechaToma": null,
+                "horaToma": null,
+                "sinMedidasSexuales": false,
+                "comentarios": null,
+                "frecuencias": [
+                  {
+                    "id": "0190c000-0000-7000-8000-000000000011",
+                    "tallaX10": 300,
+                    "machos": 3,
+                    "hembras": 2,
+                    "indeterminados": 0,
+                    "langostinoMachosMaduros": 0,
+                    "langostinoHembrasMaduras": 0,
+                    "langostinoHembrasImpregnadas": 0
+                  },
+                  {
+                    "id": "0190c000-0000-7000-8000-000000000012",
+                    "tallaX10": 310,
+                    "machos": 1,
+                    "hembras": 4,
+                    "indeterminados": 0,
+                    "langostinoMachosMaduros": 0,
+                    "langostinoHembrasMaduras": 0,
+                    "langostinoHembrasImpregnadas": 0
+                  }
+                ],
+                "frecuenciasEstadio": [],
+                "ejemplares": [
+                  {
+                    "id": "0190c000-0000-7000-8000-000000000013",
+                    "nroEjemplar": 1,
+                    "sexo": 2,
+                    "estadio": 3,
+                    "largoTotalMm": 312,
+                    "largoEstandarMm": null,
+                    "pesoTotalGX10": 2150,
+                    "pesoGonadaGX10": null,
+                    "pesoHigadoGX10": null,
+                    "pesoEvisceradoGX10": null,
+                    "nidamentalMm": null,
+                    "hectocotiloTotalMm": null,
+                    "hectocotiloSinVentosasMm": null,
+                    "replecionGastrica": 2,
+                    "edad": null,
+                    "comentarios": null,
+                    "contenidoGastrico": [
+                      {
+                        "id": "0190c000-0000-7000-8000-000000000014",
+                        "grupoCodigo": "EUF",
+                        "porcentajeX10": 1000,
+                        "piezas": null,
+                        "comentarios": null
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "produccion": [
+          {
+            "id": "0190c000-0000-7000-8000-000000000015",
+            "fecha": "2026-03-01",
+            "numeroOrden": 1,
+            "mareaProductoId": "0190c000-0000-7000-8000-000000000002",
+            "categoria": null,
+            "cajas": null,
+            "bolsas": null,
+            "piezas": null,
+            "pesoG": 3000000,
+            "lanceId": "0190c000-0000-7000-8000-000000000005",
+            "operarios": null,
+            "comentarios": null
+          }
+        ],
+        "jornadasSinPesca": []
+      }
+    ],
+    "remanentes": [],
+    "ficha": {
+      "id": "0190c000-0000-7000-8000-000000000016",
+      "bandera": null,
+      "puertoRegistro": null,
+      "matricula": "0000",
+      "senalDistintiva": null,
+      "empresa": null,
+      "numeroTripulantes": 30,
+      "esloraX100": 6000,
+      "mangaX100": null,
+      "puntalX100": null,
+      "trbX100": null,
+      "trnX100": null,
+      "motorPrincipalHp": null,
+      "motorPrincipalMarca": null,
+      "auxiliaresKw": null,
+      "auxiliaresNumero": null,
+      "auxiliaresMarca": null,
+      "bodegaM3X10": null,
+      "bodegaTnX10": null,
+      "sistemaFrio": null,
+      "sistemaFrioNumero": null,
+      "capacidadFrioTnDiaX10": null,
+      "sistemaCamaras": null,
+      "cantidadCajones": null,
+      "valCondiciones": null,
+      "valAcceso": null,
+      "valOficiales": null,
+      "valTripulacion": null,
+      "valObservaciones": null
+    },
+    "poteras": null,
+    "equipos": [
+      {
+        "id": "0190c000-0000-7000-8000-000000000017",
+        "tipo": "gps",
+        "marca": "Marca de ejemplo",
+        "modelo": null,
+        "cantidad": 1,
+        "observaciones": null
+      }
+    ],
+    "pozos": [],
+    "cajones": [],
+    "informe": {
+      "id": "0190c000-0000-7000-8000-000000000018",
+      "descripcionArtes": null,
+      "operatoria": "Texto de ejemplo.",
+      "tratamientoCaptura": null,
+      "origenDatos": null,
+      "metodologiaEstimacion": null,
+      "metodologiaMuestreo": null,
+      "planta": null,
+      "comentariosFinales": null
+    },
+    "bitacora": [
+      {
+        "id": "0190c000-0000-7000-8000-000000000019",
+        "fecha": "2026-03-01",
+        "texto": "Anotación de ejemplo."
+      }
+    ],
+    "cambios": [
+      {
+        "id": "01a26900-0000-7000-8000-0000000000c1",
+        "momento": "2026-04-05T21:14:03.000Z",
+        "entidad": "captura",
+        "accion": "modificacion",
+        "registroId": "0190c000-0000-7000-8000-000000000005",
+        "nroLance": 1,
+        "fechaDato": "2026-03-01",
+        "especieId": "01a26814-736c-7082-918c-05e1272f064c",
+        "anterior": 8000000,
+        "nuevo": 800000,
+        "diferenciaAntesG": 7600000,
+        "diferenciaDespuesG": 400000,
+        "produccionCargada": true
+      }
+    ]
+  },
+  "firma": "9cf307d990b9f7d39ae0728e22cc7a511df0601a5b66bba9ace832e4a0b9f45c"
+}

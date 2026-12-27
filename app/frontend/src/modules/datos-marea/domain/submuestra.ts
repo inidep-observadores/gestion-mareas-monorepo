@@ -1,4 +1,5 @@
-import { ESTADIO_MAXIMO, pesoIndividualG, type Frecuencia, type FrecuenciaEstadio, type RelacionLargoPeso } from './muestra'
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
+import { esCalamar, ESTADIO_MAXIMO, estadioMaximo, pesoIndividualG, type Frecuencia, type FrecuenciaEstadio, type RelacionLargoPeso } from './muestra'
 import { advertencia, error, repetidos, type Hallazgo } from './validacion'
 
 type N = number | null | undefined
@@ -11,6 +12,15 @@ export const REPLECIONES: readonly { codigo: number; texto: string }[] = [
   { codigo: 3, texto: 'Lleno' },
   { codigo: 9, texto: 'Regurgitado' }
 ]
+/** Repleción del estómago del calamar. */
+export const REPLECIONES_CALAMAR: readonly { codigo: number; texto: string }[] = [
+  { codigo: 0, texto: 'Vacío' },
+  { codigo: 1, texto: 'Medio lleno' },
+  { codigo: 2, texto: 'Lleno' },
+  { codigo: 3, texto: 'Muy lleno y dilatado' }
+]
+/** La escala de repleción depende de la especie. */
+export const replecionesDe = (codigoEspecie?: string | null) => (esCalamar(codigoEspecie) ? REPLECIONES_CALAMAR : REPLECIONES)
 /** Sexo del ejemplar, como en el sobre del otolito. */
 export const SEXOS: readonly { codigo: number; texto: string }[] = [
   { codigo: 1, texto: 'Macho' },
@@ -36,7 +46,9 @@ export interface DatosEjemplar {
 }
 
 export interface ContextoEjemplar {
-  /** Último estadío de la escala de la especie (por defecto, el de los peces óseos). */
+  /** Especie de la muestra: decide las escalas de madurez y de repleción. */
+  codigoEspecie?: string | null
+  /** Último estadío, si no se da la especie (por defecto, el de los peces óseos). */
   estadioMaximo?: number
   /** Tallas de la muestra, en mm: la mínima y el final de la clase de la máxima. */
   rangoMm?: { desde: number; hasta: number } | null
@@ -80,11 +92,12 @@ export function validarEjemplar(e: DatosEjemplar, ctx: ContextoEjemplar = {}): H
   }
   if (e.sexo != null && !SEXOS.some((s) => s.codigo === e.sexo))
     h.push(error('BR-SUB-007', `${n}: el sexo es 1 (macho), 2 (hembra) o 3 (indeterminado)`, 'sexo'))
-  const maximo = ctx.estadioMaximo ?? ESTADIO_MAXIMO
+  const maximo = esCalamar(ctx.codigoEspecie) ? estadioMaximo(ctx.codigoEspecie, e.sexo) : (ctx.estadioMaximo ?? ESTADIO_MAXIMO)
   if (e.estadio != null && !(Number.isInteger(e.estadio) && e.estadio >= 1 && e.estadio <= maximo))
     h.push(error('BR-SUB-007', `${n}: el estadío va de 1 a ${maximo}`, 'estadio'))
-  if (e.replecionGastrica != null && !REPLECIONES.some((x) => x.codigo === e.replecionGastrica))
-    h.push(error('BR-SUB-010', `${n}: la repleción es 0, 1, 2, 3 o 9 (regurgitado)`, 'replecionGastrica'))
+  const repleciones = replecionesDe(ctx.codigoEspecie)
+  if (e.replecionGastrica != null && !repleciones.some((x) => x.codigo === e.replecionGastrica))
+    h.push(error('BR-SUB-010', `${n}: la repleción es ${repleciones.map((x) => x.codigo).join(', ')}`, 'replecionGastrica'))
   const contenido = e.contenido ?? []
   if (e.replecionGastrica === 0 && contenido.length)
     h.push(advertencia('BR-SUB-011', `${n}: el estómago está vacío pero tiene contenido`, 'contenido'))

@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 /** Coordenada en grados y centésimas de minuto. Hemisferios fijos S y O (BR-POS-001). */
 export interface Coordenada {
   grados: number

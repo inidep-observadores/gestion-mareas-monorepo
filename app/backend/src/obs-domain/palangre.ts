@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 import { armarPosicion, finLance, inicioLance, posicionFinal, posicionInicial, proponerFechaFin, validarPosicion, type DatosLance } from './lance'
 import { distanciaMillas, type Posicion } from './posicion'
 import { instante, type Momento } from './tiempo'

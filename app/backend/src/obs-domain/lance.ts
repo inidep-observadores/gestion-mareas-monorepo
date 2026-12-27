@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 import { distanciaMillas, gradosDecimales, type Posicion } from './posicion'
 import { fechaDeInstante, instante, type Momento } from './tiempo'
 import { advertencia, error, type Hallazgo } from './validacion'

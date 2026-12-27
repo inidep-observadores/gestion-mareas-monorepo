@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 import { posicionFinal, posicionInicial, duracionMinutos, velocidadNudos, VELOCIDAD_MAXIMA_NUDOS, type DatosLance } from './lance'
 import { distanciaMillas, rumbo } from './posicion'
 import { advertencia, error, type Hallazgo } from './validacion'

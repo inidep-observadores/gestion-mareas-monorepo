@@ -15,6 +15,7 @@
     "build": "pnpm -r run build",
     "lint": "pnpm -r run lint",
     "test": "pnpm -r run test",
-    "prisma:studio": "pnpm --filter sigma-backend exec prisma studio"
+    "prisma:studio": "pnpm --filter sigma-backend exec prisma studio",
+    "obs-domain:verificar": "node scripts/obs-domain.mjs --verificar"
   }
 }

@@ -1,0 +1,7 @@
+{
+  "name": "@sigma/obs-domain",
+  "version": "1.0.0",
+  "description": "Reglas y cálculos de OBS 2027, sincronizados desde su repositorio (ver README.md)",
+  "private": true,
+  "type": "module"
+}

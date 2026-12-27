@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 import { error, repetidos, type Hallazgo } from './validacion'
 
 export const TIPOS_ARTE = ['arrastre', 'palangre', 'poteras'] as const

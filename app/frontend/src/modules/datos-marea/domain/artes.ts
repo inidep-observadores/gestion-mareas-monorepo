@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 // Claves fijas de las artes de pesca del catálogo (seed/catalogos.json): hay reglas propias de algunas.
 export const ARTE_FONDO = '01a26814-7366-7000-8a0d-2edf2a966e85'
 export const ARTE_MEDIA_AGUA = '01a26814-7366-7001-a4dc-9b98b88c5b51'

@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 // Redes de arrastre de la marea (BR-RED): cada buque usa en la marea una o varias redes, cada una con
 // su configuración, y cada lance elige una (BR-ARR-005).
 import { ARTE_TANGONES } from './artes'

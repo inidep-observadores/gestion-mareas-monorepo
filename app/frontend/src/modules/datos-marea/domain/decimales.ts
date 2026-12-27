@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 /**
  * Lee un decimal escrito con punto o coma como entero escalado (`"59,65"`, 2 → 5965).
  * Null si está vacío; NaN si no es un número o tiene más decimales de los admitidos.

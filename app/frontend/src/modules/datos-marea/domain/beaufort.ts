@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 /**
  * Escala de Beaufort (fuerza 0–12, tabla de la OMM). Funciones puras.
  * Las velocidades son nudos enteros (el límite inferior de cada fuerza); las alturas de ola son las «probables» y las

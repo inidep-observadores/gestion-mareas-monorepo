@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 /** BR-GEN-001: un error no deja guardar; una advertencia deja guardar y marca el registro. */
 export type Nivel = 'error' | 'advertencia'
 

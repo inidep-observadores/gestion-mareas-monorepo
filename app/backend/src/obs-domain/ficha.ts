@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 // Ficha del buque en la marea (BR-FIC): datos generales, medidas, motores y frío que el observador
 // relevó a bordo. Todo es opcional; solo se revisa que lo cargado tenga sentido.
 import { advertencia, error, type Hallazgo } from './validacion'

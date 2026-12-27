@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 // Cubicador de pozos (BR-CUB): reglas del dibujo 3D de un pozo y del factor de captura del buque. El cálculo del volumen
 // (CSG) lo hace el paquete `@obs2027/cubicador`; acá solo se validan los datos y se pasa el volumen a toneladas.
 import { advertencia, error, type Hallazgo } from './validacion'

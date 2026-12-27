@@ -1,0 +1,872 @@
+// PROPUESTA de tablas de datos de marea para SIGMA. Generada por OBS 2027 (scripts/generar-contrato-sigma.mjs);
+// no es un archivo para copiar sin revisar. Ver modelo-datos-sigma.md.
+//
+// Reemplaza a los modelos actuales Lance, Captura, Muestra, MuestraDetalleTalla, Submuestra y Produccion.
+// No modifica ninguna columna de `Marea` ni de los catálogos existentes, salvo `Especie.codigoInidep` (nuevo).
+//
+// Campos de relación que Prisma exige agregar en modelos existentes (no crean columnas):
+//   model Especie {
+//     relacionLargoPeso_especie RelacionLargoPeso[] @relation("RelacionLargoPeso_especie")
+//     mareaProducto_especie MareaProducto[] @relation("MareaProducto_especie")
+//     etapaObservada_especieObjetivo EtapaObservada[] @relation("EtapaObservada_especieObjetivo")
+//     captura_especie Captura[] @relation("Captura_especie")
+//     muestra_especie Muestra[] @relation("Muestra_especie")
+//     remanenteProduccion_especie RemanenteProduccion[] @relation("RemanenteProduccion_especie")
+//   }
+//   model Marea {
+//     datos MareaDatos?
+//   }
+//   model ArtePesca {
+//     mareaArte_arte MareaArte[] @relation("MareaArte_arte")
+//     lance_arte Lance[] @relation("Lance_arte")
+//     red_arte Red[] @relation("Red_arte")
+//   }
+//   model MareaEtapa {
+//     etapasObservadas EtapaObservada[] @relation("EtapaObservada_mareaEtapa")
+//   }
+//   model Puerto {
+//     etapaObservada_puertoZarpada EtapaObservada[] @relation("EtapaObservada_puertoZarpada")
+//     etapaObservada_puertoArribo EtapaObservada[] @relation("EtapaObservada_puertoArribo")
+//   }
+//   model Especie {
+//     /// Código INIDEP de 10 dígitos (columna nueva)
+//     codigoInidep String? @unique @map("codigo_inidep")
+//   }
+
+/// Peso (g) = A × Largo^B. A y B como texto decimal para no perder precisión.
+model RelacionLargoPeso {
+  id String @id @default(uuid()) @db.Uuid
+  codigoEspecie String @map("codigo_especie")
+  especie Especie @relation("RelacionLargoPeso_especie", fields: [codigoEspecie], references: [codigoInidep])
+  /// 0 total, 1 machos, 2 hembras
+  sexo Int
+  paramA String @map("param_a")
+  paramB String @map("param_b")
+  /// LT largo total, LC largo de cefalotórax, LM largo de manto, LPA largo preanal
+  tipoMedida String @map("tipo_medida")
+  observaciones String?
+  @@unique([codigoEspecie, sexo, tipoMedida])
+  @@map("relaciones_largo_peso")
+  @@schema("public")
+}
+
+/// Escala INIDEP 1–9 (formulario 0004).
+model EstadoTiempo {
+  codigo Int @id
+  descripcion String
+  lance_estadoTiempo Lance[] @relation("Lance_estadoTiempo")
+  @@map("estados_tiempo")
+  @@schema("public")
+}
+
+/// Escala Beaufort 0–12.
+model EstadoMar {
+  codigo Int @id
+  descripcion String
+  lance_estadoMar Lance[] @relation("Lance_estadoMar")
+  @@map("estados_mar")
+  @@schema("public")
+}
+
+/// Códigos de producto estándar (ENTERO, FILET, COLITA, HGT, MEJILLAS…), comunes a todas las especies.
+model ProductoPesquero {
+  id String @id @default(uuid()) @db.Uuid
+  codigo String @unique
+  descripcion String?
+  orden Int @default(0)
+  activo Boolean @default(true)
+  /// Creado por el observador (o por la importación): se puede borrar si no se usa; los predeterminados, no
+  propio Boolean @default(false)
+  mareaProducto_producto MareaProducto[] @relation("MareaProducto_producto")
+  @@map("productos_pesqueros")
+  @@schema("public")
+}
+
+/// Origen: OBS-Arrastre (enum GrupoContenidoEstomacal).
+model GrupoContenidoGastrico {
+  codigo String @id
+  descripcion String
+  /// Crustáceos | Cefalópodos | Peces | Otros
+  categoria String
+  orden Int
+  itemContenidoGastrico_grupo ItemContenidoGastrico[] @relation("ItemContenidoGastrico_grupo")
+  @@map("grupos_contenido_gastrico")
+  @@schema("public")
+}
+
+model MareaDatos {
+  /// La marea de SIGMA (su tabla no se modifica): relación 1 a 1
+  mareaId String @id @map("marea_id") @db.Uuid
+  marea   Marea  @relation(fields: [mareaId], references: [id], onDelete: Cascade)
+  /// Tipo de arte de la marea: arrastre | palangre | poteras. Decide qué datos y formularios usa; no se combinan
+  tipoArte String @default("arrastre") @map("tipo_arte")
+  /// Tipo de buque: congelador | fresquero. El fresquero lleva el peso promedio de su cajón (en gramos)
+  tipoBuque String @default("congelador") @map("tipo_buque")
+  pesoCajonG Int? @map("peso_cajon_g")
+  /// Quien observa la marea (obligatorio)
+  observador String @default("")
+  fechaInicio DateTime @map("fecha_inicio") @db.Date
+  fechaFin DateTime? @map("fecha_fin") @db.Date
+  comentarios String?
+  /// Factor de captura del buque (Cubicador): kg de pescado por m³ de pozo, ×100. Con él, el volumen dibujado da las toneladas
+  factorCapturaKgM3X100 Int? @map("factor_captura_kg_m3_x100")
+  artes_marea MareaArte[] @relation("MareaArte_marea")
+  mareaProducto_marea MareaProducto[] @relation("MareaProducto_marea")
+  etapaObservada_marea EtapaObservada[] @relation("EtapaObservada_marea")
+  red_marea Red[] @relation("Red_marea")
+  artePoteras_marea ArtePoteras? @relation("ArtePoteras_marea")
+  palangre_marea Palangre[] @relation("Palangre_marea")
+  remanenteProduccion_marea RemanenteProduccion[] @relation("RemanenteProduccion_marea")
+  fichaBuque_marea FichaBuque? @relation("FichaBuque_marea")
+  equipoBuque_marea EquipoBuque[] @relation("EquipoBuque_marea")
+  pozoBuque_marea PozoBuque[] @relation("PozoBuque_marea")
+  cajonBuque_marea CajonBuque[] @relation("CajonBuque_marea")
+  notaBitacora_marea NotaBitacora[] @relation("NotaBitacora_marea")
+  informeMarea_marea InformeMarea? @relation("InformeMarea_marea")
+  @@map("mareas_datos")
+  @@schema("public")
+}
+
+model MareaArte {
+  mareaId String @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("MareaArte_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  arteId String @map("arte_id") @db.Uuid
+  arte ArtePesca @relation("MareaArte_arte", fields: [arteId], references: [id])
+  @@id([mareaId, arteId])
+  @@map("mareas_artes")
+  @@schema("public")
+}
+
+/// Producto que el buque elabora en la marea para una especie. Cada buque y cada marea pueden tener una combinación distinta, por eso se configura en la marea. La producción se registra contra estas filas.
+model MareaProducto {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("MareaProducto_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  especieId String @map("especie_id") @db.Uuid
+  especie Especie @relation("MareaProducto_especie", fields: [especieId], references: [id])
+  productoId String @map("producto_id") @db.Uuid
+  producto ProductoPesquero @relation("MareaProducto_producto", fields: [productoId], references: [id])
+  /// Peso vivo / peso de producto, ×100 (ENTERO = 100)
+  factorConversionX100 Int? @map("factor_conversion_x100")
+  /// Factor de conversión que usa el buque (la planilla de merluza lo compara con el del observador), ×100
+  factorBuqueX100 Int? @map("factor_buque_x100")
+  /// Categorías propias de la marea (arreglo JSON de textos); las comparten los factores del mismo producto
+  categorias String?
+  /// Factor reemplazado por otro durante la marea: conserva lo cargado y ya no se propone
+  enDesuso Boolean @default(false) @map("en_desuso")
+  comentarios String?
+  categoriaBlock_mareaProducto CategoriaBlock[] @relation("CategoriaBlock_mareaProducto")
+  muestra_mareaProducto Muestra[] @relation("Muestra_mareaProducto")
+  produccion_mareaProducto Produccion[] @relation("Produccion_mareaProducto")
+  @@unique([mareaId, especieId, productoId, factorConversionX100])
+  @@map("mareas_productos")
+  @@schema("public")
+}
+
+model EtapaObservada {
+  /// Etapa de la gestión de SIGMA a la que corresponde, si se la vincula (columna propia de SIGMA)
+  mareaEtapaId String? @map("marea_etapa_id") @db.Uuid
+  mareaEtapa   MareaEtapa? @relation("EtapaObservada_mareaEtapa", fields: [mareaEtapaId], references: [id])
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("EtapaObservada_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  numero Int
+  fechaZarpada DateTime @map("fecha_zarpada") @db.Date
+  fechaArribo DateTime? @map("fecha_arribo") @db.Date
+  puertoZarpadaId String? @map("puerto_zarpada_id") @db.Uuid
+  puertoZarpada Puerto? @relation("EtapaObservada_puertoZarpada", fields: [puertoZarpadaId], references: [id])
+  puertoArriboId String? @map("puerto_arribo_id") @db.Uuid
+  puertoArribo Puerto? @relation("EtapaObservada_puertoArribo", fields: [puertoArriboId], references: [id])
+  especieObjetivoId String? @map("especie_objetivo_id") @db.Uuid
+  especieObjetivo Especie? @relation("EtapaObservada_especieObjetivo", fields: [especieObjetivoId], references: [id])
+  capitan String?
+  oficialPesca String? @map("oficial_pesca")
+  oficialCubierta String? @map("oficial_cubierta")
+  /// Litros de combustible consumidos en el viaje
+  combustibleL Int? @map("combustible_l")
+  /// Fresqueros: `convencional` o `popero`
+  tipoManiobra String? @map("tipo_maniobra")
+  anioMareaBuque Int? @map("anio_marea_buque")
+  numeroMareaBuque Int? @map("numero_marea_buque")
+  comentarios String?
+  lance_etapa Lance[] @relation("Lance_etapa")
+  jornadaSinPesca_etapa JornadaSinPesca[] @relation("JornadaSinPesca_etapa")
+  produccion_etapa Produccion[] @relation("Produccion_etapa")
+  @@unique([mareaId, numero])
+  @@map("etapas_observadas")
+  @@schema("public")
+}
+
+/// Parte común a todas las artes. En palangre, inicio = inicio del filado y fin = fin del virado.
+model Lance {
+  id String @id @default(uuid()) @db.Uuid
+  etapaId String @map("etapa_id") @db.Uuid
+  etapa EtapaObservada @relation("Lance_etapa", fields: [etapaId], references: [id], onDelete: Cascade)
+  nroLance Int @map("nro_lance")
+  arteId String @map("arte_id") @db.Uuid
+  arte ArtePesca @relation("Lance_arte", fields: [arteId], references: [id])
+  /// false si el observador no lo presenció y los datos salen de los registros del buque
+  presenciado Boolean @default(true)
+  fecha DateTime @db.Date
+  horaIni Int? @map("hora_ini")
+  fechaFin DateTime? @map("fecha_fin") @db.Date
+  horaFin Int? @map("hora_fin")
+  gradosLatIni Int? @map("grados_lat_ini")
+  minutosLatIniX100 Int? @map("minutos_lat_ini_x100")
+  gradosLonIni Int? @map("grados_lon_ini")
+  minutosLonIniX100 Int? @map("minutos_lon_ini_x100")
+  gradosLatFin Int? @map("grados_lat_fin")
+  minutosLatFinX100 Int? @map("minutos_lat_fin_x100")
+  gradosLonFin Int? @map("grados_lon_fin")
+  minutosLonFinX100 Int? @map("minutos_lon_fin_x100")
+  profundidadIniX10 Int? @map("profundidad_ini_x10")
+  profundidadFinX10 Int? @map("profundidad_fin_x10")
+  /// Rumbo del arrastre o del filado, 0..359
+  rumboGrados Int? @map("rumbo_grados")
+  estadoTiempoCodigo Int? @map("estado_tiempo_codigo")
+  estadoTiempo EstadoTiempo? @relation("Lance_estadoTiempo", fields: [estadoTiempoCodigo], references: [codigo])
+  estadoMarCodigo Int? @map("estado_mar_codigo")
+  estadoMar EstadoMar? @relation("Lance_estadoMar", fields: [estadoMarCodigo], references: [codigo])
+  /// 1..360; 0 = sin información
+  vientoDireccion Int? @map("viento_direccion")
+  /// Nudos
+  vientoVelocidadX10 Int? @map("viento_velocidad_x10")
+  temperaturaAireX10 Int? @map("temperatura_aire_x10")
+  temperaturaSuperficieX10 Int? @map("temperatura_superficie_x10")
+  /// Agua a la profundidad del arte (sonda de red)
+  temperaturaFondoX10 Int? @map("temperatura_fondo_x10")
+  /// Siempre en hPa; unidadPresion solo recuerda cómo la ingresó el observador
+  presionX10 Int? @map("presion_x10")
+  unidadPresion String? @map("unidad_presion")
+  capturaTotalG Int? @map("captura_total_g")
+  descarteTotalG Int? @map("descarte_total_g")
+  comentarios String?
+  lanceArrastre_lance LanceArrastre? @relation("LanceArrastre_lance")
+  lancePalangre_lance LancePalangre? @relation("LancePalangre_lance")
+  lancePotera_lance LancePotera? @relation("LancePotera_lance")
+  captura_lance Captura[] @relation("Captura_lance")
+  muestra_lance Muestra[] @relation("Muestra_lance")
+  produccion_lance Produccion[] @relation("Produccion_lance")
+  @@unique([etapaId, nroLance])
+  @@map("lances")
+  @@schema("public")
+}
+
+/// Lo que cambia de un lance de arrastre a otro. Lo que es propio de la red (mallas, distancias, sobrecopo…) está en `Red`, que el lance elige.
+model LanceArrastre {
+  lanceId String @id @map("lance_id") @db.Uuid
+  lance Lance @relation("LanceArrastre_lance", fields: [lanceId], references: [id], onDelete: Cascade)
+  redId String? @map("red_id") @db.Uuid
+  red Red? @relation("LanceArrastre_red", fields: [redId], references: [id], onDelete: Restrict)
+  numeroRedes Int? @map("numero_redes")
+  /// Nudos
+  velocidadX10 Int? @map("velocidad_x10")
+  cableFiladoM Int? @map("cable_filado_m")
+  /// Se propone la de la red; se cambia si el buque la mide en cada lance
+  aberturaVerticalX10 Int? @map("abertura_vertical_x10")
+  /// Entre alas y entre portones: se proponen las de la red; el buque con sensores las mide en cada lance
+  distanciaAlasX10 Int? @map("distancia_alas_x10")
+  distanciaPortonesX10 Int? @map("distancia_portones_x10")
+  profundidadArteX10 Int? @map("profundidad_arte_x10")
+  espantapajaros Boolean @default(false)
+  @@map("lances_arrastre")
+  @@schema("public")
+}
+
+/// Red de arrastre que usa el buque en la marea («Uruguaya», «Pedrera», un modelo propio…), con su configuración. Si la red cambia durante la marea (otro copo, otra relinga), se carga como otra red.
+model Red {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("Red_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  /// Una de las artes de la marea
+  arteId String @map("arte_id") @db.Uuid
+  arte ArtePesca @relation("Red_arte", fields: [arteId], references: [id])
+  nombre String
+  mallaCopoMm Int? @map("malla_copo_mm")
+  mallaAlasMm Int? @map("malla_alas_mm")
+  sobrecopo Boolean @default(false)
+  mallaSobrecopoMm Int? @map("malla_sobrecopo_mm")
+  calcetin Boolean @default(false)
+  /// Dispositivo de selectividad
+  selectividad Boolean @default(false)
+  relingaSuperiorX10 Int? @map("relinga_superior_x10")
+  relingaInferiorX10 Int? @map("relinga_inferior_x10")
+  distanciaAlasX10 Int? @map("distancia_alas_x10")
+  distanciaPortonesX10 Int? @map("distancia_portones_x10")
+  /// Abertura vertical de diseño: se propone en cada lance
+  aberturaVerticalX10 Int? @map("abertura_vertical_x10")
+  comentarios String?
+  /// Planilla de artes de pesca (programa merluza): mallas por sección (mallero en mm, hilo en mm ×10, número de mallas)
+  hiloAlasX10 Int? @map("hilo_alas_x10")
+  mallasAlas Int? @map("mallas_alas")
+  mallaCuadradaMm Int? @map("malla_cuadrada_mm")
+  hiloCuadradaX10 Int? @map("hilo_cuadrada_x10")
+  mallasCuadrada Int? @map("mallas_cuadrada")
+  mallaCuerpoMm Int? @map("malla_cuerpo_mm")
+  hiloCuerpoX10 Int? @map("hilo_cuerpo_x10")
+  mallasCuerpo Int? @map("mallas_cuerpo")
+  mallaAntebolsaMm Int? @map("malla_antebolsa_mm")
+  hiloAntebolsaX10 Int? @map("hilo_antebolsa_x10")
+  mallasAntebolsa Int? @map("mallas_antebolsa")
+  /// El copo es la «bolsa» de la planilla; su mallero es `mallaCopoMm`
+  hiloCopoX10 Int? @map("hilo_copo_x10")
+  mallasCopo Int? @map("mallas_copo")
+  portonesTipo String? @map("portones_tipo")
+  portonesPesoKg Int? @map("portones_peso_kg")
+  /// Superficie de cada portón en m² ×10
+  portonesAreaX10 Int? @map("portones_area_x10")
+  /// media_agua | fondo | semipelagica | otro
+  tipoRed String? @map("tipo_red")
+  cantidadPanos Int? @map("cantidad_panos")
+  tipoPano String? @map("tipo_pano")
+  pesoRelingaInferiorKg Int? @map("peso_relinga_inferior_kg")
+  proteccionRelingaInferior String? @map("proteccion_relinga_inferior")
+  largoTotalX10 Int? @map("largo_total_x10")
+  longitudBridasX10 Int? @map("longitud_bridas_x10")
+  longitudPatentesX10 Int? @map("longitud_patentes_x10")
+  cantidadFlotadores Int? @map("cantidad_flotadores")
+  diametroFlotadoresMm Int? @map("diametro_flotadores_mm")
+  flotacionKg Int? @map("flotacion_kg")
+  longitudCopoX10 Int? @map("longitud_copo_x10")
+  materialCopo String? @map("material_copo")
+  cantidadEstrobos Int? @map("cantidad_estrobos")
+  distanciaEstrobosX10 Int? @map("distancia_estrobos_x10")
+  mallaCalcetinMm Int? @map("malla_calcetin_mm")
+  parpalla Boolean @default(false)
+  nombreDispositivo String? @map("nombre_dispositivo")
+  lanceArrastre_red LanceArrastre[] @relation("LanceArrastre_red")
+  @@unique([mareaId, nombre])
+  @@map("redes")
+  @@schema("public")
+}
+
+/// Filado (inicio en Lance) y virado (fin en Lance); aquí lo intermedio y el aparejo.
+model LancePalangre {
+  lanceId String @id @map("lance_id") @db.Uuid
+  lance Lance @relation("LancePalangre_lance", fields: [lanceId], references: [id], onDelete: Cascade)
+  fechaFinFilado DateTime? @map("fecha_fin_filado") @db.Date
+  horaFinFilado Int? @map("hora_fin_filado")
+  gradosLatFinFilado Int? @map("grados_lat_fin_filado")
+  minutosLatFinFiladoX100 Int? @map("minutos_lat_fin_filado_x100")
+  gradosLonFinFilado Int? @map("grados_lon_fin_filado")
+  minutosLonFinFiladoX100 Int? @map("minutos_lon_fin_filado_x100")
+  profundidadFinFiladoM Int? @map("profundidad_fin_filado_m")
+  fechaVirado DateTime? @map("fecha_virado") @db.Date
+  horaIniVirado Int? @map("hora_ini_virado")
+  gradosLatIniVirado Int? @map("grados_lat_ini_virado")
+  minutosLatIniViradoX100 Int? @map("minutos_lat_ini_virado_x100")
+  gradosLonIniVirado Int? @map("grados_lon_ini_virado")
+  minutosLonIniViradoX100 Int? @map("minutos_lon_ini_virado_x100")
+  profundidadIniViradoM Int? @map("profundidad_ini_virado_m")
+  rumboViradoGrados Int? @map("rumbo_virado_grados")
+  palangreId String? @map("palangre_id") @db.Uuid
+  palangre Palangre? @relation("LancePalangre_palangre", fields: [palangreId], references: [id], onDelete: Restrict)
+  /// Largo calado en este lance
+  largoLineaMadreM Int? @map("largo_linea_madre_m")
+  tramosLineaMadre Int? @map("tramos_linea_madre")
+  anzuelosTotal Int? @map("anzuelos_total")
+  anzuelosConCarnada Int? @map("anzuelos_con_carnada")
+  anzuelosSinCarnada Int? @map("anzuelos_sin_carnada")
+  carnada String?
+  @@map("lances_palangre")
+  @@schema("public")
+}
+
+/// Lance de calamar (una noche de pesca). La profundidad del fondo es `Lance.profundidadIniX10` y el descarte de producción, `Lance.descarteTotalG`
+model LancePotera {
+  lanceId String @id @map("lance_id") @db.Uuid
+  lance Lance @relation("LancePotera_lance", fields: [lanceId], references: [id], onDelete: Cascade)
+  numeroLineas Int? @map("numero_lineas")
+  minutosPesca Int? @map("minutos_pesca")
+  /// Profundidad a la que trabajan las líneas, en metros ×10
+  profundidadLineaX10 Int? @map("profundidad_linea_x10")
+  @@map("lances_potera")
+  @@schema("public")
+}
+
+/// Calamar: el arte de pesca del buque en la marea, una ficha por marea
+model ArtePoteras {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @unique @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("ArtePoteras_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  maquinasSimples Int? @map("maquinas_simples")
+  maquinasDobles Int? @map("maquinas_dobles")
+  poterasPorLinea Int? @map("poteras_por_linea")
+  /// Metros ×100
+  distanciaPoterasMX100 Int? @map("distancia_poteras_mx100")
+  lamparaPotera_artePoteras LamparaPotera[] @relation("LamparaPotera_artePoteras")
+  @@map("artes_poteras")
+  @@schema("public")
+}
+
+/// Un tipo de lámpara de la ficha de poteras: hasta 3 de cubierta y 3 submarinas
+model LamparaPotera {
+  id String @id @default(uuid()) @db.Uuid
+  artePoterasId String @map("arte_poteras_id") @db.Uuid
+  artePoteras ArtePoteras @relation("LamparaPotera_artePoteras", fields: [artePoterasId], references: [id], onDelete: Cascade)
+  /// cubierta | submarina
+  ubicacion String
+  /// 1 a 3 dentro de su ubicación
+  orden Int
+  cantidad Int?
+  color String?
+  /// kW ×100, por lámpara
+  potenciaKwX100 Int? @map("potencia_kw_x100")
+  @@unique([artePoterasId, ubicacion, orden])
+  @@map("lamparas_potera")
+  @@schema("public")
+}
+
+/// Calamar: día de la marea sin lance; la planilla de captura y esfuerzo lleva una fila por día
+model JornadaSinPesca {
+  id String @id @default(uuid()) @db.Uuid
+  etapaId String @map("etapa_id") @db.Uuid
+  etapa EtapaObservada @relation("JornadaSinPesca_etapa", fields: [etapaId], references: [id], onDelete: Cascade)
+  fecha DateTime @db.Date
+  /// zarpada, arribo, en_puerto, navegando, explorando, trasbordo, en_rada, a_la_capa, averia
+  nota String
+  gradosLat Int? @map("grados_lat")
+  minutosLatX100 Int? @map("minutos_lat_x100")
+  gradosLon Int? @map("grados_lon")
+  minutosLonX100 Int? @map("minutos_lon_x100")
+  temperaturaSuperficieX10 Int? @map("temperatura_superficie_x10")
+  comentarios String?
+  @@unique([etapaId, fecha])
+  @@map("jornadas_sin_pesca")
+  @@schema("public")
+}
+
+/// Calamar: cuánto pesa el block de cada categoría de un producto de la marea
+model CategoriaBlock {
+  id String @id @default(uuid()) @db.Uuid
+  mareaProductoId String @map("marea_producto_id") @db.Uuid
+  mareaProducto MareaProducto @relation("CategoriaBlock_mareaProducto", fields: [mareaProductoId], references: [id], onDelete: Cascade)
+  categoria String
+  pesoBlockG Int @map("peso_block_g")
+  @@unique([mareaProductoId, categoria])
+  @@map("categorias_block")
+  @@schema("public")
+}
+
+/// Palangre que usa el buque en la marea: lo que no cambia de un lance a otro. El lance lo elige.
+model Palangre {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("Palangre_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  nombre String
+  modalidad String?
+  materialLineaMadre String? @map("material_linea_madre")
+  largoTramoM Int? @map("largo_tramo_m")
+  anzuelosPorTramo Int? @map("anzuelos_por_tramo")
+  /// Brazoladas: en metros ×10
+  largoBrazoladaMX10 Int? @map("largo_brazolada_mx10")
+  separacionBrazoladasMX10 Int? @map("separacion_brazoladas_mx10")
+  tipoAnzuelo String? @map("tipo_anzuelo")
+  largoAnzueloMm Int? @map("largo_anzuelo_mm")
+  anchoAnzueloMm Int? @map("ancho_anzuelo_mm")
+  comentarios String?
+  lancePalangre_palangre LancePalangre[] @relation("LancePalangre_palangre")
+  @@map("palangres")
+  @@schema("public")
+}
+
+/// Captura por especie. Los kg derivados no se guardan: se calculan en packages/domain.
+model Captura {
+  id String @id @default(uuid()) @db.Uuid
+  lanceId String @map("lance_id") @db.Uuid
+  lance Lance @relation("Captura_lance", fields: [lanceId], references: [id], onDelete: Cascade)
+  numeroOrden Int @map("numero_orden")
+  especieId String @map("especie_id") @db.Uuid
+  especie Especie @relation("Captura_especie", fields: [especieId], references: [id])
+  /// 0 kg totales, 1 % de la captura del lance, 2 peso de la muestra
+  tipoDatoCaptura Int @map("tipo_dato_captura")
+  datoCapturaX100 Int @map("dato_captura_x100")
+  /// 0 kg, 1 % de la captura de la especie
+  tipoDatoDescarte Int @default(0) @map("tipo_dato_descarte")
+  datoDescarteX100 Int @default(0) @map("dato_descarte_x100")
+  /// Palangre: número de piezas
+  piezas Int?
+  @@unique([lanceId, especieId])
+  @@map("capturas")
+  @@schema("public")
+}
+
+model Muestra {
+  id String @id @default(uuid()) @db.Uuid
+  lanceId String @map("lance_id") @db.Uuid
+  lance Lance @relation("Muestra_lance", fields: [lanceId], references: [id], onDelete: Cascade)
+  especieId String @map("especie_id") @db.Uuid
+  especie Especie @relation("Muestra_especie", fields: [especieId], references: [id])
+  numeroOrden Int @map("numero_orden")
+  /// 1 estándar, 2 descarte
+  tipo Int @default(1)
+  /// 0 captura, 1 descarte, 2 producción
+  origen Int @default(0)
+  pesoMuestraG Int? @map("peso_muestra_g")
+  /// Muestras de producción: peso de la caja tal cual la dejan para producción (el neto es pesoMuestraG)
+  pesoBrutoG Int? @map("peso_bruto_g")
+  /// Origen producción: qué producto de la marea es (de ahí sale la especie) y, en el langostino, su categoría
+  mareaProductoId String? @map("marea_producto_id") @db.Uuid
+  mareaProducto MareaProducto? @relation("Muestra_mareaProducto", fields: [mareaProductoId], references: [id], onDelete: Restrict)
+  categoria String?
+  /// Solo langostino (pie de la planilla): peso de los machos, de las hembras y de los ejemplares descartados (rotos o no medidos), y cuántos eran
+  pesoMachosG Int? @map("peso_machos_g")
+  pesoHembrasG Int? @map("peso_hembras_g")
+  pesoDescartadoG Int? @map("peso_descartado_g")
+  ejemplaresDescartados Int? @map("ejemplares_descartados")
+  /// mm | cm
+  unidadTalla String @default("cm") @map("unidad_talla")
+  /// 0 largo total, 1 largo estándar
+  modoMedicion Int @default(0) @map("modo_medicion")
+  intervaloX10 Int @default(10) @map("intervalo_x10")
+  discriminaSexo Boolean @default(true) @map("discrimina_sexo")
+  hayIndeterminados Boolean @default(false) @map("hay_indeterminados")
+  /// Muestra con estadío: machos y hembras de cada talla con el estadío de madurez de cada ejemplar (FrecuenciaTallaEstadio)
+  conEstadio Boolean @default(false) @map("con_estadio")
+  /// Las tallas salen de los ejemplares de la submuestra (especies poco abundantes, donde cada ejemplar se submuestrea)
+  cargaPorEjemplares Boolean @default(false) @map("carga_por_ejemplares")
+  ejemplaresPorKg Int? @map("ejemplares_por_kg")
+  /// Calamar: cuándo se tomó la muestra; puede ser el día siguiente al inicio del lance
+  fechaToma DateTime? @map("fecha_toma") @db.Date
+  horaToma Int? @map("hora_toma")
+  /// Calamar: muestra en la que no se miden glándulas nidamentales ni hectocotilo
+  sinMedidasSexuales Boolean @default(false) @map("sin_medidas_sexuales")
+  comentarios String?
+  muestraDetalleTalla_muestra MuestraDetalleTalla[] @relation("MuestraDetalleTalla_muestra")
+  muestraDetalleEstadio_muestra MuestraDetalleEstadio[] @relation("MuestraDetalleEstadio_muestra")
+  submuestra_muestra Submuestra[] @relation("Submuestra_muestra")
+  @@unique([lanceId, numeroOrden])
+  @@map("muestras")
+  @@schema("public")
+}
+
+/// Los conteos de langostino solo se usan si la especie es Pleoticus muelleri.
+model MuestraDetalleTalla {
+  id String @id @default(uuid()) @db.Uuid
+  muestraId String @map("muestra_id") @db.Uuid
+  muestra Muestra @relation("MuestraDetalleTalla_muestra", fields: [muestraId], references: [id], onDelete: Cascade)
+  tallaX10 Int @map("talla_x10")
+  machos Int @default(0)
+  hembras Int @default(0)
+  indeterminados Int @default(0)
+  langostinoMachosMaduros Int @default(0) @map("langostino_machos_maduros")
+  langostinoHembrasMaduras Int @default(0) @map("langostino_hembras_maduras")
+  langostinoHembrasImpregnadas Int @default(0) @map("langostino_hembras_impregnadas")
+  @@unique([muestraId, tallaX10])
+  @@map("muestras_detalle_talla")
+  @@schema("public")
+}
+
+model MuestraDetalleEstadio {
+  id String @id @default(uuid()) @db.Uuid
+  muestraId String @map("muestra_id") @db.Uuid
+  muestra Muestra @relation("MuestraDetalleEstadio_muestra", fields: [muestraId], references: [id], onDelete: Cascade)
+  tallaX10 Int @map("talla_x10")
+  /// 1 macho, 2 hembra, 3 indeterminado
+  sexo Int
+  estadio Int
+  cantidad Int
+  @@unique([muestraId, tallaX10, sexo, estadio])
+  @@map("muestras_detalle_estadio")
+  @@schema("public")
+}
+
+model Submuestra {
+  id String @id @default(uuid()) @db.Uuid
+  muestraId String @map("muestra_id") @db.Uuid
+  muestra Muestra @relation("Submuestra_muestra", fields: [muestraId], references: [id], onDelete: Cascade)
+  nroEjemplar Int @map("nro_ejemplar")
+  /// 1 macho, 2 hembra, 3 indeterminado
+  sexo Int?
+  estadio Int?
+  largoTotalMm Int? @map("largo_total_mm")
+  largoEstandarMm Int? @map("largo_estandar_mm")
+  pesoTotalGX10 Int? @map("peso_total_gx10")
+  pesoGonadaGX10 Int? @map("peso_gonada_gx10")
+  pesoHigadoGX10 Int? @map("peso_higado_gx10")
+  pesoEvisceradoGX10 Int? @map("peso_eviscerado_gx10")
+  /// Calamar, hembras: largo de una glándula nidamental
+  nidamentalMm Int? @map("nidamental_mm")
+  /// Calamar, machos: largo total del brazo hectocotilizado y de su porción sin ventosas
+  hectocotiloTotalMm Int? @map("hectocotilo_total_mm")
+  hectocotiloSinVentosasMm Int? @map("hectocotilo_sin_ventosas_mm")
+  /// Según la especie. Peces: 0 vacío, 1 < 1/4, 2 mitad, 3 lleno, 9 regurgitado. Calamar: 0 vacío, 1 medio lleno, 2 lleno, 3 muy lleno y dilatado
+  replecionGastrica Int? @map("replecion_gastrica")
+  edad Int?
+  comentarios String?
+  itemContenidoGastrico_ejemplar ItemContenidoGastrico[] @relation("ItemContenidoGastrico_ejemplar")
+  @@unique([muestraId, nroEjemplar])
+  @@map("submuestras")
+  @@schema("public")
+}
+
+model ItemContenidoGastrico {
+  id String @id @default(uuid()) @db.Uuid
+  ejemplarId String @map("ejemplar_id") @db.Uuid
+  ejemplar Submuestra @relation("ItemContenidoGastrico_ejemplar", fields: [ejemplarId], references: [id], onDelete: Cascade)
+  grupoCodigo String @map("grupo_codigo")
+  grupo GrupoContenidoGastrico @relation("ItemContenidoGastrico_grupo", fields: [grupoCodigo], references: [codigo])
+  porcentajeX10 Int? @map("porcentaje_x10")
+  piezas Int?
+  comentarios String?
+  @@map("items_contenido_gastrico")
+  @@schema("public")
+}
+
+model Produccion {
+  id String @id @default(uuid()) @db.Uuid
+  etapaId String @map("etapa_id") @db.Uuid
+  etapa EtapaObservada @relation("Produccion_etapa", fields: [etapaId], references: [id], onDelete: Cascade)
+  fecha DateTime @db.Date
+  numeroOrden Int @map("numero_orden")
+  /// Combinación especie + producto configurada en la marea; de ahí sale el factor de conversión. Restrict: no se quita una combinación que ya tiene producción (BR-PRO-007)
+  mareaProductoId String @map("marea_producto_id") @db.Uuid
+  mareaProducto MareaProducto @relation("Produccion_mareaProducto", fields: [mareaProductoId], references: [id], onDelete: Restrict)
+  /// Langostino: L1 a L6 (entero) o CM, CR, C1 y C2 (colita), de una lista fija (BR-PRO-008). Otras especies: texto libre
+  categoria String?
+  /// Langostino: se carga en cajas de 2 kg y el peso sale de ahí (BR-PRO-009)
+  cajas Int?
+  /// Merluza negra: bolsas y piezas de tronco o de cabezas (BR-PRO-015)
+  bolsas Int?
+  piezas Int?
+  pesoG Int? @map("peso_g")
+  /// Producción de un lance; sin lance, la del día (BR-PRO-010). Si el lance se borra, queda la del día
+  lanceId String? @map("lance_id") @db.Uuid
+  lance Lance? @relation("Produccion_lance", fields: [lanceId], references: [id], onDelete: SetNull)
+  operarios Int?
+  comentarios String?
+  @@map("producciones")
+  @@schema("public")
+}
+
+/// Lo que el observador estima que queda sin procesar al cerrar el día, por especie y en peso vivo (BR-PRO-012). Sin registro, el balance toma el remanente que dan las cuentas
+model RemanenteProduccion {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("RemanenteProduccion_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  fecha DateTime @db.Date
+  especieId String @map("especie_id") @db.Uuid
+  especie Especie @relation("RemanenteProduccion_especie", fields: [especieId], references: [id])
+  remanenteG Int @map("remanente_g")
+  @@unique([mareaId, fecha, especieId])
+  @@map("remanentes_produccion")
+  @@schema("public")
+}
+
+/// Historial de correcciones de lo que mueve el balance de captura y producción, para que el INIDEP pueda revisarlas. No se muestra en la app. Sin claves foráneas: sobrevive al borrado del dato que cambió y al de la marea, para volver a unirse si se la importa de nuevo.
+model CambioDato {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @map("marea_id") @db.Uuid
+  /// Cuándo se hizo el cambio (ISO 8601, UTC)
+  momento String
+  /// lance | captura | produccion | remanente | factor | importacion
+  entidad String
+  /// alta | modificacion | baja
+  accion String
+  /// Id del lance, del registro de producción o de la combinación; puede ya no existir
+  registroId String? @map("registro_id") @db.Uuid
+  nroLance Int? @map("nro_lance")
+  /// Día al que corresponde el dato (null en el factor de conversión)
+  fechaDato DateTime? @map("fecha_dato") @db.Date
+  especieId String? @map("especie_id") @db.Uuid
+  /// Gramos; en el factor de conversión, el factor ×100
+  anterior Int?
+  nuevo Int?
+  /// Disponible menos producción (peso vivo) y menos lo declarado sin procesar, de ese día y especie (de la marea en el palangre y en el factor), justo antes y justo después del cambio
+  diferenciaAntesG Int? @map("diferencia_antes_g")
+  diferenciaDespuesG Int? @map("diferencia_despues_g")
+  /// Si ya había producción cargada contra la cual comparar al hacer el cambio
+  produccionCargada Boolean @default(false) @map("produccion_cargada")
+  @@index([mareaId])
+  @@map("cambios_datos")
+  @@schema("public")
+}
+
+/// Datos del buque tal como el observador los releva en la marea (no se toman del catálogo: la app es sin conexión y cada instalación tendría su propia versión). Todo es opcional.
+model FichaBuque {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @unique @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("FichaBuque_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  bandera String?
+  puertoRegistro String? @map("puerto_registro")
+  matricula String?
+  senalDistintiva String? @map("senal_distintiva")
+  empresa String?
+  numeroTripulantes Int? @map("numero_tripulantes")
+  /// Medidas en metros ×100
+  esloraX100 Int? @map("eslora_x100")
+  mangaX100 Int? @map("manga_x100")
+  puntalX100 Int? @map("puntal_x100")
+  /// Tonelaje de registro bruto y neto ×100
+  trbX100 Int? @map("trb_x100")
+  trnX100 Int? @map("trn_x100")
+  motorPrincipalHp Int? @map("motor_principal_hp")
+  motorPrincipalMarca String? @map("motor_principal_marca")
+  /// Motores auxiliares: potencia total en kW, cantidad y marca
+  auxiliaresKw Int? @map("auxiliares_kw")
+  auxiliaresNumero Int? @map("auxiliares_numero")
+  auxiliaresMarca String? @map("auxiliares_marca")
+  /// Capacidad de bodega: m³ ×10 y toneladas ×10
+  bodegaM3X10 Int? @map("bodega_m3_x10")
+  bodegaTnX10 Int? @map("bodega_tn_x10")
+  sistemaFrio String? @map("sistema_frio")
+  sistemaFrioNumero Int? @map("sistema_frio_numero")
+  /// Capacidad de frío en toneladas por día ×10
+  capacidadFrioTnDiaX10 Int? @map("capacidad_frio_tn_dia_x10")
+  sistemaCamaras String? @map("sistema_camaras")
+  /// Fresqueros: cantidad de cajones del buque
+  cantidadCajones Int? @map("cantidad_cajones")
+  /// Valoración del buque por el observador, de 1 a 4 (BR-FIC-005)
+  valCondiciones Int? @map("val_condiciones")
+  valAcceso Int? @map("val_acceso")
+  valOficiales Int? @map("val_oficiales")
+  valTripulacion Int? @map("val_tripulacion")
+  valObservaciones String? @map("val_observaciones")
+  @@map("fichas_buque")
+  @@schema("public")
+}
+
+/// Un equipo del instrumental del buque en la marea: su tipo (lista fija del dominio), marca y modelo. Puede haber varios del mismo tipo (dos GPS, cinco VHF).
+model EquipoBuque {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("EquipoBuque_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  /// Código del tipo de equipo (`ecosonda`, `gps`…)
+  tipo String
+  marca String?
+  modelo String?
+  cantidad Int? @default(1)
+  observaciones String?
+  @@index([mareaId])
+  @@map("equipos_buque")
+  @@schema("public")
+}
+
+/// Un pozo (o corralito) de la bodega del buque, como en el plano de pozo de la planilla de merluza.
+model PozoBuque {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("PozoBuque_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  /// Geometría: nombre que identifica la sección o compartimento («Corralito Proa», «Pozo Babor»)
+  geometria String
+  /// m³ ×100
+  cubicajeM3X100 Int? @map("cubicaje_m3_x100")
+  /// Toneladas que entran ×10
+  toneladasX10 Int? @map("toneladas_x10")
+  /// Solo fresqueros: cajones totales del buque que entran en el pozo
+  cajonesTotales Int? @map("cajones_totales")
+  piezaPozo_pozo PiezaPozo[] @relation("PiezaPozo_pozo")
+  cotaPozo_pozo CotaPozo[] @relation("CotaPozo_pozo")
+  croquisPozo_pozo CroquisPozo? @relation("CroquisPozo_pozo")
+  @@index([mareaId])
+  @@map("pozos_buque")
+  @@schema("public")
+}
+
+/// Una pieza (figura) del dibujo 3D de un pozo. Es geometría de dibujo, no un dato de la marea: las medidas son en metros y los giros en radianes, como en el Cubicador (por eso son decimales y no enteros escalados).
+model PiezaPozo {
+  id String @id @default(uuid()) @db.Uuid
+  pozoId String @map("pozo_id") @db.Uuid
+  pozo PozoBuque @relation("PiezaPozo_pozo", fields: [pozoId], references: [id], onDelete: Cascade)
+  orden Int
+  nombre String
+  /// caja, cuna_regular, cuna_irregular, trapezoide, trapezoide_conico_1, trapezoide_conico_2, cilindro, tronco_cono, elipsoide, piramidal
+  tipoFigura String @map("tipo_figura")
+  /// UNION o SUBSTRACCION
+  operacion String
+  largo Float @default(0)
+  ancho Float @default(0)
+  alto Float @default(0)
+  baseA Float @default(0) @map("base_a")
+  baseB Float @default(0) @map("base_b")
+  diametroD Float @default(0) @map("diametro_d")
+  diametroDMenor Float @default(0) @map("diametro_dmenor")
+  desvioLargo Float @default(0) @map("desvio_largo")
+  desvioAncho Float @default(0) @map("desvio_ancho")
+  posX Float @default(0) @map("pos_x")
+  posY Float @default(0) @map("pos_y")
+  posZ Float @default(0) @map("pos_z")
+  rotX Float @default(0) @map("rot_x")
+  rotY Float @default(0) @map("rot_y")
+  rotZ Float @default(0) @map("rot_z")
+  /// No se puede mover ni cambiar sus medidas
+  fijada Boolean @default(false)
+  @@index([pozoId])
+  @@map("piezas_pozo")
+  @@schema("public")
+}
+
+/// Cota puesta a mano con la herramienta Medir del Cubicador: dos puntos del dibujo.
+model CotaPozo {
+  id String @id @default(uuid()) @db.Uuid
+  pozoId String @map("pozo_id") @db.Uuid
+  pozo PozoBuque @relation("CotaPozo_pozo", fields: [pozoId], references: [id], onDelete: Cascade)
+  ax Float
+  ay Float
+  az Float
+  bx Float
+  by Float
+  bz Float
+  /// Vacío: distancia directa; x, y o z: solo sobre ese eje
+  eje String @default("")
+  @@index([pozoId])
+  @@map("cotas_pozo")
+  @@schema("public")
+}
+
+/// Un cajón medido en la marea (muestra de los cajones del buque): su cubicaje y su peso.
+model CajonBuque {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("CajonBuque_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  /// Nombre o número del cajón
+  nombre String
+  /// m³ ×10 000 (los cajones son chicos: hacen falta cuatro decimales)
+  cubicajeM3X10000 Int? @map("cubicaje_m3_x10000")
+  /// kg ×10
+  pesoKgX10 Int? @map("peso_kg_x10")
+  @@index([mareaId])
+  @@map("cajones_buque")
+  @@schema("public")
+}
+
+/// Croquis de un pozo (BR-POZ-005), una imagen PNG o JPG que va en los informes. Es la que subió el observador o, si el pozo tiene dibujo 3D, la captura que la app genera sola (las dos cosas se excluyen).
+model CroquisPozo {
+  id String @id @default(uuid()) @db.Uuid
+  pozoId String @unique @map("pozo_id") @db.Uuid
+  pozo PozoBuque @relation("CroquisPozo_pozo", fields: [pozoId], references: [id], onDelete: Cascade)
+  nombre String
+  /// `image/png` o `image/jpeg`
+  tipo String
+  datos Bytes
+  @@map("croquis_pozo")
+  @@schema("public")
+}
+
+/// Textos que el observador escribe para el informe final de marea: una descripción por sección del modelo del INIDEP (artes, operatoria, tratamiento de la captura, origen de datos, metodologías, planta, comentarios). Lo que el observador anota de un día de la marea; va en la bitácora del informe final
+model NotaBitacora {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("NotaBitacora_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  fecha DateTime @db.Date
+  texto String
+  @@unique([mareaId, fecha])
+  @@map("notas_bitacora")
+  @@schema("public")
+}
+
+model InformeMarea {
+  id String @id @default(uuid()) @db.Uuid
+  mareaId String @unique @map("marea_id") @db.Uuid
+  marea MareaDatos @relation("InformeMarea_marea", fields: [mareaId], references: [mareaId], onDelete: Cascade)
+  descripcionArtes String? @map("descripcion_artes")
+  operatoria String?
+  tratamientoCaptura String? @map("tratamiento_captura")
+  origenDatos String? @map("origen_datos")
+  metodologiaEstimacion String? @map("metodologia_estimacion")
+  metodologiaMuestreo String? @map("metodologia_muestreo")
+  planta String?
+  comentariosFinales String? @map("comentarios_finales")
+  @@map("informes_marea")
+  @@schema("public")
+}

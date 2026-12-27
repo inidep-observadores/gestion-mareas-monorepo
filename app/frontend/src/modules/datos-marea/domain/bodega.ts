@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 // Plano de pozo (BR-POZ) y cajones medidos (BR-CAJ) de la marea, como los pide la planilla de merluza:
 // hasta 4 pozos con su geometría, cubicaje y toneladas, y hasta 3 cajones con cubicaje y peso.
 import { advertencia, error, type Hallazgo } from './validacion'

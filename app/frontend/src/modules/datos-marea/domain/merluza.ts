@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 // Planilla de fin de marea del programa merluza y fauna acompañante (INIDEP): cómo se agrupan las especies
 // en sus recuentos. Funciones puras; el armado de la planilla está en la app.
 import { CODIGO_MERLUZA } from './parteDiario'

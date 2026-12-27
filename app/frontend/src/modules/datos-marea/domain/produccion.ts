@@ -1,4 +1,6 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 import { sumarDias } from './lance'
+import { CODIGO_LANGOSTINO } from './muestra'
 import { advertencia, error, type Hallazgo } from './validacion'
 
 type N = number | null | undefined
@@ -33,15 +35,47 @@ export function categoriasDeProducto(esLangostino: boolean, codigoProducto: stri
 }
 
 /** BR-PRO-008 y 009 sobre un registro de langostino: categoría de la lista y cajas enteras mayores que 0. */
-export function validarRegistroLangostino(r: { categoria?: string | null; cajas?: N }, codigoProducto: string): Hallazgo[] {
+export function validarRegistroLangostino(
+  r: { categoria?: string | null; cajas?: N }, codigoProducto: string,
+  /** La lista de la combinación; los productos que no traen la suya fija usan la que configuró el observador. */
+  permitidas: readonly string[] = categoriasDeProducto(true, codigoProducto) ?? []
+): Hallazgo[] {
   const h: Hallazgo[] = []
-  const permitidas = categoriasDeProducto(true, codigoProducto) ?? []
   if (permitidas.length) {
     if (!r.categoria) h.push(error('BR-PRO-008', `Falta la categoría (${permitidas.join(', ')})`, 'categoria'))
     else if (!permitidas.includes(r.categoria)) h.push(error('BR-PRO-008', `La categoría debe ser ${permitidas.join(', ')}`, 'categoria'))
   } else if (r.categoria) h.push(error('BR-PRO-008', `${codigoProducto} no lleva categoría`, 'categoria'))
   if (!(r.cajas != null && Number.isInteger(r.cajas) && r.cajas > 0)) h.push(error('BR-PRO-009', 'Las cajas deben ser un número entero mayor que 0', 'cajas'))
   return h
+}
+
+/**
+ * BR-PRO-016: las categorías de una combinación. Las fijas (langostino entero y colita, tronco y cabezas de merluza
+ * negra) no se configuran; en el resto valen las que cargó el observador y, sin ninguna, la categoría es texto libre
+ * (`lista` null), salvo en el langostino, que no lleva.
+ */
+export function categoriasDeCombinacion(codigoEspecie: string | null | undefined, codigoProducto: string, propias: readonly string[]) {
+  const esLangostino = codigoEspecie === CODIGO_LANGOSTINO
+  if (esProduccionEnBolsas(codigoEspecie, codigoProducto)) {
+    return { fijas: true, lista: codigoProducto === 'TRONCO' ? CATEGORIAS_TRONCO.map((c): string => c.categoria) : [] }
+  }
+  const deFabrica = categoriasDeProducto(esLangostino, codigoProducto)
+  if (deFabrica?.length) return { fijas: true, lista: [...deFabrica] as string[] }
+  return { fijas: false, lista: propias.length || esLangostino ? [...propias] : null }
+}
+
+/** BR-PRO-016: con categorías configuradas, el registro lleva una de ellas. */
+export function validarCategoriaPropia(categoria: string | null | undefined, lista: readonly string[]): Hallazgo[] {
+  if (!lista.length) return []
+  if (!categoria) return [error('BR-PRO-016', `Falta la categoría (${lista.join(', ')})`, 'categoria')]
+  return lista.includes(categoria) ? [] : [error('BR-PRO-016', `La categoría debe ser ${lista.join(', ')}`, 'categoria')]
+}
+
+/** Las categorías escritas, sin vacías ni repetidas (sin distinguir mayúsculas). */
+export function limpiarCategorias(categorias: readonly string[]): string[] {
+  const vistas = new Map<string, string>()
+  for (const c of categorias.map((x) => x.trim()).filter(Boolean)) if (!vistas.has(c.toUpperCase())) vistas.set(c.toUpperCase(), c)
+  return [...vistas.values()]
 }
 
 /** Merluza negra: su producción de palangre se cuenta en bolsas, piezas y kilos. */
@@ -147,7 +181,10 @@ export function validarRegistroProduccion(r: DatosRegistroProduccion): Hallazgo[
   return h
 }
 
-/** BR-PRO-004: registros con igual fecha, combinación y categoría. Devuelve los índices repetidos. */
+/**
+ * BR-PRO-004: registros con igual fecha, lance, especie y producto y categoría. Devuelve los índices repetidos.
+ * `mareaProductoId` identifica acá a la especie y producto: con dos factores, quien llama pasa lo mismo en ambos.
+ */
 export function produccionDuplicada(registros: DatosRegistroProduccion[]): number[] {
   const clave = (r: DatosRegistroProduccion) => `${r.fecha}|${r.lanceId ?? ''}|${r.mareaProductoId}|${(r.categoria ?? '').trim().toUpperCase()}`
   const cuenta = new Map<string, number>()

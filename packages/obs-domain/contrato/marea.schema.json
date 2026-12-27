@@ -1,0 +1,3276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Archivo de marea de OBS 2027 (formato 4)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "formato",
+    "version",
+    "generado",
+    "aplicacion",
+    "catalogos",
+    "marea",
+    "firma"
+  ],
+  "properties": {
+    "formato": {
+      "const": "obs2027.marea"
+    },
+    "version": {
+      "const": 4
+    },
+    "generado": {
+      "type": "string",
+      "description": "Momento de la exportación, ISO 8601 con zona."
+    },
+    "aplicacion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nombre",
+        "version"
+      ],
+      "properties": {
+        "nombre": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "catalogos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "buques",
+        "especies",
+        "relacionesLargoPeso",
+        "puertos",
+        "artes",
+        "productos"
+      ],
+      "properties": {
+        "buques": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Origen: buques.DBF de ControlMareas.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "nombre",
+              "matricula",
+              "idRadial",
+              "mmsi",
+              "tipo",
+              "esloraX100",
+              "potencia",
+              "activo"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "matricula": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "idRadial": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mmsi": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tipo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Código de tipo de buque del DBF (TIPO_BQE)"
+              },
+              "esloraX100": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "potencia": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Potencia en HP"
+              },
+              "activo": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "especies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Origen: especie1.DBF de ControlMareas.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "codigoInidep",
+              "codigoFao",
+              "nombreCientifico",
+              "nombreVulgar",
+              "frecuente"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "codigoInidep": {
+                "type": "string",
+                "description": "Código INIDEP de 10 dígitos"
+              },
+              "codigoFao": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "nombreCientifico": {
+                "type": "string"
+              },
+              "nombreVulgar": {
+                "type": "string"
+              },
+              "frecuente": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "relacionesLargoPeso": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Peso (g) = A × Largo^B. A y B como texto decimal para no perder precisión.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "codigoEspecie",
+              "sexo",
+              "paramA",
+              "paramB",
+              "tipoMedida",
+              "observaciones"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "codigoEspecie": {
+                "type": "string"
+              },
+              "sexo": {
+                "type": "integer",
+                "description": "0 total, 1 machos, 2 hembras"
+              },
+              "paramA": {
+                "type": "string"
+              },
+              "paramB": {
+                "type": "string"
+              },
+              "tipoMedida": {
+                "type": "string",
+                "description": "LT largo total, LC largo de cefalotórax, LM largo de manto, LPA largo preanal"
+              },
+              "observaciones": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "puertos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Origen: lista de puertos de GpsMarinoWeb. Ordenados de norte a sur.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "nombre",
+              "codigo",
+              "codigoExterno",
+              "gradosLat",
+              "minutosLatX100",
+              "gradosLon",
+              "minutosLonX100",
+              "esLocal",
+              "activo",
+              "orden"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "codigo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Código interno del INIDEP (el de CO_PTO_BAS en los DBF)"
+              },
+              "codigoExterno": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Código LOCODE u otro externo"
+              },
+              "gradosLat": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "minutosLatX100": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "gradosLon": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "minutosLonX100": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "esLocal": {
+                "type": "boolean",
+                "description": "Puerto local (Mar del Plata)"
+              },
+              "activo": {
+                "type": "boolean"
+              },
+              "orden": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "artes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Artes de pesca subordinadas a un tipo: arrastre | palangre | poteras. El tipo coincide con el de la marea.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "nombre",
+              "tipo"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "tipo": {
+                "type": "string",
+                "enum": [
+                  "arrastre",
+                  "palangre",
+                  "poteras"
+                ]
+              }
+            }
+          }
+        },
+        "productos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Códigos de producto estándar (ENTERO, FILET, COLITA, HGT, MEJILLAS…), comunes a todas las especies.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "codigo",
+              "descripcion",
+              "orden",
+              "activo",
+              "propio"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "codigo": {
+                "type": "string"
+              },
+              "descripcion": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "orden": {
+                "type": "integer"
+              },
+              "activo": {
+                "type": "boolean"
+              },
+              "propio": {
+                "type": "boolean",
+                "description": "Creado por el observador (o por la importación): se puede borrar si no se usa; los predeterminados, no"
+              }
+            }
+          }
+        }
+      }
+    },
+    "marea": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "anioInidep",
+        "numeroInidep",
+        "buqueId",
+        "tipoArte",
+        "tipoBuque",
+        "pesoCajonG",
+        "observador",
+        "fechaInicio",
+        "fechaFin",
+        "comentarios",
+        "factorCapturaKgM3X100",
+        "artes",
+        "especiesFrecuentes",
+        "productos",
+        "redes",
+        "palangres",
+        "etapas",
+        "remanentes",
+        "ficha",
+        "poteras",
+        "equipos",
+        "pozos",
+        "cajones",
+        "informe",
+        "bitacora",
+        "cambios"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "anioInidep": {
+          "type": "integer"
+        },
+        "numeroInidep": {
+          "type": "integer"
+        },
+        "buqueId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "tipoArte": {
+          "type": "string",
+          "enum": [
+            "arrastre",
+            "palangre",
+            "poteras"
+          ],
+          "description": "Tipo de arte de la marea: arrastre | palangre | poteras. Decide qué datos y formularios usa; no se combinan"
+        },
+        "tipoBuque": {
+          "type": "string",
+          "enum": [
+            "congelador",
+            "fresquero"
+          ],
+          "description": "Tipo de buque: congelador | fresquero. El fresquero lleva el peso promedio de su cajón (en gramos)"
+        },
+        "pesoCajonG": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "observador": {
+          "type": "string",
+          "description": "Quien observa la marea (obligatorio)"
+        },
+        "fechaInicio": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "fechaFin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "comentarios": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "factorCapturaKgM3X100": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Factor de captura del buque (Cubicador): kg de pescado por m³ de pozo, ×100. Con él, el volumen dibujado da las toneladas"
+        },
+        "artes": {
+          "type": "array",
+          "description": "UUID de las artes de la marea (modelo MareaArte).",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "especiesFrecuentes": {
+          "type": "array",
+          "description": "UUID de las especies que la app ofrece como frecuentes al cargar capturas. Es una ayuda de carga, no un dato de la marea.",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "productos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Producto que el buque elabora en la marea para una especie. Cada buque y cada marea pueden tener una combinación distinta, por eso se configura en la marea. La producción se registra contra estas filas.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "especieId",
+              "productoId",
+              "factorConversionX100",
+              "factorBuqueX100",
+              "categorias",
+              "enDesuso",
+              "comentarios",
+              "categoriasBlock"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "especieId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "productoId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "factorConversionX100": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Peso vivo / peso de producto, ×100 (ENTERO = 100)"
+              },
+              "factorBuqueX100": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Factor de conversión que usa el buque (la planilla de merluza lo compara con el del observador), ×100"
+              },
+              "categorias": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Categorías propias de la marea (arreglo JSON de textos); las comparten los factores del mismo producto"
+              },
+              "enDesuso": {
+                "type": "boolean",
+                "description": "Factor reemplazado por otro durante la marea: conserva lo cargado y ya no se propone"
+              },
+              "comentarios": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "categoriasBlock": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Calamar: cuánto pesa el block de cada categoría de un producto de la marea",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "categoria",
+                    "pesoBlockG"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "categoria": {
+                      "type": "string"
+                    },
+                    "pesoBlockG": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "redes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Red de arrastre que usa el buque en la marea («Uruguaya», «Pedrera», un modelo propio…), con su configuración. Si la red cambia durante la marea (otro copo, otra relinga), se carga como otra red.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "arteId",
+              "nombre",
+              "mallaCopoMm",
+              "mallaAlasMm",
+              "sobrecopo",
+              "mallaSobrecopoMm",
+              "calcetin",
+              "selectividad",
+              "relingaSuperiorX10",
+              "relingaInferiorX10",
+              "distanciaAlasX10",
+              "distanciaPortonesX10",
+              "aberturaVerticalX10",
+              "comentarios",
+              "hiloAlasX10",
+              "mallasAlas",
+              "mallaCuadradaMm",
+              "hiloCuadradaX10",
+              "mallasCuadrada",
+              "mallaCuerpoMm",
+              "hiloCuerpoX10",
+              "mallasCuerpo",
+              "mallaAntebolsaMm",
+              "hiloAntebolsaX10",
+              "mallasAntebolsa",
+              "hiloCopoX10",
+              "mallasCopo",
+              "portonesTipo",
+              "portonesPesoKg",
+              "portonesAreaX10",
+              "tipoRed",
+              "cantidadPanos",
+              "tipoPano",
+              "pesoRelingaInferiorKg",
+              "proteccionRelingaInferior",
+              "largoTotalX10",
+              "longitudBridasX10",
+              "longitudPatentesX10",
+              "cantidadFlotadores",
+              "diametroFlotadoresMm",
+              "flotacionKg",
+              "longitudCopoX10",
+              "materialCopo",
+              "cantidadEstrobos",
+              "distanciaEstrobosX10",
+              "mallaCalcetinMm",
+              "parpalla",
+              "nombreDispositivo"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "arteId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "description": "Una de las artes de la marea"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "mallaCopoMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "mallaAlasMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "sobrecopo": {
+                "type": "boolean"
+              },
+              "mallaSobrecopoMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "calcetin": {
+                "type": "boolean"
+              },
+              "selectividad": {
+                "type": "boolean",
+                "description": "Dispositivo de selectividad"
+              },
+              "relingaSuperiorX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "relingaInferiorX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "distanciaAlasX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "distanciaPortonesX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "aberturaVerticalX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Abertura vertical de diseño: se propone en cada lance"
+              },
+              "comentarios": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "hiloAlasX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Planilla de artes de pesca (programa merluza): mallas por sección (mallero en mm, hilo en mm ×10, número de mallas)"
+              },
+              "mallasAlas": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "mallaCuadradaMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "hiloCuadradaX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "mallasCuadrada": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "mallaCuerpoMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "hiloCuerpoX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "mallasCuerpo": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "mallaAntebolsaMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "hiloAntebolsaX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "mallasAntebolsa": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "hiloCopoX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "El copo es la «bolsa» de la planilla; su mallero es `mallaCopoMm`"
+              },
+              "mallasCopo": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "portonesTipo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "portonesPesoKg": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "portonesAreaX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Superficie de cada portón en m² ×10"
+              },
+              "tipoRed": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "media_agua",
+                  "fondo",
+                  "semipelagica",
+                  "otro",
+                  null
+                ],
+                "description": "media_agua | fondo | semipelagica | otro"
+              },
+              "cantidadPanos": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "tipoPano": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pesoRelingaInferiorKg": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "proteccionRelingaInferior": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "largoTotalX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "longitudBridasX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "longitudPatentesX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "cantidadFlotadores": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "diametroFlotadoresMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "flotacionKg": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "longitudCopoX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "materialCopo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cantidadEstrobos": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "distanciaEstrobosX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "mallaCalcetinMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "parpalla": {
+                "type": "boolean"
+              },
+              "nombreDispositivo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "palangres": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Palangre que usa el buque en la marea: lo que no cambia de un lance a otro. El lance lo elige.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "nombre",
+              "modalidad",
+              "materialLineaMadre",
+              "largoTramoM",
+              "anzuelosPorTramo",
+              "largoBrazoladaMX10",
+              "separacionBrazoladasMX10",
+              "tipoAnzuelo",
+              "largoAnzueloMm",
+              "anchoAnzueloMm",
+              "comentarios"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "nombre": {
+                "type": "string"
+              },
+              "modalidad": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "materialLineaMadre": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "largoTramoM": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "anzuelosPorTramo": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "largoBrazoladaMX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Brazoladas: en metros ×10"
+              },
+              "separacionBrazoladasMX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "tipoAnzuelo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "largoAnzueloMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "anchoAnzueloMm": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "comentarios": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "etapas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "numero",
+              "fechaZarpada",
+              "fechaArribo",
+              "puertoZarpadaId",
+              "puertoArriboId",
+              "especieObjetivoId",
+              "capitan",
+              "oficialPesca",
+              "oficialCubierta",
+              "combustibleL",
+              "tipoManiobra",
+              "anioMareaBuque",
+              "numeroMareaBuque",
+              "comentarios",
+              "lances",
+              "produccion",
+              "jornadasSinPesca"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "numero": {
+                "type": "integer"
+              },
+              "fechaZarpada": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "fechaArribo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "puertoZarpadaId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "puertoArriboId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "especieObjetivoId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "capitan": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "oficialPesca": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "oficialCubierta": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "combustibleL": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Litros de combustible consumidos en el viaje"
+              },
+              "tipoManiobra": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "convencional",
+                  "popero",
+                  null
+                ],
+                "description": "Fresqueros: `convencional` o `popero`"
+              },
+              "anioMareaBuque": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "numeroMareaBuque": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "comentarios": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lances": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Parte común a todas las artes. En palangre, inicio = inicio del filado y fin = fin del virado.",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "nroLance",
+                    "arteId",
+                    "presenciado",
+                    "fecha",
+                    "horaIni",
+                    "fechaFin",
+                    "horaFin",
+                    "gradosLatIni",
+                    "minutosLatIniX100",
+                    "gradosLonIni",
+                    "minutosLonIniX100",
+                    "gradosLatFin",
+                    "minutosLatFinX100",
+                    "gradosLonFin",
+                    "minutosLonFinX100",
+                    "profundidadIniX10",
+                    "profundidadFinX10",
+                    "rumboGrados",
+                    "estadoTiempoCodigo",
+                    "estadoMarCodigo",
+                    "vientoDireccion",
+                    "vientoVelocidadX10",
+                    "temperaturaAireX10",
+                    "temperaturaSuperficieX10",
+                    "temperaturaFondoX10",
+                    "presionX10",
+                    "unidadPresion",
+                    "capturaTotalG",
+                    "descarteTotalG",
+                    "comentarios",
+                    "arrastre",
+                    "palangre",
+                    "potera",
+                    "capturas",
+                    "muestras"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "nroLance": {
+                      "type": "integer"
+                    },
+                    "arteId": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "presenciado": {
+                      "type": "boolean",
+                      "description": "false si el observador no lo presenció y los datos salen de los registros del buque"
+                    },
+                    "fecha": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "horaIni": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 1439
+                    },
+                    "fechaFin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "horaFin": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 1439
+                    },
+                    "gradosLatIni": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "minutosLatIniX100": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "gradosLonIni": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "minutosLonIniX100": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "gradosLatFin": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "minutosLatFinX100": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "gradosLonFin": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "minutosLonFinX100": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "profundidadIniX10": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "profundidadFinX10": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "rumboGrados": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Rumbo del arrastre o del filado, 0..359"
+                    },
+                    "estadoTiempoCodigo": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "estadoMarCodigo": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "vientoDireccion": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "1..360; 0 = sin información"
+                    },
+                    "vientoVelocidadX10": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Nudos"
+                    },
+                    "temperaturaAireX10": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "temperaturaSuperficieX10": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "temperaturaFondoX10": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Agua a la profundidad del arte (sonda de red)"
+                    },
+                    "presionX10": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Siempre en hPa; unidadPresion solo recuerda cómo la ingresó el observador"
+                    },
+                    "unidadPresion": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "hPa",
+                        "mmHg",
+                        null
+                      ]
+                    },
+                    "capturaTotalG": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "descarteTotalG": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "comentarios": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "arrastre": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "description": "Lo que cambia de un lance de arrastre a otro. Lo que es propio de la red (mallas, distancias, sobrecopo…) está en `Red`, que el lance elige.",
+                          "additionalProperties": false,
+                          "required": [
+                            "redId",
+                            "numeroRedes",
+                            "velocidadX10",
+                            "cableFiladoM",
+                            "aberturaVerticalX10",
+                            "distanciaAlasX10",
+                            "distanciaPortonesX10",
+                            "profundidadArteX10",
+                            "espantapajaros"
+                          ],
+                          "properties": {
+                            "redId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                            },
+                            "numeroRedes": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "velocidadX10": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "description": "Nudos"
+                            },
+                            "cableFiladoM": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "aberturaVerticalX10": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "description": "Se propone la de la red; se cambia si el buque la mide en cada lance"
+                            },
+                            "distanciaAlasX10": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "description": "Entre alas y entre portones: se proponen las de la red; el buque con sensores las mide en cada lance"
+                            },
+                            "distanciaPortonesX10": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "profundidadArteX10": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "espantapajaros": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "palangre": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "description": "Filado (inicio en Lance) y virado (fin en Lance); aquí lo intermedio y el aparejo.",
+                          "additionalProperties": false,
+                          "required": [
+                            "fechaFinFilado",
+                            "horaFinFilado",
+                            "gradosLatFinFilado",
+                            "minutosLatFinFiladoX100",
+                            "gradosLonFinFilado",
+                            "minutosLonFinFiladoX100",
+                            "profundidadFinFiladoM",
+                            "fechaVirado",
+                            "horaIniVirado",
+                            "gradosLatIniVirado",
+                            "minutosLatIniViradoX100",
+                            "gradosLonIniVirado",
+                            "minutosLonIniViradoX100",
+                            "profundidadIniViradoM",
+                            "rumboViradoGrados",
+                            "palangreId",
+                            "largoLineaMadreM",
+                            "tramosLineaMadre",
+                            "anzuelosTotal",
+                            "anzuelosConCarnada",
+                            "anzuelosSinCarnada",
+                            "carnada"
+                          ],
+                          "properties": {
+                            "fechaFinFilado": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "horaFinFilado": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 0,
+                              "maximum": 1439
+                            },
+                            "gradosLatFinFilado": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "minutosLatFinFiladoX100": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "gradosLonFinFilado": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "minutosLonFinFiladoX100": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "profundidadFinFiladoM": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "fechaVirado": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "horaIniVirado": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 0,
+                              "maximum": 1439
+                            },
+                            "gradosLatIniVirado": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "minutosLatIniViradoX100": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "gradosLonIniVirado": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "minutosLonIniViradoX100": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "profundidadIniViradoM": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "rumboViradoGrados": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "palangreId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                            },
+                            "largoLineaMadreM": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "description": "Largo calado en este lance"
+                            },
+                            "tramosLineaMadre": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "anzuelosTotal": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "anzuelosConCarnada": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "anzuelosSinCarnada": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "carnada": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "potera": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "description": "Lance de calamar (una noche de pesca). La profundidad del fondo es `Lance.profundidadIniX10` y el descarte de producción, `Lance.descarteTotalG`",
+                          "additionalProperties": false,
+                          "required": [
+                            "numeroLineas",
+                            "minutosPesca",
+                            "profundidadLineaX10"
+                          ],
+                          "properties": {
+                            "numeroLineas": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "minutosPesca": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "profundidadLineaX10": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "description": "Profundidad a la que trabajan las líneas, en metros ×10"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "capturas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "Captura por especie. Los kg derivados no se guardan: se calculan en packages/domain.",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "numeroOrden",
+                          "especieId",
+                          "tipoDatoCaptura",
+                          "datoCapturaX100",
+                          "tipoDatoDescarte",
+                          "datoDescarteX100",
+                          "piezas",
+                          "calculado"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "numeroOrden": {
+                            "type": "integer"
+                          },
+                          "especieId": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "tipoDatoCaptura": {
+                            "type": "integer",
+                            "enum": [
+                              0,
+                              1,
+                              2
+                            ],
+                            "description": "0 kg totales, 1 % de la captura del lance, 2 peso de la muestra"
+                          },
+                          "datoCapturaX100": {
+                            "type": "integer"
+                          },
+                          "tipoDatoDescarte": {
+                            "type": "integer",
+                            "enum": [
+                              0,
+                              1
+                            ],
+                            "description": "0 kg, 1 % de la captura de la especie"
+                          },
+                          "datoDescarteX100": {
+                            "type": "integer"
+                          },
+                          "piezas": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Palangre: número de piezas"
+                          },
+                          "calculado": {
+                            "type": "object",
+                            "description": "Valores derivados, informativos: se recalculan si se corrige el lance.",
+                            "additionalProperties": false,
+                            "required": [
+                              "capturaG",
+                              "descarteG"
+                            ],
+                            "properties": {
+                              "capturaG": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "Captura de la especie en gramos; null si no se puede calcular (BR-CAP-005)."
+                              },
+                              "descarteG": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "Descarte de la especie en gramos; null si no se puede calcular."
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "muestras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "especieId",
+                          "numeroOrden",
+                          "tipo",
+                          "origen",
+                          "pesoMuestraG",
+                          "pesoBrutoG",
+                          "mareaProductoId",
+                          "categoria",
+                          "pesoMachosG",
+                          "pesoHembrasG",
+                          "pesoDescartadoG",
+                          "ejemplaresDescartados",
+                          "unidadTalla",
+                          "modoMedicion",
+                          "intervaloX10",
+                          "discriminaSexo",
+                          "hayIndeterminados",
+                          "conEstadio",
+                          "cargaPorEjemplares",
+                          "ejemplaresPorKg",
+                          "fechaToma",
+                          "horaToma",
+                          "sinMedidasSexuales",
+                          "comentarios",
+                          "frecuencias",
+                          "frecuenciasEstadio",
+                          "ejemplares"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "especieId": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                          },
+                          "numeroOrden": {
+                            "type": "integer"
+                          },
+                          "tipo": {
+                            "type": "integer",
+                            "enum": [
+                              1,
+                              2
+                            ],
+                            "description": "1 estándar, 2 descarte"
+                          },
+                          "origen": {
+                            "type": "integer",
+                            "enum": [
+                              0,
+                              1,
+                              2
+                            ],
+                            "description": "0 captura, 1 descarte, 2 producción"
+                          },
+                          "pesoMuestraG": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "pesoBrutoG": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Muestras de producción: peso de la caja tal cual la dejan para producción (el neto es pesoMuestraG)"
+                          },
+                          "mareaProductoId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                            "description": "Origen producción: qué producto de la marea es (de ahí sale la especie) y, en el langostino, su categoría"
+                          },
+                          "categoria": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "pesoMachosG": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "Solo langostino (pie de la planilla): peso de los machos, de las hembras y de los ejemplares descartados (rotos o no medidos), y cuántos eran"
+                          },
+                          "pesoHembrasG": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "pesoDescartadoG": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "ejemplaresDescartados": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "unidadTalla": {
+                            "type": "string",
+                            "enum": [
+                              "mm",
+                              "cm"
+                            ],
+                            "description": "mm | cm"
+                          },
+                          "modoMedicion": {
+                            "type": "integer",
+                            "enum": [
+                              0,
+                              1
+                            ],
+                            "description": "0 largo total, 1 largo estándar"
+                          },
+                          "intervaloX10": {
+                            "type": "integer"
+                          },
+                          "discriminaSexo": {
+                            "type": "boolean"
+                          },
+                          "hayIndeterminados": {
+                            "type": "boolean"
+                          },
+                          "conEstadio": {
+                            "type": "boolean",
+                            "description": "Muestra con estadío: machos y hembras de cada talla con el estadío de madurez de cada ejemplar (FrecuenciaTallaEstadio)"
+                          },
+                          "cargaPorEjemplares": {
+                            "type": "boolean",
+                            "description": "Las tallas salen de los ejemplares de la submuestra (especies poco abundantes, donde cada ejemplar se submuestrea)"
+                          },
+                          "ejemplaresPorKg": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "fechaToma": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "description": "Calamar: cuándo se tomó la muestra; puede ser el día siguiente al inicio del lance"
+                          },
+                          "horaToma": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0,
+                            "maximum": 1439
+                          },
+                          "sinMedidasSexuales": {
+                            "type": "boolean",
+                            "description": "Calamar: muestra en la que no se miden glándulas nidamentales ni hectocotilo"
+                          },
+                          "comentarios": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "frecuencias": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "description": "Los conteos de langostino solo se usan si la especie es Pleoticus muelleri.",
+                              "additionalProperties": false,
+                              "required": [
+                                "id",
+                                "tallaX10",
+                                "machos",
+                                "hembras",
+                                "indeterminados",
+                                "langostinoMachosMaduros",
+                                "langostinoHembrasMaduras",
+                                "langostinoHembrasImpregnadas"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                                },
+                                "tallaX10": {
+                                  "type": "integer"
+                                },
+                                "machos": {
+                                  "type": "integer"
+                                },
+                                "hembras": {
+                                  "type": "integer"
+                                },
+                                "indeterminados": {
+                                  "type": "integer"
+                                },
+                                "langostinoMachosMaduros": {
+                                  "type": "integer"
+                                },
+                                "langostinoHembrasMaduras": {
+                                  "type": "integer"
+                                },
+                                "langostinoHembrasImpregnadas": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          },
+                          "frecuenciasEstadio": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "id",
+                                "tallaX10",
+                                "sexo",
+                                "estadio",
+                                "cantidad"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                                },
+                                "tallaX10": {
+                                  "type": "integer"
+                                },
+                                "sexo": {
+                                  "type": "integer",
+                                  "enum": [
+                                    1,
+                                    2,
+                                    3
+                                  ],
+                                  "description": "1 macho, 2 hembra, 3 indeterminado"
+                                },
+                                "estadio": {
+                                  "type": "integer"
+                                },
+                                "cantidad": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          },
+                          "ejemplares": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "id",
+                                "nroEjemplar",
+                                "sexo",
+                                "estadio",
+                                "largoTotalMm",
+                                "largoEstandarMm",
+                                "pesoTotalGX10",
+                                "pesoGonadaGX10",
+                                "pesoHigadoGX10",
+                                "pesoEvisceradoGX10",
+                                "nidamentalMm",
+                                "hectocotiloTotalMm",
+                                "hectocotiloSinVentosasMm",
+                                "replecionGastrica",
+                                "edad",
+                                "comentarios",
+                                "contenidoGastrico"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                                },
+                                "nroEjemplar": {
+                                  "type": "integer"
+                                },
+                                "sexo": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    1,
+                                    2,
+                                    3,
+                                    null
+                                  ],
+                                  "description": "1 macho, 2 hembra, 3 indeterminado"
+                                },
+                                "estadio": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "largoTotalMm": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "largoEstandarMm": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "pesoTotalGX10": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "pesoGonadaGX10": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "pesoHigadoGX10": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "pesoEvisceradoGX10": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "nidamentalMm": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
+                                  "description": "Calamar, hembras: largo de una glándula nidamental"
+                                },
+                                "hectocotiloTotalMm": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
+                                  "description": "Calamar, machos: largo total del brazo hectocotilizado y de su porción sin ventosas"
+                                },
+                                "hectocotiloSinVentosasMm": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "replecionGastrica": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    0,
+                                    1,
+                                    2,
+                                    3,
+                                    9,
+                                    null
+                                  ],
+                                  "description": "Según la especie. Peces: 0 vacío, 1 < 1/4, 2 mitad, 3 lleno, 9 regurgitado. Calamar: 0 vacío, 1 medio lleno, 2 lleno, 3 muy lleno y dilatado"
+                                },
+                                "edad": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "comentarios": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "contenidoGastrico": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                      "id",
+                                      "grupoCodigo",
+                                      "porcentajeX10",
+                                      "piezas",
+                                      "comentarios"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                                      },
+                                      "grupoCodigo": {
+                                        "type": "string"
+                                      },
+                                      "porcentajeX10": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      },
+                                      "piezas": {
+                                        "type": [
+                                          "integer",
+                                          "null"
+                                        ]
+                                      },
+                                      "comentarios": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "produccion": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "fecha",
+                    "numeroOrden",
+                    "mareaProductoId",
+                    "categoria",
+                    "cajas",
+                    "bolsas",
+                    "piezas",
+                    "pesoG",
+                    "lanceId",
+                    "operarios",
+                    "comentarios"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "fecha": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "numeroOrden": {
+                      "type": "integer"
+                    },
+                    "mareaProductoId": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                      "description": "Combinación especie + producto configurada en la marea; de ahí sale el factor de conversión. Restrict: no se quita una combinación que ya tiene producción (BR-PRO-007)"
+                    },
+                    "categoria": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Langostino: L1 a L6 (entero) o CM, CR, C1 y C2 (colita), de una lista fija (BR-PRO-008). Otras especies: texto libre"
+                    },
+                    "cajas": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Langostino: se carga en cajas de 2 kg y el peso sale de ahí (BR-PRO-009)"
+                    },
+                    "bolsas": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Merluza negra: bolsas y piezas de tronco o de cabezas (BR-PRO-015)"
+                    },
+                    "piezas": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "pesoG": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "lanceId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                      "description": "Producción de un lance; sin lance, la del día (BR-PRO-010). Si el lance se borra, queda la del día"
+                    },
+                    "operarios": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "comentarios": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "jornadasSinPesca": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Calamar: día de la marea sin lance; la planilla de captura y esfuerzo lleva una fila por día",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "fecha",
+                    "nota",
+                    "gradosLat",
+                    "minutosLatX100",
+                    "gradosLon",
+                    "minutosLonX100",
+                    "temperaturaSuperficieX10",
+                    "comentarios"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "fecha": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "nota": {
+                      "type": "string",
+                      "enum": [
+                        "zarpada",
+                        "arribo",
+                        "en_puerto",
+                        "navegando",
+                        "explorando",
+                        "trasbordo",
+                        "en_rada",
+                        "a_la_capa",
+                        "averia"
+                      ],
+                      "description": "zarpada, arribo, en_puerto, navegando, explorando, trasbordo, en_rada, a_la_capa, averia"
+                    },
+                    "gradosLat": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "minutosLatX100": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "gradosLon": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "minutosLonX100": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "temperaturaSuperficieX10": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "comentarios": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "remanentes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Lo que el observador estima que queda sin procesar al cerrar el día, por especie y en peso vivo (BR-PRO-012). Sin registro, el balance toma el remanente que dan las cuentas",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "fecha",
+              "especieId",
+              "remanenteG"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "fecha": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "especieId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "remanenteG": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "ficha": {
+          "anyOf": [
+            {
+              "type": "object",
+              "description": "Datos del buque tal como el observador los releva en la marea (no se toman del catálogo: la app es sin conexión y cada instalación tendría su propia versión). Todo es opcional.",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "bandera",
+                "puertoRegistro",
+                "matricula",
+                "senalDistintiva",
+                "empresa",
+                "numeroTripulantes",
+                "esloraX100",
+                "mangaX100",
+                "puntalX100",
+                "trbX100",
+                "trnX100",
+                "motorPrincipalHp",
+                "motorPrincipalMarca",
+                "auxiliaresKw",
+                "auxiliaresNumero",
+                "auxiliaresMarca",
+                "bodegaM3X10",
+                "bodegaTnX10",
+                "sistemaFrio",
+                "sistemaFrioNumero",
+                "capacidadFrioTnDiaX10",
+                "sistemaCamaras",
+                "cantidadCajones",
+                "valCondiciones",
+                "valAcceso",
+                "valOficiales",
+                "valTripulacion",
+                "valObservaciones"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "bandera": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "puertoRegistro": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "matricula": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "senalDistintiva": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "empresa": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "numeroTripulantes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "esloraX100": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Medidas en metros ×100"
+                },
+                "mangaX100": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "puntalX100": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "trbX100": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Tonelaje de registro bruto y neto ×100"
+                },
+                "trnX100": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "motorPrincipalHp": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "motorPrincipalMarca": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "auxiliaresKw": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Motores auxiliares: potencia total en kW, cantidad y marca"
+                },
+                "auxiliaresNumero": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "auxiliaresMarca": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "bodegaM3X10": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Capacidad de bodega: m³ ×10 y toneladas ×10"
+                },
+                "bodegaTnX10": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "sistemaFrio": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sistemaFrioNumero": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "capacidadFrioTnDiaX10": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Capacidad de frío en toneladas por día ×10"
+                },
+                "sistemaCamaras": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "cantidadCajones": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Fresqueros: cantidad de cajones del buque"
+                },
+                "valCondiciones": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Valoración del buque por el observador, de 1 a 4 (BR-FIC-005)"
+                },
+                "valAcceso": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "valOficiales": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "valTripulacion": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "valObservaciones": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "poteras": {
+          "anyOf": [
+            {
+              "type": "object",
+              "description": "Calamar: el arte de pesca del buque en la marea, una ficha por marea",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "maquinasSimples",
+                "maquinasDobles",
+                "poterasPorLinea",
+                "distanciaPoterasMX100",
+                "lamparas"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "maquinasSimples": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "maquinasDobles": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "poterasPorLinea": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "distanciaPoterasMX100": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Metros ×100"
+                },
+                "lamparas": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "Un tipo de lámpara de la ficha de poteras: hasta 3 de cubierta y 3 submarinas",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "ubicacion",
+                      "orden",
+                      "cantidad",
+                      "color",
+                      "potenciaKwX100"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "ubicacion": {
+                        "type": "string",
+                        "description": "cubierta | submarina"
+                      },
+                      "orden": {
+                        "type": "integer",
+                        "description": "1 a 3 dentro de su ubicación"
+                      },
+                      "cantidad": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "color": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "potenciaKwX100": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "kW ×100, por lámpara"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "equipos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Un equipo del instrumental del buque en la marea: su tipo (lista fija del dominio), marca y modelo. Puede haber varios del mismo tipo (dos GPS, cinco VHF).",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "tipo",
+              "marca",
+              "modelo",
+              "cantidad",
+              "observaciones"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "tipo": {
+                "type": "string",
+                "description": "Código del tipo de equipo (`ecosonda`, `gps`…)"
+              },
+              "marca": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "modelo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cantidad": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "observaciones": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "pozos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Un pozo (o corralito) de la bodega del buque, como en el plano de pozo de la planilla de merluza.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "geometria",
+              "cubicajeM3X100",
+              "toneladasX10",
+              "cajonesTotales",
+              "piezas",
+              "cotas",
+              "croquis"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "geometria": {
+                "type": "string",
+                "description": "Geometría: nombre que identifica la sección o compartimento («Corralito Proa», «Pozo Babor»)"
+              },
+              "cubicajeM3X100": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "m³ ×100"
+              },
+              "toneladasX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Toneladas que entran ×10"
+              },
+              "cajonesTotales": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Solo fresqueros: cajones totales del buque que entran en el pozo"
+              },
+              "piezas": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Una pieza (figura) del dibujo 3D de un pozo. Es geometría de dibujo, no un dato de la marea: las medidas son en metros y los giros en radianes, como en el Cubicador (por eso son decimales y no enteros escalados).",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "orden",
+                    "nombre",
+                    "tipoFigura",
+                    "operacion",
+                    "largo",
+                    "ancho",
+                    "alto",
+                    "baseA",
+                    "baseB",
+                    "diametroD",
+                    "diametroDMenor",
+                    "desvioLargo",
+                    "desvioAncho",
+                    "posX",
+                    "posY",
+                    "posZ",
+                    "rotX",
+                    "rotY",
+                    "rotZ",
+                    "fijada"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "orden": {
+                      "type": "integer"
+                    },
+                    "nombre": {
+                      "type": "string"
+                    },
+                    "tipoFigura": {
+                      "type": "string",
+                      "description": "caja, cuna_regular, cuna_irregular, trapezoide, trapezoide_conico_1, trapezoide_conico_2, cilindro, tronco_cono, elipsoide, piramidal"
+                    },
+                    "operacion": {
+                      "type": "string",
+                      "enum": [
+                        "UNION",
+                        "SUBSTRACCION"
+                      ],
+                      "description": "UNION o SUBSTRACCION"
+                    },
+                    "largo": {
+                      "type": "number"
+                    },
+                    "ancho": {
+                      "type": "number"
+                    },
+                    "alto": {
+                      "type": "number"
+                    },
+                    "baseA": {
+                      "type": "number"
+                    },
+                    "baseB": {
+                      "type": "number"
+                    },
+                    "diametroD": {
+                      "type": "number"
+                    },
+                    "diametroDMenor": {
+                      "type": "number"
+                    },
+                    "desvioLargo": {
+                      "type": "number"
+                    },
+                    "desvioAncho": {
+                      "type": "number"
+                    },
+                    "posX": {
+                      "type": "number"
+                    },
+                    "posY": {
+                      "type": "number"
+                    },
+                    "posZ": {
+                      "type": "number"
+                    },
+                    "rotX": {
+                      "type": "number"
+                    },
+                    "rotY": {
+                      "type": "number"
+                    },
+                    "rotZ": {
+                      "type": "number"
+                    },
+                    "fijada": {
+                      "type": "boolean",
+                      "description": "No se puede mover ni cambiar sus medidas"
+                    }
+                  }
+                }
+              },
+              "cotas": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Cota puesta a mano con la herramienta Medir del Cubicador: dos puntos del dibujo.",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "ax",
+                    "ay",
+                    "az",
+                    "bx",
+                    "by",
+                    "bz",
+                    "eje"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "ax": {
+                      "type": "number"
+                    },
+                    "ay": {
+                      "type": "number"
+                    },
+                    "az": {
+                      "type": "number"
+                    },
+                    "bx": {
+                      "type": "number"
+                    },
+                    "by": {
+                      "type": "number"
+                    },
+                    "bz": {
+                      "type": "number"
+                    },
+                    "eje": {
+                      "type": "string",
+                      "enum": [
+                        "",
+                        "x",
+                        "y",
+                        "z"
+                      ],
+                      "description": "Vacío: distancia directa; x, y o z: solo sobre ese eje"
+                    }
+                  }
+                }
+              },
+              "croquis": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "description": "Croquis de un pozo (BR-POZ-005), una imagen PNG o JPG que va en los informes. Es la que subió el observador o, si el pozo tiene dibujo 3D, la captura que la app genera sola (las dos cosas se excluyen).",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "nombre",
+                      "tipo",
+                      "datos"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                      },
+                      "nombre": {
+                        "type": "string"
+                      },
+                      "tipo": {
+                        "type": "string",
+                        "enum": [
+                          "image/png",
+                          "image/jpeg"
+                        ],
+                        "description": "`image/png` o `image/jpeg`"
+                      },
+                      "datos": {
+                        "type": "string",
+                        "contentEncoding": "base64"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "cajones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Un cajón medido en la marea (muestra de los cajones del buque): su cubicaje y su peso.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "nombre",
+              "cubicajeM3X10000",
+              "pesoKgX10"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "nombre": {
+                "type": "string",
+                "description": "Nombre o número del cajón"
+              },
+              "cubicajeM3X10000": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "m³ ×10 000 (los cajones son chicos: hacen falta cuatro decimales)"
+              },
+              "pesoKgX10": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "kg ×10"
+              }
+            }
+          }
+        },
+        "informe": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "descripcionArtes",
+                "operatoria",
+                "tratamientoCaptura",
+                "origenDatos",
+                "metodologiaEstimacion",
+                "metodologiaMuestreo",
+                "planta",
+                "comentariosFinales"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "descripcionArtes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "operatoria": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tratamientoCaptura": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "origenDatos": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "metodologiaEstimacion": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "metodologiaMuestreo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "planta": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "comentariosFinales": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bitacora": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Textos que el observador escribe para el informe final de marea: una descripción por sección del modelo del INIDEP (artes, operatoria, tratamiento de la captura, origen de datos, metodologías, planta, comentarios). Lo que el observador anota de un día de la marea; va en la bitácora del informe final",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "fecha",
+              "texto"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "fecha": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "texto": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "cambios": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Historial de correcciones de lo que mueve el balance de captura y producción, para que el INIDEP pueda revisarlas. No se muestra en la app. Sin claves foráneas: sobrevive al borrado del dato que cambió y al de la marea, para volver a unirse si se la importa de nuevo.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "momento",
+              "entidad",
+              "accion",
+              "registroId",
+              "nroLance",
+              "fechaDato",
+              "especieId",
+              "anterior",
+              "nuevo",
+              "diferenciaAntesG",
+              "diferenciaDespuesG",
+              "produccionCargada"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "momento": {
+                "type": "string",
+                "description": "Cuándo se hizo el cambio (ISO 8601, UTC)"
+              },
+              "entidad": {
+                "type": "string",
+                "enum": [
+                  "lance",
+                  "captura",
+                  "produccion",
+                  "remanente",
+                  "factor",
+                  "importacion"
+                ],
+                "description": "lance | captura | produccion | remanente | factor | importacion"
+              },
+              "accion": {
+                "type": "string",
+                "enum": [
+                  "alta",
+                  "modificacion",
+                  "baja"
+                ],
+                "description": "alta | modificacion | baja"
+              },
+              "registroId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+                "description": "Id del lance, del registro de producción o de la combinación; puede ya no existir"
+              },
+              "nroLance": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "fechaDato": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Día al que corresponde el dato (null en el factor de conversión)"
+              },
+              "especieId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "anterior": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Gramos; en el factor de conversión, el factor ×100"
+              },
+              "nuevo": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "diferenciaAntesG": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Disponible menos producción (peso vivo) y menos lo declarado sin procesar, de ese día y especie (de la marea en el palangre y en el factor), justo antes y justo después del cambio"
+              },
+              "diferenciaDespuesG": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "produccionCargada": {
+                "type": "boolean",
+                "description": "Si ya había producción cargada contra la cual comparar al hacer el cambio"
+              }
+            }
+          }
+        }
+      }
+    },
+    "firma": {
+      "type": "string",
+      "description": "HMAC-SHA256 en hexadecimal del archivo sin esta clave, como JSON compacto."
+    }
+  }
+}

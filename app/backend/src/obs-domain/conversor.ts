@@ -1,3 +1,4 @@
+// GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 /**
  * Conversión de unidades de uso náutico y de coordenadas (herramienta Conversor). Funciones puras.
  * Cada grupo es lineal: una unidad base y, por cada unidad, cuántas unidades base vale 1 de ella.
