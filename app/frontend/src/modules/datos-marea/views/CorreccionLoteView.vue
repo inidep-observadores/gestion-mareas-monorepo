@@ -180,6 +180,8 @@
             :catalogos="detalle.catalogos"
             :es-propietario="puedeEditar"
             :fecha-filtro-inicial="focoFecha"
+            :foco="focoProduccion"
+            @foco-usado="focoProduccion = null"
             @actualizado="cargarTodo"
           />
 
@@ -187,6 +189,8 @@
             v-else-if="tabActiva === 'buque'"
             :lote="detalle.lote"
             :es-propietario="puedeEditar"
+            :foco="focoBuque"
+            @foco-usado="focoBuque = null"
             @actualizado="cargarTodo"
           />
 
@@ -304,6 +308,8 @@ const focoMarea = ref<{ tabla: string; registroId: string | null; campo: string 
 const focoRegistro = ref<string | null>(null);
 const focoMuestraId = ref<string | null>(null);
 const focoFecha = ref<string | null>(null);
+const focoBuque = ref<{ tabla: string; registroId: string | null; campo: string | null } | null>(null);
+const focoProduccion = ref<{ tabla: string; registroId: string | null; campo: string | null } | null>(null);
 const focoDeMuestras = ref<{ tabla: string; registroId: string | null; campo: string | null } | null>(null);
 
 const modalAdvAbierto = ref(false);
@@ -376,7 +382,7 @@ const inferirModuloPorTabla = (tabla?: string): TabCorreccionId => {
   if (!tabla) return 'marea';
   if (tabla.startsWith('imp_lances') || tabla === 'imp_capturas' || tabla === 'imp_jornadas_sin_pesca') return 'lances';
   if (tabla.startsWith('imp_muestras') || tabla === 'imp_submuestras') return 'muestras';
-  if (tabla === 'imp_producciones' || tabla === 'imp_remanentes_produccion') return 'produccion';
+  if (tabla === 'imp_producciones' || tabla === 'imp_remanentes_produccion' || tabla === 'imp_mareas_productos') return 'produccion';
   if (
     tabla === 'imp_fichas_buque' ||
     tabla === 'imp_equipos_buque' ||
@@ -425,6 +431,8 @@ const irARegistro = (h: HallazgoUbicado) => {
   focoFecha.value = fecha;
   focoMarea.value = moduloDestino === 'marea' && h.tabla ? { tabla: h.tabla, registroId: h.registroId ?? null, campo: h.campo ?? null } : null;
   focoDeMuestras.value = moduloDestino === 'muestras' && h.tabla ? { tabla: h.tabla, registroId: h.registroId ?? muestraId, campo: h.campo ?? null } : null;
+  focoBuque.value = moduloDestino === 'buque' && h.tabla ? { tabla: h.tabla, registroId: h.registroId ?? null, campo: h.campo ?? null } : null;
+  focoProduccion.value = moduloDestino === 'produccion' && h.tabla ? { tabla: h.tabla, registroId: h.registroId ?? null, campo: h.campo ?? null } : null;
   tabActiva.value = moduloDestino;
 };
 

@@ -323,4 +323,11 @@ No se consultaron por separado. Si no está de acuerdo con alguno, se cambia ant
 
 **Mensajes de validación con el dato encontrado (27/12/2026).** Las reglas de OBS 2027 (commits `79501c2` y `fbe4851`) dicen el valor cargado y las cifras que comparan. Las aceptaciones de advertencias cuyo mensaje cambió hay que volver a hacerlas.
 
-**Falta de la fase 8:** producción (dividir `TabProduccionControl`), ficha, equipos, pozos y bitácora.
+**Fase 8, tercer tramo (27/12/2026): buque y producción. Pendiente de su aprobación.**
+
+- **Buque e informe:** ficha del buque, instrumental, pozos, cajones y bitácora con alta, edición y baja, con los formularios de OBS. «Ir a corregir» abre el formulario que corresponde.
+- **Producción:** registro, especie y producto, langostino por día y merluza negra por día portados de OBS. `TabProduccionControl` pasó de unas 1.100 líneas a unas 230; el balance, las combinaciones y el resumen de merluza negra quedan en `components/produccion/`. «Ir a corregir» abre el registro o la combinación observada.
+- **No se editan en SIGMA:** el croquis y el dibujo de los pozos, ni el factor de captura; BR-CUB-001 solo se puede aceptar o corregir en OBS 2027. Los productos propios no se agregan desde SIGMA: se elige uno del catálogo.
+- **Pendiente para la fase 11:** en pantallas angostas la pestaña de producción no se apila (ya ocurría antes de dividirla).
+
+**Falta de la fase 8:** su revisión, comparando cada formulario con el de OBS, en claro y oscuro, con una marea real de arrastre de punta a punta.

@@ -462,6 +462,8 @@ export class CorreccionMareaService {
         const filasEnriquecidas = filasBalance.map(f => ({
             ...f,
             especieNombre: especieById.get(f.especieId)?.nombreVulgar ?? 'Desconocida',
+            nivel: f.hallazgo?.nivel ?? null,
+            mensajes: f.hallazgos.map(h => h.mensaje),
         }));
 
         // Resumen por especie y producto
