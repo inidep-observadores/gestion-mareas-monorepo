@@ -1,8 +1,8 @@
 {
   "version": "0.43.0",
-  "commit": "fbe4851763a9716c8426d3a0daa7cf1c55981b59",
+  "commit": "0aed88e7a78460072e988d107ec8e8ae0fadd54f",
   "archivos": {
-    "contrato/catalogos.json": "e8256489313c03c29cd0c695e33c1c8d4499882d732785f403ef5f3114837db2",
+    "contrato/catalogos.json": "ecd04038683e1f7874ae0c619ad7c8eb406dea2480884664b2bf0793988d60e6",
     "contrato/ejemplo-marea.json": "8cd1b5b51c0ed2f87e7b69aea50f52827e87fdf375c2d999e642b95d1002e0ec",
     "contrato/marea.schema.json": "fc3bd8db0e969c73fe83b448c01567315ab604ea9020c433bdae9a103dbbd7b9",
     "contrato/marea.schema.v2.json": "15c755b66a28347a2dd7224607db74226267837891a3c65073d2ff1f2c15a858",
