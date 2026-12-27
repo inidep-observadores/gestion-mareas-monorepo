@@ -233,9 +233,22 @@ Probada en una base temporal: las tres mareas reales entran con todos sus datos 
 - Lo que OBS no podría importar (datos obligatorios vacíos, repetidos, referencias a algo borrado) se informa al exportar, con el lance. Una especie elegida en SIGMA necesita código INIDEP.
 - Verificado con el ejemplo y las tres mareas reales: ida y vuelta idéntica, corregida, segunda vuelta, y con el importador real de OBS 2027 (reemplaza la marea correcta y no duplica catálogos).
 
+**Fase 6 (validación), terminada el 27/12/2026.**
+
+- Las reglas están en `reglas-marea.ts`: recibe la marea en el formato del archivo y no usa la base. El servicio solo arma ese árbol desde las tablas de trabajo, con lo mismo que usa la exportación, y agrega qué advertencias están aceptadas.
+- Aplica las reglas `BR-…` y los controles de `consistencia.ts`. Los que en OBS no tienen código propio llevan `BR-GEN-003`, el del informe de consistencia.
+- `CM-PAL-001` va en una lista aparte (`propias`, «Controles de SIGMA» en pantalla): no se acepta ni impide consolidar. En la marea real de palangre aparece en 14 de 16 lances, porque OBS admite varias líneas en el agua.
+- **Contraste con OBS:** `reglas-marea.spec.ts` compara con lo que informa el código real de OBS 2027 para el ejemplo, 14 variantes suyas con errores sembrados (`fixtures/consistencia-obs2027.json`) y las tres mareas reales (`test-data/obs2027/esperado`, fuera de git).
+- **Diferencias conocidas, a propósito:** la producción repetida (`BR-PRO-004`) y la toma fuera del lance (`BR-CAL-012`) son errores, como al guardar en OBS y en su catálogo, aunque su informe las muestre como advertencia. Los avisos de los ejemplares se detallan uno por uno (OBS los resume por muestra) y se suman los que OBS solo muestra en el formulario.
+- El control largo-peso se aplica siempre: en OBS se puede desactivar por marea, pero esa elección no viaja en el archivo.
+- Una advertencia aceptada vale para ese registro y ese mensaje: si el dato cambia, hay que volver a aceptarla.
+- Resultado de las mareas reales: arrastre 15 errores y 96 advertencias; calamar 0 y 1439 (casi todas de ejemplares); palangre 5 y 35.
+
+**Para las fases 7 a 10:** el hallazgo trae el registro y el campo exactos. Hoy «Ir a corregir» abre el lance, la muestra o el día; llegar al ejemplar y al campo depende de los formularios nuevos.
+
 **Para la fase 7:** `crearRegistro` no asigna id a la ficha ni al informe, y al crear un lance de poteras agrega datos de arrastre.
 
-**Para la fase 11:** la consolidación todavía no guarda en las tablas definitivas lo de calamar, el historial ni las correcciones.
+**Para la fase 11:** la consolidación todavía admite advertencias sin aceptar, si se confirma, y no guarda en las tablas definitivas lo de calamar, el historial ni las correcciones.
 
 ## 5. Dependencias
 

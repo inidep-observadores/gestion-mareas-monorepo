@@ -363,11 +363,12 @@ const cargarTodo = async () => {
 
 const inferirModuloPorTabla = (tabla?: string): TabCorreccionId => {
   if (!tabla) return 'marea';
-  if (tabla.startsWith('imp_lances') || tabla === 'imp_capturas') return 'lances';
+  if (tabla.startsWith('imp_lances') || tabla === 'imp_capturas' || tabla === 'imp_jornadas_sin_pesca') return 'lances';
   if (tabla.startsWith('imp_muestras') || tabla === 'imp_submuestras') return 'muestras';
   if (tabla === 'imp_producciones' || tabla === 'imp_remanentes_produccion') return 'produccion';
   if (
     tabla === 'imp_fichas_buque' ||
+    tabla === 'imp_equipos_buque' ||
     tabla === 'imp_pozos_buque' ||
     tabla === 'imp_cajones_buque' ||
     tabla === 'imp_informes_marea' ||
@@ -392,7 +393,7 @@ const irARegistro = (h: HallazgoUbicado) => {
   }
 
   let muestraId = h.muestraId ?? null;
-  if (!muestraId && (h.tabla === 'imp_muestras' || h.tabla === 'imp_submuestras') && h.registroId) {
+  if (!muestraId && (h.tabla === 'imp_muestras') && h.registroId) {
     muestraId = h.registroId;
   }
 

@@ -50,12 +50,12 @@ export interface OrigenDeMarea {
     filas: Map<string, Record<string, any>[]>;
     /** Id de catálogo de OBS 2027 que corresponde a uno de SIGMA. `recibido` es el que traía ese dato en el archivo. */
     traducir: (entidad: EntidadCatalogo, sigmaId: string, recibido: string | undefined) => string;
-    /** La marea como llegó, para reconocer los datos que no cambiaron. */
-    recibida: any;
+    /** La marea como llegó, para reconocer los datos que no cambiaron. Solo hace falta para exportarla. */
+    recibida?: any;
 }
 
 export function armarMarea({ cabecera, filas, traducir, recibida }: OrigenDeMarea): any {
-    const recibidos = indexar(recibida);
+    const recibidos = recibida ? indexar(recibida) : new Map<string, Registro>();
     const porPadre = new Map<Nodo, Map<string, any[]>>();
     const hijosDe = (nodo: Nodo, id: string): any[] => {
         let grupos = porPadre.get(nodo);
@@ -94,7 +94,7 @@ export function armarMarea({ cabecera, filas, traducir, recibida }: OrigenDeMare
         return registro;
     };
     const marea = armar(ARBOL, 'marea', propiedadesDeLaMarea(), hijosDe(ARBOL, '')[0], cabecera.id);
-    recuperarIds(marea, recibida);
+    if (recibida) recuperarIds(marea, recibida);
     return marea;
 }
 

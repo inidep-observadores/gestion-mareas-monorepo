@@ -39,6 +39,20 @@
         >
           Advertencias ({{ validacion.advertencias.length }})
         </button>
+        <button
+          v-if="validacion.propias.length"
+          type="button"
+          title="Controles propios de SIGMA: no figuran en OBS 2027 ni impiden consolidar"
+          @click="filtroNivel = 'propias'"
+          :class="[
+            'px-3 py-1.5 rounded-lg text-xs font-bold transition-all',
+            filtroNivel === 'propias'
+              ? 'bg-info text-info-fg shadow-xs'
+              : 'bg-surface text-info border border-info/30 hover:bg-info/5',
+          ]"
+        >
+          Controles de SIGMA ({{ validacion.propias.length }})
+        </button>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
@@ -62,8 +76,12 @@
       No hay hallazgos para los filtros seleccionados.
     </div>
 
+    <p v-if="filtroNivel === 'propias'" class="text-xs text-text-muted">
+      Son controles adicionales de SIGMA que OBS 2027 no realiza. Se informan para su revisión: no necesitan aceptarse ni impiden consolidar.
+    </p>
+
     <!-- Tabla detallada de hallazgos -->
-    <div v-else class="overflow-x-auto rounded-xl border border-border bg-surface">
+    <div v-if="hallazgosFiltrados.length" class="overflow-x-auto rounded-xl border border-border bg-surface">
       <table class="min-w-full divide-y divide-border text-xs">
         <thead class="bg-surface-muted text-text-muted uppercase tracking-wider text-[11px]">
           <tr>
@@ -75,8 +93,8 @@
         </thead>
         <tbody class="divide-y divide-border bg-surface">
           <tr
-            v-for="(h, idx) in hallazgosFiltrados"
-            :key="`${h.codigo}-${h.registroId ?? idx}-${h.campo ?? ''}`"
+            v-for="(h, idx) in visibles"
+            :key="`${h.codigo}-${h.registroId}-${h.campo}-${idx}`"
             class="hover:bg-surface-muted/60 transition-colors"
           >
             <td class="px-4 py-3 align-top whitespace-nowrap">
@@ -86,7 +104,9 @@
                     'inline-flex w-fit items-center px-2 py-0.5 rounded-md font-mono font-bold text-[11px] border',
                     h.nivel === 'error'
                       ? 'bg-error/10 text-error border-error/20'
-                      : h.aceptada
+                      : filtroNivel === 'propias'
+                        ? 'bg-info/10 text-info border-info/20'
+                        : h.aceptada
                         ? 'bg-success/10 text-success border-success/20'
                         : 'bg-warning/10 text-warning border-warning/20',
                   ]"
@@ -128,7 +148,7 @@
                 Ir a corregir
               </Button>
               <Button
-                v-if="h.nivel === 'advertencia' && !h.aceptada && esPropietario"
+                v-if="h.nivel === 'advertencia' && filtroNivel !== 'propias' && !h.aceptada && esPropietario"
                 size="xs"
                 variant="outline"
                 :onClick="() => emit('aceptar-advertencia', h)"
@@ -140,11 +160,16 @@
         </tbody>
       </table>
     </div>
+
+    <div v-if="hallazgosFiltrados.length > visibles.length" class="flex flex-wrap items-center justify-center gap-3 text-xs text-text-muted">
+      <span>Se muestran {{ visibles.length }} de {{ hallazgosFiltrados.length }}</span>
+      <Button size="xs" variant="outline" :onClick="() => (limite += POR_PAGINA)">Mostrar más</Button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import SelectInput from '@/components/common/SelectInput.vue';
 import Button from '@/components/ui/Button.vue';
 import { fmtFechaUI, type HallazgoUbicado, type TabCorreccionId } from '../types/correccion.types';
@@ -153,6 +178,8 @@ const props = defineProps<{
   validacion: {
     errores: HallazgoUbicado[];
     advertencias: HallazgoUbicado[];
+    /** Controles propios de SIGMA, que no cuentan para consolidar. */
+    propias: HallazgoUbicado[];
     resumen: {
       totalErrores: number;
       totalAdvertencias: number;
@@ -168,9 +195,13 @@ const emit = defineEmits<{
   (e: 'aceptar-advertencia', hallazgo: HallazgoUbicado): void;
 }>();
 
-const filtroNivel = ref<'todos' | 'error' | 'advertencia'>('todos');
+const filtroNivel = ref<'todos' | 'error' | 'advertencia' | 'propias'>('todos');
 const filtroModulo = ref<string>('todos');
 const busqueda = ref('');
+
+// Una marea de calamar puede tener más de mil: se dibujan por partes
+const POR_PAGINA = 100;
+const limite = ref(POR_PAGINA);
 
 const opcionesModulo = [
   { value: 'todos', label: 'Todos los módulos' },
@@ -182,20 +213,21 @@ const opcionesModulo = [
 ];
 
 const hallazgosFiltrados = computed(() => {
-  const todos: HallazgoUbicado[] = [
-    ...props.validacion.errores,
-    ...props.validacion.advertencias,
-  ];
+  const { errores, advertencias, propias } = props.validacion;
+  const todos = filtroNivel.value === 'propias' ? propias : [...errores, ...advertencias];
   const q = busqueda.value.trim().toLowerCase();
 
   return todos.filter((h) => {
-    if (filtroNivel.value !== 'todos' && h.nivel !== filtroNivel.value) return false;
+    if (['error', 'advertencia'].includes(filtroNivel.value) && h.nivel !== filtroNivel.value) return false;
     if (filtroModulo.value !== 'todos' && h.modulo !== filtroModulo.value) return false;
     if (!q) return true;
     const texto = `${h.codigo} ${h.mensaje} ${h.etiqueta ?? ''} ${h.especieNombre ?? ''} ${h.fecha ?? ''} ${h.campo ?? ''}`.toLowerCase();
     return texto.includes(q);
   });
 });
+const visibles = computed(() => hallazgosFiltrados.value.slice(0, limite.value));
+
+watch([filtroNivel, filtroModulo, busqueda], () => (limite.value = POR_PAGINA));
 
 function nombreModulo(mod: TabCorreccionId): string {
   const mapa: Record<TabCorreccionId, string> = {

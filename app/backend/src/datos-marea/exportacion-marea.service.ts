@@ -11,13 +11,9 @@ import { armarMarea, claveDe, indexar, nombreDe, repetidos, ubicar } from './arm
 import { CatalogosDeExportacion } from './catalogos-exportacion';
 import { ConciliacionMareaService } from './conciliacion-marea.service';
 import { MomentoDe, correccionesNetas } from './correcciones-netas';
-import { ARBOL, CATALOGO_DE_CAMPO, EntidadCatalogo, Nodo, nombreDelegado } from './volcado-marea';
+import { ARBOL, CATALOGO_DE_CAMPO, EntidadCatalogo, nodosDe, nombreDelegado } from './volcado-marea';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-function modelosDe(nodo: Nodo): Nodo[] {
-    return [nodo, ...Object.values(nodo.hijos ?? {}).flatMap(modelosDe)];
-}
-
 const versionDeSigma = (): string => JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf-8')).version;
 
 const HORAS_ARGENTINA = 3;
@@ -84,7 +80,7 @@ export class ExportacionMareaService {
         recibida: any,
         ahora: Date,
     ): Promise<Omit<ArchivoMarea, 'firma'>> {
-        const nodos = modelosDe(ARBOL).filter((n) => n !== ARBOL.hijos!.correcciones);
+        const nodos = nodosDe(ARBOL).filter((n) => n !== ARBOL.hijos!.correcciones);
         const filas = new Map<string, any[]>();
         for (const { modelo } of nodos) filas.set(modelo, await (tx as any)[nombreDelegado(modelo)].findMany({ where: { loteId: lote.id } }));
         if (!filas.get(ARBOL.modelo)!.length) throw new NotFoundException('La marea no tiene datos para exportar.');

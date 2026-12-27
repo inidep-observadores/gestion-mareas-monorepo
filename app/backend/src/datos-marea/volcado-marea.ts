@@ -113,6 +113,11 @@ export const ARBOL: Nodo = {
     },
 };
 
+/** Un nodo con todos los que cuelgan de él. */
+export function nodosDe(nodo: Nodo): Nodo[] {
+    return [nodo, ...Object.values(nodo.hijos ?? {}).flatMap(nodosDe)];
+}
+
 /** Columnas que apuntan a un catálogo de SIGMA. */
 export const CATALOGO_DE_CAMPO: Record<string, EntidadCatalogo> = {
     especieId: 'especie',
