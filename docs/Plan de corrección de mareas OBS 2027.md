@@ -1,6 +1,6 @@
 # Plan: corrección de mareas de OBS 2027 en SIGMA
 
-**Estado:** en curso. Fases 0 a 9 hechas; la 10 (calamar), hecha y para revisión (ver «Avance»).
+**Estado:** en curso. Fases 0 a 9 hechas; la 10 (calamar), hecha y aprobada (ver «Avance»).
 **Fecha:** 26/12/2026. **Base:** SIGMA `e0544917`, OBS 2027 `0.43.0` (formato de archivo 4).
 
 El análisis inicial se hizo leyendo y comparando código y esquemas, sin ejecutar nada.
@@ -257,7 +257,7 @@ Probada en una base temporal: las tres mareas reales entran con todos sus datos 
 - Verificado: pruebas del motor, cada operación contra la base con el ejemplo y las tres mareas reales (hacer, deshacer, marea y archivo idénticos) y los formularios guardando sin cambios en los tres artes.
 - La migración `20261227120000_obs2027_operaciones` es nueva. Convierte las correcciones anteriores en operaciones de tipo «previa», que no se deshacen.
 
-**Fase 10 (27/12/2026): calamar. Para revisión.**
+**Fase 10 (27/12/2026): calamar. Aprobada.**
 
 - **Lance (`FormLancePotera`):** disposición de OBS 2027, con blocks por clasificación, otro peso de block, otras especies, descarte de producción, profundidades, cálculos, minimapa y validación en vivo.
 - **Lista de lances:** por día, con los días sin pesca entre los lances, «Día sin pesca» y «Completar días» (`FormJornada`).
