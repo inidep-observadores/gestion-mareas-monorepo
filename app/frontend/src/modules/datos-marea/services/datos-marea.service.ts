@@ -1,5 +1,5 @@
 import httpClient from '@/config/http/http.client';
-import type { ConciliacionLote, EquivalenciaItem, ResultadoIngestaMarea } from '../types/importacion.types';
+import type { ArchivoExportado, ConciliacionLote, EquivalenciaItem, ResultadoIngestaMarea } from '../types/importacion.types';
 
 const datosMareaService = {
     listarLotes: async (estado?: string) => {
@@ -226,14 +226,13 @@ const datosMareaService = {
         return data;
     },
 
-    descargarJsonConsolidado: async (mareaId: string, nombreArchivo = 'marea.json') => {
-        const { data } = await httpClient.get(`/datos-marea/marea/${mareaId}/exportar-json`, {
-            responseType: 'blob',
-        });
-        const url = window.URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    /** Descarga la marea en el formato de OBS 2027, firmada y con lo corregido. */
+    exportarMarea: async (loteId: string) => {
+        const { data } = await httpClient.get<ArchivoExportado>(`/datos-marea/lotes/${loteId}/exportar`);
+        const url = window.URL.createObjectURL(new Blob([data.texto], { type: 'application/json' }));
         const link = document.createElement('a');
         link.href = url;
-        link.setAttribute('download', nombreArchivo);
+        link.setAttribute('download', data.nombre);
         document.body.appendChild(link);
         link.click();
         link.remove();

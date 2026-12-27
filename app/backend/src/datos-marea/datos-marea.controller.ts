@@ -23,6 +23,7 @@ import { ConciliacionMareaService } from './conciliacion-marea.service';
 import { ValidacionMareaService } from './validacion-marea.service';
 import { CorreccionMareaService } from './correccion-marea.service';
 import { ConsolidacionMareaService } from './consolidacion-marea.service';
+import { ExportacionMareaService } from './exportacion-marea.service';
 import { InformeWordService } from './reports/informe-word.service';
 import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
 import { ConciliarCatalogosDto, ImportarMareaOpcionesDto } from './dto/importar-marea.dto';
@@ -49,6 +50,7 @@ export class DatosMareaController {
         private readonly validacionService: ValidacionMareaService,
         private readonly correccionService: CorreccionMareaService,
         private readonly consolidacionService: ConsolidacionMareaService,
+        private readonly exportacionService: ExportacionMareaService,
         private readonly informeWordService: InformeWordService,
         private readonly reciboOtolitosService: ReciboOtolitosService,
     ) {}
@@ -279,16 +281,9 @@ export class DatosMareaController {
         return this.consolidacionService.reabrirCorreccion(loteId, dto.motivo, user.id);
     }
 
-    @Get('marea/:mareaId/exportar-json')
-    async exportarJson(
-        @Param('mareaId', ParseUUIDPipe) mareaId: string,
-        @Res() res: Response,
-    ) {
-        const json = await this.consolidacionService.exportarMareaJson(mareaId);
-        const filename = `SIGMA_${json.marea.anioInidep}-${json.marea.numeroInidep}.marea.json`;
-        res.setHeader('Content-Type', 'application/json; charset=utf-8');
-        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-        return res.send(JSON.stringify(json, null, 2));
+    @Get('lotes/:loteId/exportar')
+    exportarMarea(@Param('loteId', ParseUUIDPipe) loteId: string, @GetUser() user: User) {
+        return this.exportacionService.exportar(loteId, user);
     }
 
     @Get('marea/:mareaId/informe-word')

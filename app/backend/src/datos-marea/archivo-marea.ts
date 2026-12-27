@@ -4,6 +4,7 @@ import addFormats from 'ajv-formats';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import type { EntidadCatalogo } from './volcado-marea';
 
 /**
  * Lectura y verificación del archivo de marea de OBS 2027 (`obs2027.marea`), sin tocar la base.
@@ -12,6 +13,8 @@ import * as path from 'path';
 export const FORMATO = 'obs2027.marea';
 /** La versión 1 no lleva firma: no se puede saber si el archivo es el que exportó OBS 2027. */
 const VERSION_MINIMA = 2;
+/** La que escribe SIGMA, aunque la marea haya llegado en una anterior. */
+export const VERSION_ACTUAL = 5;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface ArchivoMarea {
@@ -24,7 +27,20 @@ export interface ArchivoMarea {
     firma: string;
 }
 
+/** Los catálogos que recibió una marea, cada fila con su equivalente en SIGMA (null: falta conciliar). */
+export type CatalogosDelLote = ArchivoMarea['catalogos'];
+
+export const CLAVE_DEL_ARCHIVO: Record<EntidadCatalogo, 'especies' | 'puertos' | 'artes' | 'productos'> = {
+    especie: 'especies',
+    puerto: 'puertos',
+    arte: 'artes',
+    producto: 'productos',
+};
+
 let validadores: Map<number, ValidateFunction> | undefined;
+
+/** El JSON Schema de la última versión del formato. */
+export const esquemaActual = (): any => JSON.parse(fs.readFileSync(path.join(__dirname, 'schemas', 'marea.schema.json'), 'utf-8'));
 
 /** Un validador por versión del formato: el número lo dice el propio esquema. */
 function validadoresPorVersion(): Map<number, ValidateFunction> {
@@ -91,18 +107,29 @@ export function leerArchivoDeMarea(buffer: Buffer, clave: string | undefined): A
     if (!firmaValida(archivo, clave)) {
         throw new BadRequestException('El archivo está dañado o fue modificado después de exportarlo. Solicite que lo exporten nuevamente desde OBS 2027.');
     }
-    validar(archivo);
-    const errores = (validar.errors ?? []).filter((e) => !esCodigoFueraDeLista(e));
+    const errores = erroresDeFormato(archivo);
     if (errores.length) {
         const detalles = errores.slice(0, 5).map((e) => `${e.instancePath || '/'} ${e.message}`).join('; ');
         throw new BadRequestException(`El archivo no cumple el formato ${archivo.version} de OBS 2027: ${detalles}`);
     }
-    verificarReferencias(archivo);
+    const problema = problemaDeReferencias(archivo);
+    if (problema?.tipo === 'repetido') {
+        throw new BadRequestException(`El archivo tiene registros repetidos en «${problema.dato}» (${problema.id}).`);
+    }
+    if (problema) {
+        throw new BadRequestException(`El archivo está incompleto: «${problema.dato}» apunta a un registro que no contiene (${problema.id}).`);
+    }
     return archivo;
 }
 
+export function erroresDeFormato(archivo: { version: number }): ErrorObject[] {
+    const validar = validadoresPorVersion().get(archivo.version)!;
+    validar(archivo);
+    return (validar.errors ?? []).filter((e) => !esCodigoFueraDeLista(e));
+}
+
 /** Los identificadores no se repiten y todo lo que apunta a otro registro lo encuentra dentro del archivo. */
-function verificarReferencias({ catalogos, marea }: ArchivoMarea): void {
+export function problemaDeReferencias({ catalogos, marea }: ArchivoMarea): { tipo: 'repetido' | 'falta'; dato: string; id: string } | null {
     const ids = (filas: any[]) => new Set<string>(filas.map((f) => f.id));
     const lances = marea.etapas.flatMap((e: any) => e.lances);
     const destinos: Record<string, Set<string>> = {
@@ -119,18 +146,19 @@ function verificarReferencias({ catalogos, marea }: ArchivoMarea): void {
         lanceId: ids(lances),
     };
     const vistos = new Map<string, Set<string>>();
+    let problema: ReturnType<typeof problemaDeReferencias> = null;
 
     const recorrer = (fila: any, parte: string) => {
         if (fila.id) {
             const deLaParte = vistos.get(parte) ?? vistos.set(parte, new Set()).get(parte)!;
-            if (deLaParte.has(fila.id)) throw new BadRequestException(`El archivo tiene registros repetidos en «${parte}» (${fila.id}).`);
+            if (deLaParte.has(fila.id)) problema ??= { tipo: 'repetido', dato: parte, id: fila.id };
             deLaParte.add(fila.id);
         }
         for (const [clave, valor] of Object.entries<any>(fila)) {
             if (Array.isArray(valor)) valor.filter((v) => v && typeof v === 'object').forEach((v) => recorrer(v, clave));
             else if (valor && typeof valor === 'object') recorrer(valor, clave);
             else if (valor && destinos[clave] && !destinos[clave].has(valor)) {
-                throw new BadRequestException(`El archivo está incompleto: «${parte}.${clave}» apunta a un registro que no contiene (${valor}).`);
+                problema ??= { tipo: 'falta', dato: `${parte}.${clave}`, id: valor };
             }
         }
     };
@@ -138,6 +166,7 @@ function verificarReferencias({ catalogos, marea }: ArchivoMarea): void {
     const { cambios: _c, correcciones: _k, ...datos } = marea;
     recorrer(datos, 'marea');
     for (const arteId of marea.artes) {
-        if (!destinos.arteId.has(arteId)) throw new BadRequestException(`El archivo está incompleto: falta el arte de pesca ${arteId}.`);
+        if (!destinos.arteId.has(arteId)) problema ??= { tipo: 'falta', dato: 'marea.artes', id: arteId };
     }
+    return problema;
 }

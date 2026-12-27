@@ -43,3 +43,9 @@ export interface EquivalenciaItem {
     obsUuid: string;
     sigmaId: string;
 }
+
+/** Espejo de exportacion-marea.service.ts (backend). */
+export interface ArchivoExportado {
+    nombre: string;
+    texto: string;
+}

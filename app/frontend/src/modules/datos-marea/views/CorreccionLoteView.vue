@@ -55,8 +55,8 @@
             Reabrir corrección
           </Button>
 
-          <Button v-if="detalle.lote.estado === 'CONSOLIDADO'" size="sm" variant="soft" :onClick="exportarJson">
-            Exportar .marea.json
+          <Button v-if="puedeExportar" size="sm" variant="soft" :disabled="exportando" :onClick="exportarMarea">
+            {{ exportando ? 'Exportando…' : 'Exportar a OBS 2027' }}
           </Button>
 
           <Button v-if="detalle.lote.estado === 'CONSOLIDADO'" size="sm" variant="primary" :onClick="descargarInformeWord">
@@ -272,6 +272,7 @@ import BaseModal from '@/components/common/BaseModal.vue';
 import ConfirmationDialog from '@/components/common/ConfirmationDialog.vue';
 import Button from '@/components/ui/Button.vue';
 import { useAuthStore } from '@/modules/auth/stores/auth.store';
+import { ValidRoles } from '@/modules/auth/interfaces/roles.enum';
 import datosMareaService from '../services/datos-marea.service';
 import PanelConciliacion from '../components/PanelConciliacion.vue';
 import TabValidacion from '../components/TabValidacion.vue';
@@ -299,6 +300,7 @@ const modalAdvAbierto = ref(false);
 const advSeleccionada = ref<HallazgoUbicado | null>(null);
 const comentarioAdv = ref('');
 
+const exportando = ref(false);
 const modalReabrir = ref(false);
 const motivoReapertura = ref('');
 
@@ -338,6 +340,14 @@ const puedeConciliar = computed(
 );
 const puedeEditar = computed(
   () => esPropietario.value && detalle.value?.lote?.estado === 'EN_CORRECCION' && !sinConciliar.value,
+);
+
+// Durante la corrección y ya consolidada: quien la tiene tomada, un coordinador o un administrador
+const puedeExportar = computed(
+  () =>
+    (esPropietario.value || authStore.user?.roles.some((rol) => rol === ValidRoles.admin || rol === ValidRoles.coordinador)) &&
+    !sinConciliar.value &&
+    !['REEMPLAZADO', 'DESESTIMADO'].includes(detalle.value?.lote?.estado),
 );
 
 const cargarTodo = async () => {
@@ -488,13 +498,15 @@ const confirmarReabrir = async () => {
   }
 };
 
-const exportarJson = async () => {
-  if (!detalle.value) return;
+const exportarMarea = async () => {
+  exportando.value = true;
   try {
-    const m = detalle.value.lote.marea;
-    await datosMareaService.descargarJsonConsolidado(m.id, `SIGMA_${m.anioMarea}-${m.nroMarea}.marea.json`);
+    await datosMareaService.exportarMarea(loteId.value);
+    toast.success('Marea exportada. El archivo puede importarse en OBS 2027.');
   } catch (error: any) {
-    toast.error(error?.message || 'No se pudo exportar el JSON.');
+    toast.error(error?.message || 'No se pudo exportar la marea.');
+  } finally {
+    exportando.value = false;
   }
 };
 

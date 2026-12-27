@@ -7,6 +7,7 @@ import { ConciliacionMareaService } from './conciliacion-marea.service';
 import { ValidacionMareaService } from './validacion-marea.service';
 import { CorreccionMareaService } from './correccion-marea.service';
 import { ConsolidacionMareaService } from './consolidacion-marea.service';
+import { ExportacionMareaService } from './exportacion-marea.service';
 import { MapaGraficoService } from './reports/mapa-grafico.service';
 import { InformeWordService } from './reports/informe-word.service';
 import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
@@ -20,6 +21,7 @@ import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
         ValidacionMareaService,
         CorreccionMareaService,
         ConsolidacionMareaService,
+        ExportacionMareaService,
         MapaGraficoService,
         InformeWordService,
         ReciboOtolitosService,

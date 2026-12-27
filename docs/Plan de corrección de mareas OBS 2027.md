@@ -220,9 +220,22 @@ También se corrigió la semilla de especies: emparejaba por nombre vulgar y fun
 - **Reenvíos**: solo se rechaza un archivo repetido si su lote sigue vigente. Confirmar una cabecera distinta exige un motivo.
 - Migración `20261226230000_obs2027_correcciones`, con las tablas `correcciones` e `imp_correcciones`.
 
-Probada en una base temporal: las tres mareas reales entran con todos sus datos (22.673, 39.331 y 6.740 valores, contados contra el archivo). **Falta** aplicar la migración en la base de desarrollo.
+Probada en una base temporal: las tres mareas reales entran con todos sus datos (22.673, 39.331 y 6.740 valores, contados contra el archivo). La migración se aplicó en la base de desarrollo el 26/12/2026, después de un respaldo (`BKP-2026-12-26-DEV-antes-de-correcciones.dump`).
 
-**Para la fase 5:** al exportar por segunda vez hay que combinar las correcciones recibidas (`imp_correcciones`) con las nuevas en un solo resultado neto. La consolidación todavía no guarda las tablas de calamar, el historial ni las correcciones (fase 11).
+**Fase 5 (exportación), terminada el 26/12/2026.**
+
+- Un solo exportador (`exportacion-marea.service.ts`, `GET datos-marea/lotes/:loteId/exportar`), durante la corrección y ya consolidada. Sale siempre del área de trabajo, que se conserva al consolidar: por eso no depende de lo que la consolidación todavía no guarda.
+- Recorre el árbol de la importación en sentido inverso, con las claves del contrato. Versión 5, `aplicacion.nombre: "SIGMA"`, firmado, con el id de OBS y el año, número y buque de SIGMA.
+- `correcciones` sale de **comparar con el archivo original** guardado en `uploads/mareas`, no de sumar el registro de cambios. Si ese archivo falta o cambió, no se exporta: `uploads` tiene que estar en las copias de seguridad (la copia de la base no lo incluye).
+- En una segunda corrección se parte de lo que entregó el observador. Si después cambió un dato ya corregido, cuenta su valor.
+- Las tallas que SIGMA reescribe se reconocen por muestra y talla, y vuelven con su id: no figuran como baja y alta.
+- Cada lote guarda con qué fila de SIGMA se correspondió cada una de OBS (`sigmaId` en `catalogos_originales`), para volver igual aunque las equivalencias generales cambien.
+- Lo que OBS no podría importar (datos obligatorios vacíos, repetidos, referencias a algo borrado) se informa al exportar, con el lance. Una especie elegida en SIGMA necesita código INIDEP.
+- Verificado con el ejemplo y las tres mareas reales: ida y vuelta idéntica, corregida, segunda vuelta, y con el importador real de OBS 2027 (reemplaza la marea correcta y no duplica catálogos).
+
+**Para la fase 7:** `crearRegistro` no asigna id a la ficha ni al informe, y al crear un lance de poteras agrega datos de arrastre.
+
+**Para la fase 11:** la consolidación todavía no guarda en las tablas definitivas lo de calamar, el historial ni las correcciones.
 
 ## 5. Dependencias
 

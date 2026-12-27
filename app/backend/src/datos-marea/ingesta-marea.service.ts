@@ -7,10 +7,10 @@ import { LoteEstado, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MareaEstado } from '../mareas/mareas.constants';
 import { ValidacionMareaService } from './validacion-marea.service';
-import { ConciliacionMareaService, normalizarTexto } from './conciliacion-marea.service';
+import { ConciliacionMareaService, esElMismoBuque } from './conciliacion-marea.service';
 import { ImportarMareaOpcionesDto } from './dto/importar-marea.dto';
-import { ArchivoMarea, leerArchivoDeMarea } from './archivo-marea';
-import { nombreDelegado, volcarMarea } from './volcado-marea';
+import { ArchivoMarea, CLAVE_DEL_ARCHIVO, CatalogosDelLote, leerArchivoDeMarea } from './archivo-marea';
+import { EntidadCatalogo, nombreDelegado, volcarMarea } from './volcado-marea';
 
 export interface ResumenIngesta {
     etapas: number;
@@ -122,6 +122,12 @@ export class IngestaMareaService {
                 equivalencias.producto.set(id, producto.id);
             }
 
+            // Con qué se correspondió cada fila: las equivalencias generales pueden cambiar y la marea tiene que volver igual
+            const catalogosDelLote: CatalogosDelLote = { ...data.catalogos };
+            for (const [entidad, clave] of Object.entries(CLAVE_DEL_ARCHIVO) as [EntidadCatalogo, keyof CatalogosDelLote][]) {
+                catalogosDelLote[clave] = data.catalogos[clave].map((f) => ({ ...f, sigmaId: equivalencias[entidad].get(f.id) ?? null }));
+            }
+
             const archivo = await tx.mareaArchivo.create({
                 data: {
                     mareaId,
@@ -152,7 +158,7 @@ export class IngestaMareaService {
                     generadoEn: new Date(data.generado),
                     estado: marea.estadoActual.codigo === MareaEstado.EN_CORRECCION ? LoteEstado.EN_CORRECCION : LoteEstado.RECIBIDO,
                     motivoDiferenciaCabecera: diferenciasCabecera.length ? opciones.motivoDiferenciaCabecera!.trim() : null,
-                    catalogosOriginales: data.catalogos as Prisma.InputJsonValue,
+                    catalogosOriginales: catalogosDelLote as Prisma.InputJsonValue,
                     obsMareaId: data.marea.id,
                     especiesFrecuentes: data.marea.especiesFrecuentes ?? [],
                 },
@@ -255,9 +261,7 @@ export class IngestaMareaService {
         }
         // El catálogo puede traer más de un buque: el de la marea es el que ella indica
         const buque = catalogos.buques.find((b) => b.id === recibida.buqueId);
-        const mismaMatricula = normalizarTexto(buque.matricula) === normalizarTexto(marea.buque.matricula);
-        const mismoNombre = normalizarTexto(buque.nombre) === normalizarTexto(marea.buque.nombreBuque);
-        if (!mismaMatricula && !mismoNombre) {
+        if (!esElMismoBuque(buque, marea.buque)) {
             diferencias.push(
                 `Buque: el archivo dice ${buque.nombre} (${buque.matricula ?? 'sin matrícula'}) y SIGMA, ${marea.buque.nombreBuque} (${marea.buque.matricula ?? 'sin matrícula'})`,
             );

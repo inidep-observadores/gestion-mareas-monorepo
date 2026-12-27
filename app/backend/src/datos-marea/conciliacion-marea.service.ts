@@ -1,8 +1,8 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { LoteEstado } from '@prisma/client';
+import { LoteEstado, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConciliarCatalogosDto } from './dto/importar-marea.dto';
-import { ArchivoMarea } from './archivo-marea';
+import { ArchivoMarea, CLAVE_DEL_ARCHIVO, CatalogosDelLote } from './archivo-marea';
 import { EntidadCatalogo, Equivalencias, TABLA_ARTES, modeloDeTabla } from './volcado-marea';
 
 /** Fila del catálogo de OBS 2027 sin equivalente en SIGMA, con lo necesario para que el usuario la reconozca. */
@@ -26,12 +26,12 @@ export function normalizarTexto(valor?: string | null): string {
     return (valor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
 }
 
-const CLAVE_DEL_ARCHIVO: Record<EntidadCatalogo, 'especies' | 'puertos' | 'artes' | 'productos'> = {
-    especie: 'especies',
-    puerto: 'puertos',
-    arte: 'artes',
-    producto: 'productos',
-};
+/** Alcanza con que coincida la matrícula o el nombre. */
+export function esElMismoBuque(obs: { nombre: string; matricula: string | null }, sigma: { nombreBuque: string; matricula: string | null }): boolean {
+    return (
+        normalizarTexto(obs.matricula) === normalizarTexto(sigma.matricula) || normalizarTexto(obs.nombre) === normalizarTexto(sigma.nombreBuque)
+    );
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const DESCRIBIR: Record<EntidadCatalogo, (fila: any) => { descripcion: string; clave: string | null }> = {
@@ -94,7 +94,7 @@ export class ConciliacionMareaService {
             _count: { _all: true },
         });
         const recordadas = await this.prisma.catalogoEquivalencia.findMany({ where: { obsUuid: { in: grupos.map((g) => g.obsUuid) } } });
-        const catalogos = lote.catalogosOriginales as unknown as ArchivoMarea['catalogos'];
+        const catalogos = lote.catalogosOriginales as unknown as CatalogosDelLote;
 
         const pendientes: PendienteConciliacion[] = grupos
             .map((g) => {
@@ -154,7 +154,7 @@ export class ConciliacionMareaService {
         for (const entidad of new Set(dto.equivalencias.map((e) => e.entidad))) {
             validos.set(entidad, new Set((await this.opcionesDe(entidad, lote.mareaId)).map((o) => o.id)));
         }
-        const catalogos = lote.catalogosOriginales as unknown as ArchivoMarea['catalogos'];
+        const catalogos = lote.catalogosOriginales as unknown as CatalogosDelLote;
 
         await this.prisma.$transaction(
             async (tx) => {
@@ -181,6 +181,7 @@ export class ConciliacionMareaService {
 
                     // El producto de una marea no le sirve a otra
                     const fila = catalogos[CLAVE_DEL_ARCHIVO[entidad]].find((f) => f.id === obsUuid);
+                    fila.sigmaId = sigmaId;
                     const esPropio = entidad === 'producto' && (await tx.productoPesquero.findUnique({ where: { id: sigmaId } }))?.propio;
                     if (esPropio) continue;
                     const claveNatural = DESCRIBIR[entidad](fila).clave ?? DESCRIBIR[entidad](fila).descripcion;
@@ -190,6 +191,7 @@ export class ConciliacionMareaService {
                         update: { sigmaId, claveNatural },
                     });
                 }
+                await tx.loteImportacion.update({ where: { id: loteId }, data: { catalogosOriginales: catalogos as Prisma.InputJsonValue } });
             },
             { timeout: 60_000 },
         );

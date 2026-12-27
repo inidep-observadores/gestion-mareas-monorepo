@@ -11,7 +11,7 @@ export type EntidadCatalogo = 'especie' | 'puerto' | 'arte' | 'producto';
 /** Identificador de OBS 2027 → identificador de SIGMA, por catálogo. */
 export type Equivalencias = Record<EntidadCatalogo, Map<string, string>>;
 
-interface Nodo {
+export interface Nodo {
     modelo: Prisma.ModelName;
     /** Columna que lleva el identificador del registro que lo contiene. */
     padre?: string;
@@ -19,72 +19,102 @@ interface Nodo {
     afuera?: string[];
     /** Los identificadores de catálogo quedan como vinieron (historiales). */
     sinTraducir?: boolean;
+    /** Orden de los registros en el archivo, como los escribe OBS 2027. Sin indicarlo, por id. */
+    orden?: string[];
+    /** Datos que no se repiten entre los registros de un mismo contenedor: OBS 2027 rechaza el archivo si pasa. */
+    unico?: string[];
+    /** Al guardar se borran y se crean de nuevo: el registro se reconoce por su clave única y no por su id. */
+    seReescribe?: boolean;
     hijos?: Record<string, Nodo>;
 }
 
-const ARBOL: Nodo = {
+export const ARBOL: Nodo = {
     modelo: 'ImpMareaDatos',
     // Año, número y buque son los de la marea de SIGMA; el resto se guarda en el lote y en imp_mareas_artes
     afuera: ['id', 'anioInidep', 'numeroInidep', 'buqueId', 'artes', 'especiesFrecuentes'],
     hijos: {
         productos: {
             modelo: 'ImpMareaProducto',
-            hijos: { categoriasBlock: { modelo: 'ImpCategoriaBlock', padre: 'mareaProductoId' } },
+            unico: ['especieId', 'productoId', 'factorConversionX100'],
+            hijos: { categoriasBlock: { modelo: 'ImpCategoriaBlock', padre: 'mareaProductoId', unico: ['categoria'] } },
         },
-        redes: { modelo: 'ImpRed' },
+        redes: { modelo: 'ImpRed', unico: ['nombre'] },
         palangres: { modelo: 'ImpPalangre' },
-        poteras: { modelo: 'ImpArtePoteras', hijos: { lamparas: { modelo: 'ImpLamparaPotera' } } },
+        poteras: {
+            modelo: 'ImpArtePoteras',
+            hijos: { lamparas: { modelo: 'ImpLamparaPotera', orden: ['ubicacion', 'orden'], unico: ['ubicacion', 'orden'] } },
+        },
         etapas: {
             modelo: 'ImpEtapaObservada',
+            orden: ['numero'],
+            unico: ['numero'],
             hijos: {
                 lances: {
                     modelo: 'ImpLance',
                     padre: 'etapaId',
+                    orden: ['nroLance'],
+                    unico: ['nroLance'],
                     hijos: {
                         arrastre: { modelo: 'ImpLanceArrastre', padre: 'lanceId' },
                         palangre: { modelo: 'ImpLancePalangre', padre: 'lanceId' },
                         potera: { modelo: 'ImpLancePotera', padre: 'lanceId' },
-                        capturas: { modelo: 'ImpCaptura', padre: 'lanceId', afuera: ['calculado'] },
+                        capturas: { modelo: 'ImpCaptura', padre: 'lanceId', afuera: ['calculado'], orden: ['numeroOrden'], unico: ['especieId'] },
                         muestras: {
                             modelo: 'ImpMuestra',
                             padre: 'lanceId',
+                            orden: ['numeroOrden'],
+                            unico: ['numeroOrden'],
                             hijos: {
-                                frecuencias: { modelo: 'ImpMuestraDetalleTalla', padre: 'muestraId' },
-                                frecuenciasEstadio: { modelo: 'ImpMuestraDetalleEstadio', padre: 'muestraId' },
+                                frecuencias: {
+                                    modelo: 'ImpMuestraDetalleTalla',
+                                    padre: 'muestraId',
+                                    orden: ['tallaX10'],
+                                    unico: ['tallaX10'],
+                                    seReescribe: true,
+                                },
+                                frecuenciasEstadio: {
+                                    modelo: 'ImpMuestraDetalleEstadio',
+                                    padre: 'muestraId',
+                                    orden: ['tallaX10', 'sexo', 'estadio'],
+                                    unico: ['tallaX10', 'sexo', 'estadio'],
+                                    seReescribe: true,
+                                },
                                 ejemplares: {
                                     modelo: 'ImpSubmuestra',
                                     padre: 'muestraId',
+                                    orden: ['nroEjemplar'],
+                                    unico: ['nroEjemplar'],
                                     hijos: { contenidoGastrico: { modelo: 'ImpItemContenidoGastrico', padre: 'ejemplarId' } },
                                 },
                             },
                         },
                     },
                 },
-                produccion: { modelo: 'ImpProduccion', padre: 'etapaId' },
-                jornadasSinPesca: { modelo: 'ImpJornadaSinPesca', padre: 'etapaId' },
+                produccion: { modelo: 'ImpProduccion', padre: 'etapaId', orden: ['fecha', 'numeroOrden'] },
+                jornadasSinPesca: { modelo: 'ImpJornadaSinPesca', padre: 'etapaId', orden: ['fecha'], unico: ['fecha'] },
             },
         },
-        remanentes: { modelo: 'ImpRemanenteProduccion' },
+        remanentes: { modelo: 'ImpRemanenteProduccion', orden: ['fecha', 'especieId'], unico: ['fecha', 'especieId'] },
         ficha: { modelo: 'ImpFichaBuque' },
         equipos: { modelo: 'ImpEquipoBuque' },
         pozos: {
             modelo: 'ImpPozoBuque',
             hijos: {
-                piezas: { modelo: 'ImpPiezaPozo', padre: 'pozoId' },
+                piezas: { modelo: 'ImpPiezaPozo', padre: 'pozoId', orden: ['orden'] },
                 cotas: { modelo: 'ImpCotaPozo', padre: 'pozoId' },
                 croquis: { modelo: 'ImpCroquisPozo', padre: 'pozoId' },
             },
         },
         cajones: { modelo: 'ImpCajonBuque' },
         informe: { modelo: 'ImpInformeMarea' },
-        bitacora: { modelo: 'ImpNotaBitacora' },
+        bitacora: { modelo: 'ImpNotaBitacora', orden: ['fecha'], unico: ['fecha'] },
         cambios: { modelo: 'ImpCambioDato', sinTraducir: true },
         correcciones: { modelo: 'ImpCorreccion', sinTraducir: true },
     },
 };
 
 /** Columnas que apuntan a un catálogo de SIGMA. */
-const CATALOGO_DE_CAMPO: Record<string, EntidadCatalogo> = {
+export const CATALOGO_DE_CAMPO: Record<string, EntidadCatalogo> = {
     especieId: 'especie',
     especieObjetivoId: 'especie',
     puertoZarpadaId: 'puerto',
@@ -100,10 +130,13 @@ interface Modelo {
     tipos: Map<string, string>;
 }
 
-const modelos = new Map<string, Modelo>(
+export const modelos = new Map<string, Modelo>(
     Prisma.dmmf.datamodel.models.map((m) => [
         m.name,
-        { tabla: m.dbName ?? m.name, tipos: new Map(m.fields.filter((f) => f.kind !== 'object').map((f) => [f.name, f.type])) },
+        {
+            tabla: m.dbName ?? m.name,
+            tipos: new Map(m.fields.filter((f) => f.kind !== 'object').map((f) => [f.name, f.type])),
+        },
     ]),
 );
 
