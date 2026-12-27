@@ -63,7 +63,7 @@ export const registrosDe = (lote: any): any[] => (lote.producciones ?? []).map((
 export function lancesDe(lote: any): any[] {
   return (lote.lances ?? []).map((l: any) => {
     const p = (lote.lancesPalangre ?? []).find((x: any) => x.lanceId === l.id || x.id === l.id);
-    return { ...l, fecha: dia(l.fecha), fechaFin: dia(l.fechaFin) || null, palangre: p ?? null };
+    return { ...l, fecha: dia(l.fecha), fechaFin: dia(l.fechaFin) || null, palangre: p ? { ...p, fechaVirado: dia(p.fechaVirado) || null } : null };
   });
 }
 

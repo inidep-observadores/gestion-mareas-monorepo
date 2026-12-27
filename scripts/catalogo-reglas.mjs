@@ -64,6 +64,18 @@ for (const linea of md.split('\n')) {
   }
 }
 reglas['BR-MAR-000'] = { area: AREAS.MAR, texto: 'La marea importada debe tener sus datos generales.', niveles: ['error'] };
+// Reglas generales: su área no se toma del catálogo (casi todas son de uso del programa), pero estas dos acompañan hallazgos
+reglas['BR-GEN-003'] = {
+  area: 'Consistencia de la marea',
+  texto:
+    'Controles de la marea completa que no tienen una regla propia: la marea debe tener fecha de fin, etapas, lances y muestras; cada etapa, capitán y al menos un lance; cada lance, captura; cada especie y producto de la marea, registros de producción (salvo en poteras); y el buque, su ficha y los textos del informe final. Solo la falta de etapas es un error; lo demás son advertencias.',
+  niveles: ['error', 'advertencia'],
+};
+reglas['BR-GEN-010'] = {
+  area: 'Carga de datos',
+  texto: 'Un campo numérico admite un número o una cuenta (+ − × ÷ y paréntesis), con coma o punto decimal. Lo escrito tiene que poder resolverse en un número que entre en el campo.',
+  niveles: ['error'],
+};
 
 mkdirSync(dirname(DESTINO), { recursive: true });
 writeFileSync(

@@ -4,13 +4,16 @@ import { fmtFecha } from '../types/correccion.types';
 import { catalogos } from './catalogos';
 import type { Combinacion, EjemplarEntrada, LanceEnLista } from './tipos';
 
+/** En palangre la captura cuenta para el día del virado: la fecha, como las demás. */
+const conVirado = (p: any) => (p ? { ...p, fechaVirado: fmtFecha(p.fechaVirado) || null } : p);
+
 export function lancesDe(lote: any): LanceEnLista[] {
   return (lote.lances ?? [])
     .map((l: any) => ({
       ...l,
       fecha: fmtFecha(l.fecha),
       fechaFin: fmtFecha(l.fechaFin) || null,
-      palangre: (lote.lancesPalangre ?? []).find((p: any) => p.lanceId === l.id),
+      palangre: conVirado((lote.lancesPalangre ?? []).find((p: any) => p.lanceId === l.id)),
       capturas: (lote.capturas ?? []).filter((c: any) => c.lanceId === l.id),
     }))
     .sort((a: any, b: any) => a.nroLance - b.nroLance);

@@ -1,6 +1,6 @@
 # Plan: corrección de mareas de OBS 2027 en SIGMA
 
-**Estado:** en curso. Fases 0 a 7 hechas; la 8, en curso (ver «Avance»).
+**Estado:** en curso. Fases 0 a 9 hechas; la 10 (calamar), en curso (ver «Avance»).
 **Fecha:** 26/12/2026. **Base:** SIGMA `e0544917`, OBS 2027 `0.43.0` (formato de archivo 4).
 
 El análisis inicial se hizo leyendo y comparando código y esquemas, sin ejecutar nada.
@@ -300,7 +300,7 @@ No se consultaron por separado. Si no está de acuerdo con alguno, se cambia ant
 - Probado sobre una base temporal con las mareas de prueba: editar, alta con alta continua, salto desde un hallazgo, descarte, claro, oscuro y móvil (en móvil la grilla de captura se desplaza en horizontal).
 - No se incluye: ventana de escala Beaufort, presión en mmHg, altas de red sin salir del formulario, croquis, cubicador ni voz.
 
-**Fase 8, segundo tramo (27/12/2026): marea, etapa, red, muestra y submuestra. Pendiente de su aprobación.**
+**Fase 8, segundo tramo (27/12/2026): marea, etapa, red, muestra y submuestra. Aprobado.**
 
 - Formularios `FormMarea`, `FormEtapa`, `FormRed`, `FormMuestra` (con estadíos y muestra armada por ejemplares) y `FormSubmuestra` (con contenido gástrico), con la disposición de OBS 2027. Reemplazan a los modales anteriores de muestra y submuestra, que se quitaron.
 - «Ir a corregir» abre la marea, la etapa, la red, la muestra o el ejemplar señalado y enfoca el campo.
@@ -309,7 +309,7 @@ No se consultaron por separado. Si no está de acuerdo con alguno, se cambia ant
 - Probado sobre la base temporal: abrir los cinco formularios, guardar una muestra con su submuestra y contenido, salto hasta el ejemplar, «Nº de redes» con tangones, y la muestra en claro, oscuro y móvil (las grillas se desplazan en horizontal).
 - Sin probar en pantalla: guardar marea, etapa y red; altas; la consulta sin tomar la marea; el oscuro y el móvil de los demás formularios.
 
-**Muestra de calamar en arrastre (27/12/2026). Pendiente de su aprobación.**
+**Muestra de calamar en arrastre (27/12/2026). Aprobado.**
 
 - `FormMuestraCalamar`: la muestra biológica de OBS 2027, con los datos de la toma y un renglón por ejemplar, validado al salir de él.
 - Se abre al editar una muestra de calamar de captura, en milímetros y armada con ejemplares; con el botón «Muestra de calamar»; al elegir calamar en un alta; y desde la validación, en el ejemplar señalado. El contenido gástrico se carga en la submuestra.
@@ -323,11 +323,20 @@ No se consultaron por separado. Si no está de acuerdo con alguno, se cambia ant
 
 **Mensajes de validación con el dato encontrado (27/12/2026).** Las reglas de OBS 2027 (commits `79501c2` y `fbe4851`) dicen el valor cargado y las cifras que comparan. Las aceptaciones de advertencias cuyo mensaje cambió hay que volver a hacerlas.
 
-**Fase 8, tercer tramo (27/12/2026): buque y producción. Pendiente de su aprobación.**
+**Fase 8, tercer tramo (27/12/2026): buque y producción. Aprobado.**
 
 - **Buque e informe:** ficha del buque, instrumental, pozos, cajones y bitácora con alta, edición y baja, con los formularios de OBS. «Ir a corregir» abre el formulario que corresponde.
 - **Producción:** registro, especie y producto, langostino por día y merluza negra por día portados de OBS. `TabProduccionControl` pasó de unas 1.100 líneas a unas 230; el balance, las combinaciones y el resumen de merluza negra quedan en `components/produccion/`. «Ir a corregir» abre el registro o la combinación observada.
 - **No se editan en SIGMA:** el croquis y el dibujo de los pozos, ni el factor de captura; BR-CUB-001 solo se puede aceptar o corregir en OBS 2027. Los productos propios no se agregan desde SIGMA: se elige uno del catálogo.
 - **Pendiente para la fase 11:** en pantallas angostas la pestaña de producción no se apila (ya ocurría antes de dividirla).
 
-**Falta de la fase 8:** su revisión, comparando cada formulario con el de OBS, en claro y oscuro, con una marea real de arrastre de punta a punta.
+**Fase 8 aprobada (27/12/2026).**
+
+**Fase 9 (27/12/2026): palangre. Aprobada.**
+
+- **Palangre de la marea:** formulario de OBS 2027 (`obs/FormPalangre.vue`), con aviso de cuántos lances lo usan. Reemplaza al diálogo anterior, que solo tenía nombre, tramo y anzuelos.
+- **Lance de palangre:** `obs/FormLancePalangre.vue`, con filado, virado, tiempo y mar, aparejo, captura con piezas, cálculos, minimapa y validación en vivo. Se puede cargar un palangre nuevo sin salir del lance (Ins), y «Ir a corregir» abre el lance en el campo.
+- **Producción por bolsas y muestras:** se usan los formularios de la fase 8. Se corrigió la fecha del virado, que en el selector de lance de las muestras se veía sin formato.
+- **Diferencias con OBS 2027**, las mismas que en arrastre: la presión se muestra en hPa (la unidad cargada se conserva) y no hay ventana con la escala de Beaufort.
+- **Probado con la marea real de palangre:** lance (ver, guardar, alta), palangre (ver y alta desde el lance), «Ir a corregir», bolsas del día y muestra. Al guardar un lance solo cambia lo editado.
+- **Pendiente para la fase 11:** en pantallas angostas, el pie de la grilla de captura encima el botón «Agregar especie» con el total.

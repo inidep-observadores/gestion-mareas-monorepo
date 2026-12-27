@@ -88,13 +88,24 @@
       @cerrar="cerrarForm()"
       @actualizado="emit('actualizado')"
     />
+    <FormLancePalangre
+      v-if="modalAbierto && esPalangre"
+      :lote="lote"
+      :catalogos="catalogos"
+      :lance="lanceEditando"
+      :es-propietario="esPropietario"
+      :campo-inicial="campoAlAbrir"
+      :registro-inicial="registroAlAbrir"
+      @cerrar="cerrarForm()"
+      @actualizado="emit('actualizado')"
+    />
     <FormLanceModal
-      v-else
+      v-else-if="!esArrastre && !esPalangre"
+      :palangre="false"
       :show="modalAbierto"
       :lote="lote"
       :catalogos="catalogos"
       :lance="lanceEditando"
-      :palangre="esPalangre"
       :es-propietario="esPropietario"
       @cerrar="cerrarForm"
       @actualizado="emit('actualizado')"
@@ -114,6 +125,7 @@ import { fmtFechaUI, fmtHora, fmtKg } from '../types/correccion.types';
 import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
 import FormLanceArrastre from './obs/FormLanceArrastre.vue';
 import FormLanceModal from './obs/FormLanceModal.vue';
+import FormLancePalangre from './obs/FormLancePalangre.vue';
 import ListaOBS, { type ColumnaOBS } from './obs/ListaOBS.vue';
 import MapaLances from './obs/MapaLances.vue';
 
@@ -188,7 +200,7 @@ watch(
     const lance = id ? (props.lote.lances ?? []).find((l: any) => l.id === id) : null;
     if (!lance) return;
     lanceSeleccionadoId.value = lance.id;
-    if (esArrastre.value && props.campoInicial) {
+    if ((esArrastre.value || esPalangre.value) && props.campoInicial) {
       abrirForm(lance);
       campoAlAbrir.value = props.campoInicial;
       registroAlAbrir.value = props.registroInicial ?? null;

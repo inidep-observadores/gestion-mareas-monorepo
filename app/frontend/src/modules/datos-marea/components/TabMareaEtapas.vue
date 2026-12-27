@@ -127,48 +127,29 @@
       @actualizado="emit('actualizado')"
     />
 
-    <!-- Modal Palangre (FormPalangre OBS 2026) -->
-    <VentanaOBS
-      :show="modalPalangreAbierto"
-      :titulo="palangreEditId ? `Palangre: ${formPalangre.nombre}` : 'Nuevo palangre'"
-      :es-alta="!palangreEditId"
-      :ocupado="guardando"
-      :readonly="!esPropietario"
-      ancho="max-w-lg"
-      @guardar="guardarPalangre"
-      @cancelar="modalPalangreAbierto = false"
-    >
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="sm:col-span-2">
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Nombre</label>
-          <input v-model="formPalangre.nombre" type="text" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm text-text outline-none focus:border-primary" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Largo por tramo (m)</label>
-          <input v-model.number="formPalangre.largoTramoM" type="number" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Anzuelos por tramo</label>
-          <input v-model.number="formPalangre.anzuelosPorTramo" type="number" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
-        </div>
-      </div>
-    </VentanaOBS>
+    <FormPalangre
+      v-if="modalPalangreAbierto"
+      :lote="lote"
+      :palangre="palangreEnEdicion"
+      :es-propietario="esPropietario"
+      :campo-inicial="campoFoco"
+      @cerrar="cerrarFormulario"
+      @actualizado="emit('actualizado')"
+    />
 
     <DialogoEliminar :lote-id="lote.id" :registro="aEliminar" @cerrar="aEliminar = null" @eliminado="emit('actualizado')" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
-import { toast } from 'vue-sonner';
-import datosMareaService from '../services/datos-marea.service';
+import { computed, onMounted, ref } from 'vue';
 import { fmtFechaUI } from '../types/correccion.types';
 import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
 import FormEtapa from './obs/FormEtapa.vue';
 import FormMarea from './obs/FormMarea.vue';
+import FormPalangre from './obs/FormPalangre.vue';
 import FormRed from './obs/FormRed.vue';
 import ListaOBS, { type ColumnaOBS } from './obs/ListaOBS.vue';
-import VentanaOBS from './obs/VentanaOBS.vue';
 
 const props = defineProps<{
   lote: any;
@@ -180,7 +161,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: 'actualizado'): void; (e: 'foco-usado'): void }>();
 
-const guardando = ref(false);
 const etapaSeleccionadaId = ref<string | null>(null);
 const redSeleccionadaId = ref<string | null>(null);
 const palangreSeleccionadoId = ref<string | null>(null);
@@ -192,14 +172,9 @@ const modalRedAbierto = ref(false);
 const redEnEdicion = ref<any | null>(null);
 const campoFoco = ref<string | null>(null);
 const modalPalangreAbierto = ref(false);
-const palangreEditId = ref<string | null>(null);
+const palangreEnEdicion = ref<any | null>(null);
 const aEliminar = ref<RegistroAEliminar | null>(null);
 
-const formPalangre = reactive({
-  nombre: '',
-  largoTramoM: null as number | null,
-  anzuelosPorTramo: null as number | null,
-});
 
 const esPalangre = computed(() => props.lote.mareaDatos?.tipoArte === 'palangre');
 
@@ -272,46 +247,18 @@ function cerrarFormulario() {
   modalMareaAbierto.value = false;
   modalEtapaAbierto.value = false;
   modalRedAbierto.value = false;
+  modalPalangreAbierto.value = false;
   campoFoco.value = null;
 }
 
 function abrirNuevoPalangre() {
-  palangreEditId.value = null;
-  formPalangre.nombre = '';
-  formPalangre.largoTramoM = null;
-  formPalangre.anzuelosPorTramo = null;
+  palangreEnEdicion.value = null;
   modalPalangreAbierto.value = true;
 }
 
 function abrirEditarPalangre(p: any) {
-  palangreEditId.value = p.id;
-  formPalangre.nombre = p.nombre ?? '';
-  formPalangre.largoTramoM = p.largoTramoM ?? null;
-  formPalangre.anzuelosPorTramo = p.anzuelosPorTramo ?? null;
+  palangreEnEdicion.value = p;
   modalPalangreAbierto.value = true;
-}
-
-async function guardarPalangre() {
-  if (!formPalangre.nombre.trim()) {
-    toast.error('Ingrese el nombre del palangre.');
-    return;
-  }
-  guardando.value = true;
-  const payload = {
-    nombre: formPalangre.nombre.trim(),
-    largoTramoM: formPalangre.largoTramoM,
-    anzuelosPorTramo: formPalangre.anzuelosPorTramo,
-  };
-  try {
-    await datosMareaService.guardar(props.lote.id, 'imp_palangres', { id: palangreEditId.value, datos: payload });
-    toast.success(palangreEditId.value ? 'Palangre actualizado.' : 'Palangre agregado.');
-    modalPalangreAbierto.value = false;
-    emit('actualizado');
-  } catch (e: any) {
-    toast.error(e.message || 'No se pudo guardar el palangre.');
-  } finally {
-    guardando.value = false;
-  }
 }
 
 function pedirEliminar(tabla: string, id: string, etiqueta: string) {
@@ -329,6 +276,9 @@ onMounted(() => {
   } else if (foco.tabla === 'imp_redes') {
     const red = props.lote.redes?.find((r: any) => r.id === foco.registroId);
     if (red) abrirEditarRed(red);
+  } else if (foco.tabla === 'imp_palangres') {
+    const palangre = props.lote.palangres?.find((p: any) => p.id === foco.registroId);
+    if (palangre) abrirEditarPalangre(palangre);
   } else if (foco.tabla === 'imp_mareas_datos') {
     modalMareaAbierto.value = true;
   }

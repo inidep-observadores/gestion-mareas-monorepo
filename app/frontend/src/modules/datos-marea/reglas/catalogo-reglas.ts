@@ -390,6 +390,21 @@ export const REGLAS: Record<string, ReglaNegocio> = {
     ],
     "fuente": "Planilla de merluza"
   },
+  "BR-GEN-003": {
+    "area": "Consistencia de la marea",
+    "texto": "Controles de la marea completa que no tienen una regla propia: la marea debe tener fecha de fin, etapas, lances y muestras; cada etapa, capitán y al menos un lance; cada lance, captura; cada especie y producto de la marea, registros de producción (salvo en poteras); y el buque, su ficha y los textos del informe final. Solo la falta de etapas es un error; lo demás son advertencias.",
+    "niveles": [
+      "error",
+      "advertencia"
+    ]
+  },
+  "BR-GEN-010": {
+    "area": "Carga de datos",
+    "texto": "Un campo numérico admite un número o una cuenta (+ − × ÷ y paréntesis), con coma o punto decimal. Lo escrito tiene que poder resolverse en un número que entre en el campo.",
+    "niveles": [
+      "error"
+    ]
+  },
   "BR-INS-001": {
     "area": "Instrumental del buque",
     "texto": "El equipo es de un tipo de la lista (ecosonda, sonda de red, sonar, facsímil, correntómetro, corredera Doppler, Inmarsat, VHF, BLU, Navtex, intercomunicador, telefonía satelital, radar, GPS, piloto automático, girocompás, plotter, AIS, barómetro, anemómetro, termómetro).",
