@@ -220,10 +220,14 @@ export class CambiarFactorDto {
     motivo?: string;
 }
 
-export class ConsolidarLoteDto {
-    @IsOptional()
-    @IsBoolean()
-    confirmarAdvertenciasPendientes?: boolean;
+export class AceptarReglaDto {
+    @IsString()
+    @IsNotEmpty()
+    codigoRegla!: string;
+
+    @IsString()
+    @IsNotEmpty()
+    comentario!: string;
 }
 
 export class ReabrirLoteDto {

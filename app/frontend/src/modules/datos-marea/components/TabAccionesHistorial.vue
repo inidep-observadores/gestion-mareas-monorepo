@@ -88,6 +88,7 @@
     </div>
 
     <HistorialOperaciones :lote="lote" :es-propietario="esPropietario" @actualizado="emit('actualizado')" />
+    <HistorialObservador v-if="coordina" :lote-id="lote.id" />
     <DialogoAccionMasiva :lote-id="lote.id" :accion="propuesta" @cerrar="propuesta = null" @aplicada="aplicada" />
   </div>
 </template>
@@ -100,10 +101,16 @@ import SelectInput from '@/components/common/SelectInput.vue';
 import { aEscala, fmtFecha, fmtKg } from '../types/correccion.types';
 import type { AccionMasiva } from '../types/operaciones.types';
 import DialogoAccionMasiva, { type AccionPropuesta } from './DialogoAccionMasiva.vue';
+import HistorialObservador from './HistorialObservador.vue';
 import HistorialOperaciones from './HistorialOperaciones.vue';
+import { ValidRoles } from '@/modules/auth/interfaces/roles.enum';
+import { useAuthStore } from '@/modules/auth/stores/auth.store';
 
 const props = defineProps<{ lote: any; catalogos: any; esPropietario: boolean }>();
 const emit = defineEmits<{ (e: 'actualizado'): void }>();
+
+const authStore = useAuthStore();
+const coordina = computed(() => authStore.user?.roles.some((rol) => rol === ValidRoles.admin || rol === ValidRoles.coordinador));
 
 const ETIQUETA = 'block text-[11px] font-bold text-text-muted mb-1';
 const CAMPO = 'w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-text outline-none focus:border-primary';

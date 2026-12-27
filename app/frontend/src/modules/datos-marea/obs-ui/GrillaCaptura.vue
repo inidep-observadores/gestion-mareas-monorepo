@@ -163,7 +163,8 @@ defineExpose({ agregar })
 
 <template>
   <div ref="raiz" @keydown="teclas">
-    <table class="data-table tabla-captura w-full table-fixed">
+    <!-- En pantallas angostas la tabla se desplaza: sin un ancho mínimo, la especie quedaba ilegible -->
+    <table class="data-table tabla-captura w-full table-fixed" :class="palangre ? 'max-sm:min-w-[47rem]' : 'max-sm:min-w-[54rem]'">
       <thead>
         <tr>
           <th class="w-10">Nº</th><th>Especie</th>

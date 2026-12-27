@@ -162,10 +162,18 @@ const datosMareaService = {
         return data;
     },
 
-    consolidarLote: async (loteId: string, confirmarAdvertenciasPendientes = false) => {
-        const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/consolidar`, {
-            confirmarAdvertenciasPendientes,
-        });
+    consolidarLote: async (loteId: string) => {
+        const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/consolidar`);
+        return data;
+    },
+
+    aceptarRegla: async (loteId: string, codigoRegla: string, comentario: string): Promise<{ aceptadas: number }> => {
+        const { data } = await httpClient.post(`/datos-marea/lotes/${loteId}/advertencias/aceptar-regla`, { codigoRegla, comentario });
+        return data;
+    },
+
+    obtenerHistorialDelObservador: async (loteId: string) => {
+        const { data } = await httpClient.get(`/datos-marea/lotes/${loteId}/historial-observador`);
         return data;
     },
 

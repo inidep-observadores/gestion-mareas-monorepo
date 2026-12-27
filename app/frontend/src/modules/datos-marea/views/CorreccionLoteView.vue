@@ -45,7 +45,8 @@
             v-if="detalle.lote.estado !== 'CONSOLIDADO' && detalle.lote.estado !== 'REEMPLAZADO'"
             size="sm"
             variant="success"
-            :disabled="detalle.validacion.resumen.totalErrores > 0 || !esPropietario || sinConciliar"
+            :disabled="detalle.validacion.resumen.totalErrores > 0 || detalle.validacion.resumen.advertenciasPendientes > 0 || !esPropietario || sinConciliar"
+            :title="detalle.validacion.resumen.totalErrores + detalle.validacion.resumen.advertenciasPendientes > 0 ? 'Para consolidar corrija los errores y acepte las advertencias pendientes' : undefined"
             :onClick="intentarConsolidar"
           >
             Consolidar a definitivas
@@ -143,6 +144,7 @@
             @recalcular="recalcular"
             @ir-a-registro="irARegistro"
             @aceptar-advertencia="abrirModalAceptarAdv"
+            @aceptar-regla="abrirModalAceptarRegla"
           />
 
           <TabMareaEtapas
@@ -218,9 +220,12 @@
     </div>
 
     <!-- Modal aceptar advertencia (BaseModal SIGMA) -->
-    <BaseModal :show="modalAdvAbierto" title="Aceptar Advertencia" maxWidth="md" @close="modalAdvAbierto = false">
+    <BaseModal :show="modalAdvAbierto" :title="reglaPorAceptar ? `Aceptar las ${reglaPorAceptar.cantidad} advertencias de ${reglaPorAceptar.codigo}` : 'Aceptar Advertencia'" maxWidth="md" @close="modalAdvAbierto = false">
       <div v-form-nav class="space-y-4">
         <p class="text-sm text-text-muted leading-relaxed" v-if="advSeleccionada">{{ advSeleccionada.mensaje }}</p>
+        <p class="text-sm text-text-muted leading-relaxed" v-else-if="reglaPorAceptar">
+          Se aceptarán todas las pendientes de esta regla con la misma justificación, aunque los filtros no las muestren. Cada una queda registrada.
+        </p>
         <div>
           <label class="block text-xs font-black uppercase tracking-widest text-text-muted mb-1.5">Justificación técnica</label>
           <textarea
@@ -272,16 +277,6 @@
       </div>
     </BaseModal>
 
-    <!-- Diálogo de confirmación de consolidación con advertencias pendientes -->
-    <ConfirmationDialog
-      :show="confirmConsolidarAbierto"
-      title="Advertencias sin aceptar"
-      :message="`Existen ${cantAdvPendientes} advertencia(s) sin aceptar. ¿Desea consolidar los datos a las tablas definitivas de todas formas?`"
-      confirmText="Consolidar igualmente"
-      cancelText="Revisar advertencias"
-      @close="confirmConsolidarAbierto = false"
-      @confirm="confirmarConsolidarForzado"
-    />
   </AdminLayout>
 </template>
 
@@ -291,7 +286,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
 import AdminLayout from '@/components/layout/AdminLayout.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
-import ConfirmationDialog from '@/components/common/ConfirmationDialog.vue';
 import Button from '@/components/ui/Button.vue';
 import { useAuthStore } from '@/modules/auth/stores/auth.store';
 import { ValidRoles } from '@/modules/auth/interfaces/roles.enum';
@@ -333,8 +327,7 @@ const exportando = ref(false);
 const modalReabrir = ref(false);
 const motivoReapertura = ref('');
 
-const confirmConsolidarAbierto = ref(false);
-const cantAdvPendientes = ref(0);
+const reglaPorAceptar = ref<{ codigo: string; cantidad: number } | null>(null);
 const filtroLanceMuestras = ref<string | null>(null);
 
 function irAMuestrasDeLance(lanceId: string) {
@@ -483,11 +476,30 @@ const liberarLote = async () => {
 
 const abrirModalAceptarAdv = (adv: HallazgoUbicado) => {
   advSeleccionada.value = adv;
+  reglaPorAceptar.value = null;
+  comentarioAdv.value = '';
+  modalAdvAbierto.value = true;
+};
+
+const abrirModalAceptarRegla = (codigo: string, cantidad: number) => {
+  advSeleccionada.value = null;
+  reglaPorAceptar.value = { codigo, cantidad };
   comentarioAdv.value = '';
   modalAdvAbierto.value = true;
 };
 
 const confirmarAceptarAdv = async () => {
+  if (reglaPorAceptar.value) {
+    try {
+      const { aceptadas } = await datosMareaService.aceptarRegla(loteId.value, reglaPorAceptar.value.codigo, comentarioAdv.value.trim());
+      modalAdvAbierto.value = false;
+      toast.success(`${aceptadas} advertencias aceptadas.`);
+      await cargarTodo();
+    } catch (error: any) {
+      toast.error(error?.message || 'Error al aceptar las advertencias.');
+    }
+    return;
+  }
   if (!advSeleccionada.value) return;
   try {
     await datosMareaService.aceptarAdvertencia(loteId.value, {
@@ -508,23 +520,7 @@ const confirmarAceptarAdv = async () => {
 
 const intentarConsolidar = async () => {
   try {
-    const res = await datosMareaService.consolidarLote(loteId.value, false);
-    if (res.requiereConfirmacionAdvertencias) {
-      cantAdvPendientes.value = res.advertenciasPendientes.length;
-      confirmConsolidarAbierto.value = true;
-      return;
-    }
-    toast.success('Marea consolidada a tablas definitivas.');
-    await cargarTodo();
-  } catch (error: any) {
-    toast.error(error?.message || 'Error al consolidar el lote.');
-  }
-};
-
-const confirmarConsolidarForzado = async () => {
-  confirmConsolidarAbierto.value = false;
-  try {
-    await datosMareaService.consolidarLote(loteId.value, true);
+    await datosMareaService.consolidarLote(loteId.value);
     toast.success('Marea consolidada a tablas definitivas.');
     await cargarTodo();
   } catch (error: any) {

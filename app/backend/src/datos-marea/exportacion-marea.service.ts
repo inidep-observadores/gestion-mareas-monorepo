@@ -10,7 +10,7 @@ import { ArchivoMarea, CatalogosDelLote, FORMATO, VERSION_ACTUAL, erroresDeForma
 import { armarMarea, claveDe, indexar, nombreDe, repetidos, ubicar } from './armado-marea';
 import { CatalogosDeExportacion } from './catalogos-exportacion';
 import { ConciliacionMareaService } from './conciliacion-marea.service';
-import { MomentoDe, correccionesNetas } from './correcciones-netas';
+import { CorreccionNeta, MomentoDe, correccionesNetas } from './correcciones-netas';
 import { ARBOL, CATALOGO_DE_CAMPO, EntidadCatalogo, nodosDe, nombreDelegado } from './volcado-marea';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -63,6 +63,15 @@ export class ExportacionMareaService {
             nombre: `SIGMA_${anioMarea}-${nroMarea}_${matricula}_${sello}.marea.json`,
             texto: `${JSON.stringify({ ...archivo, firma: firmarArchivo(archivo, clave) }, null, 2)}\n`,
         };
+    }
+
+    /** Las correcciones tal como salen en el archivo, para guardarlas al consolidar. */
+    async correccionesDe(loteId: string): Promise<CorreccionNeta[]> {
+        const lote = await this.prisma.loteImportacion.findUnique({ where: { id: loteId }, include: { archivo: true, marea: { include: { buque: true } } } });
+        if (!lote) throw new NotFoundException('No se encontró el lote de importación.');
+        const recibido = this.leerOriginal(lote.archivo?.rutaArchivo, lote.sha256);
+        const archivo = await this.prisma.$transaction((tx) => this.armar(tx, lote, recibido.marea, new Date()), { timeout: 60_000 });
+        return archivo.marea.correcciones;
     }
 
     /** El archivo tal como llegó: contra él se sabe qué se corrigió. */

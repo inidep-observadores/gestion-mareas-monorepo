@@ -277,6 +277,24 @@ Probada en una base temporal: las tres mareas reales entran con todos sus datos 
 
 **Para la fase 11:** la consolidación todavía admite advertencias sin aceptar, si se confirma, y no guarda en las tablas definitivas lo de calamar, el historial ni las correcciones.
 
+**Fase 11 (27/12/2026): cierre. Para revisión.**
+
+- **Consolidar** exige cero errores y todas las advertencias aceptadas con su motivo. Se pueden aceptar juntas las pendientes de una regla («Aceptar las N»); queda una aceptación por cada una. El servidor comprueba además que quien consolida tenga tomada la marea (antes solo lo impedía la pantalla).
+- Las tablas definitivas guardan ahora lo de calamar (lance, arte, lámparas, jornadas sin pesca, categorías de block y datos de muestra y ejemplar), el historial del observador y las correcciones netas, las mismas que salen en el archivo. `consolidacion-marea.spec.ts` falla si el esquema suma un dato que la consolidación no lleve.
+- Corregido: reabrir y volver a consolidar una marea con muestras ligadas a un producto (calamar) fallaba.
+- **Historial del observador:** pestaña «Acciones e Historial», solo para coordinador y administrador (`GET lotes/:loteId/historial-observador`). El archivo exportado y el original lo incluyen, como exige el formato.
+- **Pantallas angostas:** la pestaña de producción se apila y la grilla de captura se desplaza sin encimar el botón.
+- **Recorrido de las tres mareas de prueba** sobre una copia temporal: errores resueltos, advertencias aceptadas, consolidar, reabrir, volver a consolidar, exportar, informe Word y recibo de otolitos. La tabla `Marea` solo cambia el estado y su fecha de actualización. En arrastre y palangre los errores se resolvieron borrando los registros observados: el ensayo no evalúa cómo corregirlos.
+- **Criterios 1, 2, 3 y 5:** cubiertos por los tests automáticos de `datos-marea`. Criterio 6: un segundo usuario no puede aceptar advertencias ni consolidar.
+- **Ensayo de la migración:** sobre la copia de desarrollo anterior a los cambios, las seis migraciones se aplican y `mareas`, etapas y movimientos quedan idénticos. **Falta sobre la copia de producción** (está cifrada).
+
+**Para el despliegue**
+
+1. Copia de seguridad.
+2. Las migraciones se aplican al arrancar. Si la base tuviera un esquema `import` previo, la primera falla: comprobar antes que no exista.
+3. Cargar los catálogos: `ts-node prisma/seed-obs2027-catalogos.ts` (en el ensayo creó 1.325 especies y actualizó 8).
+4. Configurar `OBS2027_CLAVE_FIRMA`.
+
 ## 5. Dependencias
 
 ```

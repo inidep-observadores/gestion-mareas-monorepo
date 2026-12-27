@@ -166,18 +166,29 @@
               </p>
             </td>
 
-            <td class="px-4 py-3 align-top text-right whitespace-nowrap space-x-2">
-              <Button size="xs" variant="primary" :onClick="() => emit('ir-a-registro', h)">
-                Ir a corregir
-              </Button>
-              <Button
-                v-if="h.nivel === 'advertencia' && filtroNivel !== 'propias' && !h.aceptada && esPropietario"
-                size="xs"
-                variant="outline"
-                :onClick="() => emit('aceptar-advertencia', h)"
-              >
-                Aceptar
-              </Button>
+            <td class="px-4 py-3 align-top text-right whitespace-nowrap">
+              <div class="flex flex-wrap justify-end gap-2 min-w-44">
+                <Button size="xs" variant="primary" :onClick="() => emit('ir-a-registro', h)">
+                  Ir a corregir
+                </Button>
+                <Button
+                  v-if="h.nivel === 'advertencia' && filtroNivel !== 'propias' && !h.aceptada && esPropietario"
+                  size="xs"
+                  variant="outline"
+                  :onClick="() => emit('aceptar-advertencia', h)"
+                >
+                  Aceptar
+                </Button>
+                <Button
+                  v-if="h.nivel === 'advertencia' && filtroNivel !== 'propias' && !h.aceptada && esPropietario && pendientesPorRegla.get(h.codigo)! > 1"
+                  size="xs"
+                  variant="outline"
+                  title="Acepta con un mismo motivo todas las pendientes de esta regla"
+                  :onClick="() => emit('aceptar-regla', h.codigo, pendientesPorRegla.get(h.codigo)!)"
+                >
+                  Aceptar las {{ pendientesPorRegla.get(h.codigo) }}
+                </Button>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -224,6 +235,7 @@ const emit = defineEmits<{
   (e: 'actualizado'): void;
   (e: 'ir-a-registro', hallazgo: HallazgoUbicado): void;
   (e: 'aceptar-advertencia', hallazgo: HallazgoUbicado): void;
+  (e: 'aceptar-regla', codigo: string, cantidad: number): void;
 }>();
 
 const controlLargoPeso = useControlLargoPeso(() => props.lote, () => emit('actualizado'));
@@ -256,6 +268,11 @@ const hallazgosFiltrados = computed(() => {
     const texto = `${h.codigo} ${h.mensaje} ${h.etiqueta ?? ''} ${h.especieNombre ?? ''} ${h.fecha ?? ''} ${h.campo ?? ''}`.toLowerCase();
     return texto.includes(q);
   });
+});
+const pendientesPorRegla = computed(() => {
+  const cuenta = new Map<string, number>();
+  for (const a of props.validacion.advertencias) if (!a.aceptada) cuenta.set(a.codigo, (cuenta.get(a.codigo) ?? 0) + 1);
+  return cuenta;
 });
 const visibles = computed(() => hallazgosFiltrados.value.slice(0, limite.value));
 

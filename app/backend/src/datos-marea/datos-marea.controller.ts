@@ -33,7 +33,7 @@ import { ConciliarCatalogosDto, ImportarMareaOpcionesDto } from './dto/importar-
 import { ControlLargoPesoDto,
     AceptarAdvertenciaDto,
     CambiarFactorDto,
-    ConsolidarLoteDto,
+    AceptarReglaDto,
     ConvertirDescartesDto,
     DesplazarFechasDto,
     GuardarProduccionDiaDto,
@@ -72,6 +72,13 @@ export class DatosMareaController {
     @Get('marea/:mareaId/lote-activo')
     obtenerLoteActivo(@Param('mareaId', ParseUUIDPipe) mareaId: string) {
         return this.ingestaService.obtenerLoteActivoPorMarea(mareaId);
+    }
+
+    /** Lo que el observador cambió en OBS 2027: solo lo ven quienes coordinan. */
+    @Get('lotes/:loteId/historial-observador')
+    @Auth(ValidRoles.coordinador, ValidRoles.admin)
+    historialDelObservador(@Param('loteId', ParseUUIDPipe) loteId: string) {
+        return this.correccionService.historialDelObservador(loteId);
     }
 
     @Get('lotes/:loteId/validacion')
@@ -177,6 +184,15 @@ export class DatosMareaController {
         return this.correccionService.guardarProduccionDia(loteId, dto, user.id);
     }
 
+    @Post('lotes/:loteId/advertencias/aceptar-regla')
+    aceptarRegla(
+        @Param('loteId', ParseUUIDPipe) loteId: string,
+        @Body() dto: AceptarReglaDto,
+        @GetUser() user: User,
+    ) {
+        return this.correccionService.aceptarRegla(loteId, dto, user.id);
+    }
+
     @Post('lotes/:loteId/advertencias/aceptar')
     aceptarAdvertencia(
         @Param('loteId', ParseUUIDPipe) loteId: string,
@@ -241,10 +257,9 @@ export class DatosMareaController {
     @Post('lotes/:loteId/consolidar')
     consolidarLote(
         @Param('loteId', ParseUUIDPipe) loteId: string,
-        @Body() dto: ConsolidarLoteDto,
         @GetUser() user: User,
     ) {
-        return this.consolidacionService.consolidarLote(loteId, dto, user.id);
+        return this.consolidacionService.consolidarLote(loteId, user.id);
     }
 
     @Post('lotes/:loteId/reabrir')

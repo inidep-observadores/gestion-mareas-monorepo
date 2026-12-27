@@ -1,8 +1,9 @@
 <template>
-  <div ref="contenedor" class="flex h-[calc(100vh-19rem)] min-h-[540px] gap-0">
+  <div ref="contenedor" class="flex flex-col gap-3 lg:h-[calc(100vh-19rem)] lg:min-h-[540px] lg:flex-row lg:gap-0">
     <!-- Lista izquierda de producción -->
     <ListaOBS
       ref="lista"
+      class="max-lg:h-[70vh] max-lg:flex-none"
       v-model:elegido="prodSeleccionadaId"
       titulo="Producción"
       :columnas="columnas"
@@ -41,7 +42,7 @@
       aria-orientation="vertical"
       aria-label="Ancho de la barra de control"
       tabindex="0"
-      class="group flex w-3 shrink-0 cursor-col-resize touch-none items-center justify-center focus:outline-none"
+      class="group hidden w-3 shrink-0 cursor-col-resize lg:flex touch-none items-center justify-center focus:outline-none"
       @pointerdown="arrastrarDivisor"
       @keydown="teclasDivisor"
       @dblclick="anchoLateral = ANCHO_INICIAL"
@@ -51,12 +52,12 @@
 
     <!-- Barra lateral derecha: Especies y Productos + Resumen merluza negra + Balance diario -->
     <aside
-      class="flex shrink-0 flex-col gap-3 min-h-0 overflow-hidden"
-      :style="{ width: `${anchoLateral}px` }"
+      class="flex min-w-0 shrink-0 flex-col gap-3 lg:min-h-0 lg:w-[var(--ancho)] lg:overflow-hidden"
+      :style="{ '--ancho': `${anchoLateral}px` }"
     >
       <PanelCombinaciones :combinaciones="combinaciones" :es-propietario="esPropietario" @editar="abrirComb" @eliminar="pedirEliminarComb" />
       <ResumenBolsas v-if="hayBolsas" :combinaciones="combinaciones" :registros="produccionesEnriquecidas" />
-      <BalanceDiario :lote="lote" :es-propietario="esPropietario" @actualizado="emit('actualizado')" />
+      <BalanceDiario class="max-lg:h-[60vh] max-lg:flex-none" :lote="lote" :es-propietario="esPropietario" @actualizado="emit('actualizado')" />
     </aside>
 
     <FormProduccion v-if="abierto?.tipo === 'registro'" :lote="lote" :catalogos="catalogos" :es-propietario="esPropietario" :registro="abierto.registro"

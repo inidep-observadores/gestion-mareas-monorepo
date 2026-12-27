@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MareaEstado } from '../mareas/mareas.constants';
 import { ConciliacionMareaService } from './conciliacion-marea.service';
 import { ValidacionMareaService } from './validacion-marea.service';
-import { ConsolidarLoteDto } from './dto/correccion-marea.dto';
+import { ExportacionMareaService } from './exportacion-marea.service';
 
 @Injectable()
 export class ConsolidacionMareaService {
@@ -17,9 +17,10 @@ export class ConsolidacionMareaService {
         private readonly prisma: PrismaService,
         private readonly validacionService: ValidacionMareaService,
         private readonly conciliacionService: ConciliacionMareaService,
+        private readonly exportacionService: ExportacionMareaService,
     ) {}
 
-    async consolidarLote(loteId: string, dto: ConsolidarLoteDto, usuarioId: string) {
+    async consolidarLote(loteId: string, usuarioId: string) {
         const lote = await this.prisma.loteImportacion.findUnique({
             where: { id: loteId },
             include: {
@@ -50,6 +51,12 @@ export class ConsolidacionMareaService {
                 cajonesBuque: true,
                 notasBitacora: true,
                 informeMarea: true,
+                lancesPotera: true,
+                artePoteras: true,
+                lamparasPotera: true,
+                jornadasSinPesca: true,
+                categoriasBlock: true,
+                cambiosObservador: true,
             },
         });
 
@@ -62,6 +69,10 @@ export class ConsolidacionMareaService {
         }
         if (!lote.mareaDatos) {
             throw new BadRequestException('El lote no contiene datos de cabecera de marea.');
+        }
+        // Solo quien la tiene tomada: otro usuario no puede cerrar un trabajo ajeno
+        if (lote.usuarioBloqueoId !== usuarioId) {
+            throw new ConflictException('Para consolidar, primero debe tener tomada la marea.');
         }
 
         await this.conciliacionService.exigirConciliada(loteId);
@@ -77,7 +88,7 @@ export class ConsolidacionMareaService {
             throw new BadRequestException('Existen lances sin arte de pesca. Complételos antes de consolidar.');
         }
 
-        // IC-CON-01: Solo sin errores pendientes
+        // Sin errores y con cada advertencia aceptada con su motivo
         const validacion = await this.validacionService.validarLote(loteId);
         if (validacion.resumen.totalErrores > 0) {
             throw new BadRequestException(
@@ -85,12 +96,14 @@ export class ConsolidacionMareaService {
             );
         }
 
-        if (validacion.resumen.advertenciasPendientes > 0 && !dto.confirmarAdvertenciasPendientes) {
-            return {
-                requiereConfirmacionAdvertencias: true,
-                advertenciasPendientes: validacion.advertencias.filter(a => !a.aceptada),
-            };
+        if (validacion.resumen.advertenciasPendientes > 0) {
+            throw new BadRequestException(
+                `No se puede consolidar: existen ${validacion.resumen.advertenciasPendientes} advertencia(s) sin aceptar. Acéptelas indicando el motivo.`,
+            );
         }
+
+        // Lo que se corrigió, comparado con el archivo que entregó el observador
+        const correcciones = await this.exportacionService.correccionesDe(loteId);
 
         const estadoPendienteInforme = await this.prisma.estadoMarea.findUnique({
             where: { codigo: MareaEstado.PENDIENTE_DE_INFORME },
@@ -100,6 +113,8 @@ export class ConsolidacionMareaService {
 
         await this.prisma.$transaction(async (tx) => {
             // Limpiar datos definitivos previos si existieran (por reapertura)
+            // Las etapas van primero: sus muestras y producciones apuntan a productos de la marea, que no se borran en cascada
+            await tx.etapaObservada.deleteMany({ where: { mareaId: lote.mareaId } });
             await tx.mareaDatos.deleteMany({ where: { mareaId: lote.mareaId } });
 
             const d = lote.mareaDatos!;
@@ -132,9 +147,49 @@ export class ConsolidacionMareaService {
                         productoId: p.productoId!,
                         factorConversionX100: p.factorConversionX100,
                         factorBuqueX100: p.factorBuqueX100,
+                        categorias: p.categorias,
+                        enDesuso: p.enDesuso,
                         comentarios: p.comentarios,
                     })),
                 });
+            }
+
+            if (lote.categoriasBlock.length > 0) {
+                await tx.categoriaBlock.createMany({
+                    data: lote.categoriasBlock.map(cb => ({
+                        id: cb.id,
+                        mareaProductoId: cb.mareaProductoId,
+                        categoria: cb.categoria,
+                        pesoBlockG: cb.pesoBlockG,
+                    })),
+                });
+            }
+
+            if (lote.artePoteras) {
+                const a = lote.artePoteras;
+                await tx.artePoteras.create({
+                    data: {
+                        id: a.id,
+                        mareaId: lote.mareaId,
+                        maquinasSimples: a.maquinasSimples,
+                        maquinasDobles: a.maquinasDobles,
+                        poterasPorLinea: a.poterasPorLinea,
+                        distanciaPoterasMX100: a.distanciaPoterasMX100,
+                    },
+                });
+                if (lote.lamparasPotera.length > 0) {
+                    await tx.lamparaPotera.createMany({
+                        data: lote.lamparasPotera.map(l => ({
+                            id: l.id,
+                            artePoterasId: a.id,
+                            ubicacion: l.ubicacion,
+                            orden: l.orden,
+                            cantidad: l.cantidad,
+                            color: l.color,
+                            potenciaKwX100: l.potenciaKwX100,
+                        })),
+                    });
+                }
             }
 
             if (lote.redes.length > 0) {
@@ -238,6 +293,23 @@ export class ConsolidacionMareaService {
                 });
             }
 
+            if (lote.jornadasSinPesca.length > 0) {
+                await tx.jornadaSinPesca.createMany({
+                    data: lote.jornadasSinPesca.map(j => ({
+                        id: j.id,
+                        etapaId: j.etapaId,
+                        fecha: j.fecha ?? new Date(),
+                        nota: j.nota,
+                        gradosLat: j.gradosLat,
+                        minutosLatX100: j.minutosLatX100,
+                        gradosLon: j.gradosLon,
+                        minutosLonX100: j.minutosLonX100,
+                        temperaturaSuperficieX10: j.temperaturaSuperficieX10,
+                        comentarios: j.comentarios,
+                    })),
+                });
+            }
+
             if (lote.lances.length > 0) {
                 await tx.lance.createMany({
                     data: lote.lances.map(l => ({
@@ -324,6 +396,17 @@ export class ConsolidacionMareaService {
                 });
             }
 
+            if (lote.lancesPotera.length > 0) {
+                await tx.lancePotera.createMany({
+                    data: lote.lancesPotera.map(p => ({
+                        lanceId: p.lanceId,
+                        numeroLineas: p.numeroLineas,
+                        minutosPesca: p.minutosPesca,
+                        profundidadLineaX10: p.profundidadLineaX10,
+                    })),
+                });
+            }
+
             if (lote.capturas.length > 0) {
                 await tx.captura.createMany({
                     data: lote.capturas.map(c => ({
@@ -365,6 +448,9 @@ export class ConsolidacionMareaService {
                         conEstadio: m.conEstadio,
                         cargaPorEjemplares: m.cargaPorEjemplares,
                         ejemplaresPorKg: m.ejemplaresPorKg,
+                        fechaToma: m.fechaToma,
+                        horaToma: m.horaToma,
+                        sinMedidasSexuales: m.sinMedidasSexuales,
                         comentarios: m.comentarios,
                     })),
                 });
@@ -414,6 +500,9 @@ export class ConsolidacionMareaService {
                         pesoHigadoGX10: s.pesoHigadoGX10,
                         pesoEvisceradoGX10: s.pesoEvisceradoGX10,
                         replecionGastrica: s.replecionGastrica,
+                        nidamentalMm: s.nidamentalMm,
+                        hectocotiloTotalMm: s.hectocotiloTotalMm,
+                        hectocotiloSinVentosasMm: s.hectocotiloSinVentosasMm,
                         edad: s.edad,
                         comentarios: s.comentarios,
                     })),
@@ -622,6 +711,45 @@ export class ConsolidacionMareaService {
                         planta: inf.planta,
                         comentariosFinales: inf.comentariosFinales,
                     },
+                });
+            }
+
+            // El historial del observador, tal como vino: sin traducir ni modificar
+            if (lote.cambiosObservador.length > 0) {
+                await tx.cambioDato.createMany({
+                    data: lote.cambiosObservador.map(h => ({
+                        id: h.id,
+                        mareaId: lote.mareaId,
+                        momento: h.momento,
+                        entidad: h.entidad,
+                        accion: h.accion,
+                        registroId: h.registroId,
+                        nroLance: h.nroLance,
+                        fechaDato: h.fechaDato,
+                        especieId: h.especieId,
+                        anterior: h.anterior,
+                        nuevo: h.nuevo,
+                        diferenciaAntesG: h.diferenciaAntesG,
+                        diferenciaDespuesG: h.diferenciaDespuesG,
+                        produccionCargada: h.produccionCargada,
+                    })),
+                });
+            }
+
+            if (correcciones.length > 0) {
+                await tx.correccion.createMany({
+                    data: correcciones.map(x => ({
+                        id: x.id,
+                        mareaId: lote.mareaId,
+                        origen: x.origen,
+                        momento: x.momento,
+                        entidad: x.entidad,
+                        accion: x.accion,
+                        registroId: x.registroId,
+                        campo: x.campo,
+                        anterior: x.anterior,
+                        nuevo: x.nuevo,
+                    })),
                 });
             }
 

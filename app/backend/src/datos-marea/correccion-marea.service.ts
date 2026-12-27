@@ -27,6 +27,7 @@ import {
     AceptarAdvertenciaDto,
     CambiarFactorDto,
     ConvertirDescartesDto,
+    AceptarReglaDto,
     DesplazarFechasDto,
     GuardarProduccionDiaDto,
     OperacionDto,
@@ -340,6 +341,39 @@ export class CorreccionMareaService {
 
         const validacion = await this.validacionService.validarLote(loteId);
         return { ok: true, validacion };
+    }
+
+    /** Acepta juntas, con un mismo motivo, las advertencias pendientes de una regla. Queda una aceptación por cada una. */
+    async aceptarRegla(loteId: string, { codigoRegla, comentario }: AceptarReglaDto, usuarioId: string) {
+        await this.operaciones.exigirEdicion(loteId, usuarioId);
+
+        const { advertencias } = await this.validacionService.validarLote(loteId);
+        const pendientes = advertencias.filter((a) => a.codigo === codigoRegla && !a.aceptada);
+        if (!pendientes.length) throw new BadRequestException('No hay advertencias pendientes de esa regla.');
+        await this.prisma.importacionAdvertenciaAceptada.createMany({
+            data: pendientes.map((a) => ({
+                loteId,
+                codigoRegla,
+                tabla: a.tabla,
+                registroId: a.registroId ?? null,
+                campo: a.campo ?? null,
+                mensaje: a.mensaje,
+                comentario,
+                usuarioId,
+            })),
+        });
+        return { ok: true, aceptadas: pendientes.length };
+    }
+
+    /** Tal como llegó en el archivo. Las especies vienen con su identificador de OBS 2027: se nombran con su catálogo. */
+    async historialDelObservador(loteId: string) {
+        const lote = await this.prisma.loteImportacion.findUnique({
+            where: { id: loteId },
+            select: { catalogosOriginales: true, cambiosObservador: { orderBy: { momento: 'desc' } } },
+        });
+        if (!lote) throw new NotFoundException('No se encontró el lote de importación.');
+        const especies = new Map<string, string>(((lote.catalogosOriginales as any)?.especies ?? []).map((e: any) => [e.id, e.nombreVulgar]));
+        return lote.cambiosObservador.map((c) => ({ ...c, especie: c.especieId ? especies.get(c.especieId) ?? null : null }));
     }
 
     async revocarAdvertenciaAceptada(loteId: string, advertenciaId: string, usuarioId: string) {
