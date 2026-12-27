@@ -56,6 +56,18 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
+        <label
+          class="flex items-center gap-2 text-xs font-bold text-text"
+          title="Compara el peso de cada ejemplar con su largo (BR-SUB-012). La opción queda guardada en la marea."
+        >
+          <input v-model="controlLargoPeso" type="checkbox" class="size-4" :disabled="!esPropietario" />
+          Controlar largo-peso
+        </label>
+
+        <Button size="sm" variant="outline" :disabled="recalculando" title="Vuelve a aplicar todas las reglas a los datos actuales" :onClick="() => emit('recalcular')">
+          {{ recalculando ? 'Recalculando…' : 'Recalcular' }}
+        </Button>
+
         <div class="w-52">
           <SelectInput v-model="filtroModulo" :options="opcionesModulo" />
         </div>
@@ -68,6 +80,14 @@
         />
       </div>
     </div>
+
+    <PanelCurvaLargoPeso
+      v-if="controlLargoPeso"
+      :lote="lote"
+      :catalogos="catalogos"
+      :es-propietario="esPropietario"
+      @actualizado="emit('actualizado')"
+    />
 
     <div
       v-if="hallazgosFiltrados.length === 0"
@@ -175,7 +195,9 @@
 import { computed, ref, watch } from 'vue';
 import SelectInput from '@/components/common/SelectInput.vue';
 import Button from '@/components/ui/Button.vue';
+import { useControlLargoPeso } from '../obs-ui/largoPeso';
 import CodigoRegla from '../reglas/CodigoRegla.vue';
+import PanelCurvaLargoPeso from './PanelCurvaLargoPeso.vue';
 import { fmtFechaUI, type HallazgoUbicado, type TabCorreccionId } from '../types/correccion.types';
 
 const props = defineProps<{
@@ -192,13 +214,19 @@ const props = defineProps<{
     };
   };
   esPropietario: boolean;
+  recalculando?: boolean;
+  lote: any;
+  catalogos: any;
 }>();
 
 const emit = defineEmits<{
+  (e: 'recalcular'): void;
+  (e: 'actualizado'): void;
   (e: 'ir-a-registro', hallazgo: HallazgoUbicado): void;
   (e: 'aceptar-advertencia', hallazgo: HallazgoUbicado): void;
 }>();
 
+const controlLargoPeso = useControlLargoPeso(() => props.lote, () => emit('actualizado'));
 const filtroNivel = ref<'todos' | 'error' | 'advertencia' | 'propias'>('todos');
 const filtroModulo = ref<string>('todos');
 const busqueda = ref('');

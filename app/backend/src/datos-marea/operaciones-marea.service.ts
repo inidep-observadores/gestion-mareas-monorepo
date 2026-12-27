@@ -1,6 +1,8 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { LoteEstado, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { CODIGO_ILLEX } from '../obs-domain/calamar';
+import { recalcularCalamar } from './captura-calamar';
 import { ENTIDADES, MODELO_ARTES, entidadDeTabla, modeloDe } from './campos-editables';
 import { ConciliacionMareaService } from './conciliacion-marea.service';
 import { CambioDeFila, Estado, Fila, MotorCorreccion, enSingular, estadoDe } from './motor-correccion';
@@ -56,6 +58,7 @@ export class OperacionesMareaService {
                 await this.exigirEdicion(loteId, usuarioId, tx);
                 const motor = new MotorCorreccion(loteId, await this.leer(tx, loteId, operacion.conCroquis));
                 const resultado = operacion.hacer(motor);
+                await this.derivar(tx, motor);
                 const conflictos = motor.conflictos();
                 if (conflictos.length) {
                     const resto = conflictos.length > 5 ? ` y ${conflictos.length - 5} más` : '';
@@ -80,10 +83,23 @@ export class OperacionesMareaService {
         return { ok: true, operacionId, resultado, validacion: await this.validacionService.validarLote(loteId) };
     }
 
+    /** Lo que OBS 2027 calcula solo a partir de lo corregido. */
+    private async derivar(tx: Prisma.TransactionClient, motor: MotorCorreccion): Promise<void> {
+        if (motor.marea.tipoArte !== 'poteras') return;
+        const [illex, productos] = await Promise.all([
+            tx.especie.findFirst({ where: { codigoInidep: CODIGO_ILLEX }, select: { id: true } }),
+            tx.productoPesquero.findMany({ select: { id: true, codigo: true } }),
+        ]);
+        if (!illex) return;
+        const codigos = new Map(productos.map((p) => [p.id, p.codigo]));
+        recalcularCalamar(motor, { illexId: illex.id, codigoProducto: (id) => codigos.get(id) ?? '' });
+    }
+
     /** Qué haría una operación, sin guardar nada. */
     async simular<T>(loteId: string, operacion: Operacion<T>): Promise<Resumen & { resultado: T }> {
         const motor = new MotorCorreccion(loteId, await this.leer(this.prisma, loteId, operacion.conCroquis));
         const resultado = operacion.hacer(motor);
+        await this.derivar(this.prisma, motor);
         return { resultado, afectados: contar(motor.cambios()), conflictos: motor.conflictos() };
     }
 

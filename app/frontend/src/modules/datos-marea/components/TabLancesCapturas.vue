@@ -15,9 +15,9 @@
       v-model:elegido="lanceSeleccionadoId"
       titulo="Lances"
       :columnas="columnas"
-      :filas="lancesEnriquecidos"
+      :filas="filas"
       vacio="Todavía no hay lances en esta marea. Cargue el primero con «Agregar» (tecla Ins)."
-      :ocupada="modalAbierto || !!aEliminar"
+      :ocupada="modalAbierto || !!diaAbierto || !!aEliminar"
       :readonly="!esPropietario"
       :style="conMapa ? { flex: `0 0 ${((1 - anchoMapa) * 100).toFixed(1)}%` } : undefined"
       @agregar="abrirForm(null)"
@@ -48,6 +48,20 @@
         >
           Muestras
         </button>
+        <template v-if="esPoteras && esPropietario">
+          <button type="button" class="px-2.5 py-1.5 rounded-lg border border-border bg-surface text-text hover:bg-surface-muted text-xs font-bold" @click="abrirDia(null)">
+            Día sin pesca
+          </button>
+          <button
+            type="button"
+            :disabled="!faltantes.length"
+            class="px-2.5 py-1.5 rounded-lg border border-border bg-surface text-text hover:bg-surface-muted text-xs font-bold disabled:opacity-40 disabled:pointer-events-none"
+            title="Cargar uno por uno los días sin lance ni día sin pesca"
+            @click="abrirDia(null, true)"
+          >
+            Completar días ({{ faltantes.length }})
+          </button>
+        </template>
       </template>
     </ListaOBS>
 
@@ -99,15 +113,24 @@
       @cerrar="cerrarForm()"
       @actualizado="emit('actualizado')"
     />
-    <FormLanceModal
-      v-else-if="!esArrastre && !esPalangre"
-      :palangre="false"
-      :show="modalAbierto"
+    <FormLancePotera
+      v-if="modalAbierto && esPoteras"
       :lote="lote"
       :catalogos="catalogos"
       :lance="lanceEditando"
       :es-propietario="esPropietario"
-      @cerrar="cerrarForm"
+      :campo-inicial="campoAlAbrir"
+      @cerrar="cerrarForm()"
+      @actualizado="emit('actualizado')"
+    />
+    <FormJornada
+      v-if="diaAbierto"
+      :lote="lote"
+      :jornada="diaAbierto.jornada"
+      :faltantes="diaAbierto.faltantes"
+      :es-propietario="esPropietario"
+      :campo-inicial="diaAbierto.campo"
+      @cerrar="diaAbierto = null"
       @actualizado="emit('actualizado')"
     />
 
@@ -118,14 +141,18 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
+import { diasFaltantesDeEtapa, NOTAS_JORNADA } from '../domain';
 import { reposoMinutos } from '../domain/palangre';
+import { illexDe } from '../obs-ui/calamar';
+import { hoy } from '../obs-ui/formato';
 import { diezMilesimasATexto } from '../lib/coordenada';
 import datosMareaService from '../services/datos-marea.service';
-import { fmtFechaUI, fmtHora, fmtKg } from '../types/correccion.types';
+import { fmtFecha, fmtFechaUI, fmtHora, fmtKg } from '../types/correccion.types';
 import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
 import FormLanceArrastre from './obs/FormLanceArrastre.vue';
-import FormLanceModal from './obs/FormLanceModal.vue';
+import FormJornada from './obs/FormJornada.vue';
 import FormLancePalangre from './obs/FormLancePalangre.vue';
+import FormLancePotera from './obs/FormLancePotera.vue';
 import ListaOBS, { type ColumnaOBS } from './obs/ListaOBS.vue';
 import MapaLances from './obs/MapaLances.vue';
 
@@ -153,6 +180,41 @@ const aEliminar = ref<RegistroAEliminar | null>(null);
 const sinEtapas = computed(() => !(props.lote.etapas?.length > 0));
 const esPalangre = computed(() => props.lote.mareaDatos?.tipoArte === 'palangre');
 const esArrastre = computed(() => props.lote.mareaDatos?.tipoArte === 'arrastre');
+const esPoteras = computed(() => props.lote.mareaDatos?.tipoArte === 'poteras');
+
+// ── Poteras: la lista va por día, con los días sin pesca entre los lances ──
+const diaAbierto = ref<{ jornada: any | null; faltantes: string[]; campo: string | null } | null>(null);
+const faltantes = computed(() => {
+  if (!esPoteras.value) return [];
+  const registrados = [...(props.lote.lances ?? []), ...(props.lote.jornadasSinPesca ?? [])].map((x: any) => fmtFecha(x.fecha));
+  return (props.lote.etapas ?? []).flatMap((e: any) =>
+    diasFaltantesDeEtapa({ fechaZarpada: fmtFecha(e.fechaZarpada), fechaArribo: fmtFecha(e.fechaArribo) || null }, registrados, hoy()),
+  );
+});
+function abrirDia(jornada: any | null, completar = false, campo: string | null = null) {
+  diaAbierto.value = { jornada, faltantes: completar ? faltantes.value : [], campo };
+}
+const filas = computed(() => {
+  if (!esPoteras.value) return lancesEnriquecidos.value;
+  const illex = illexDe(props.catalogos);
+  const lances = lancesEnriquecidos.value.map((l: any) => {
+    const potera = (props.lote.lancesPotera ?? []).find((x: any) => x.lanceId === l.id);
+    const calamarG = (props.lote.capturas ?? [])
+      .filter((c: any) => c.lanceId === l.id && c.especieId === illex)
+      .reduce((s: number, c: any) => s + (c.datoCapturaX100 ?? 0) * 10, 0);
+    return { ...l, potera, calamarG };
+  });
+  const dias = (props.lote.jornadasSinPesca ?? []).map((j: any) => ({
+    ...j,
+    esDia: true,
+    gradosLatIni: j.gradosLat,
+    minutosLatIniX100: j.minutosLatX100,
+    gradosLonIni: j.gradosLon,
+    minutosLonIniX100: j.minutosLonX100,
+  }));
+  return [...lances, ...dias].sort((a: any, b: any) => fmtFecha(a.fecha).localeCompare(fmtFecha(b.fecha)) || (a.nroLance ?? 0) - (b.nroLance ?? 0));
+});
+const actividad = (f: any) => (f.esDia ? (NOTAS_JORNADA.find((n) => n.codigo === f.nota)?.texto ?? f.nota) : 'Pesca');
 const campoAlAbrir = ref<string | null>(null);
 const registroAlAbrir = ref<string | null>(null);
 
@@ -197,10 +259,16 @@ function teclas(e: KeyboardEvent) {
 watch(
   () => props.lanceInicialId,
   (id) => {
+    const dia = id ? (props.lote.jornadasSinPesca ?? []).find((j: any) => j.id === id) : null;
+    if (dia) {
+      lanceSeleccionadoId.value = dia.id;
+      abrirDia(dia, false, props.campoInicial ?? null);
+      return;
+    }
     const lance = id ? (props.lote.lances ?? []).find((l: any) => l.id === id) : null;
     if (!lance) return;
     lanceSeleccionadoId.value = lance.id;
-    if ((esArrastre.value || esPalangre.value) && props.campoInicial) {
+    if (props.campoInicial) {
       abrirForm(lance);
       campoAlAbrir.value = props.campoInicial;
       registroAlAbrir.value = props.registroInicial ?? null;
@@ -293,7 +361,22 @@ const dePalangre: ColumnaOBS<any>[] = [
 
 const reducidasDePalangre: ColumnaOBS<any>[] = [todas[0]!, dePalangre[2]!, dePalangre[4]!, todas[8]!];
 
+const dePoteras: ColumnaOBS<any>[] = [
+  { titulo: 'Nº', valor: (f) => f.nroLance ?? '', numerica: true },
+  { titulo: 'Fecha', valor: (f) => fmtFechaUI(f.fecha) },
+  { titulo: 'Actividad', valor: actividad },
+  { titulo: 'Inicio', valor: (f) => (f.esDia ? '' : fmtHora(f.horaIni)) },
+  { titulo: 'Latitud', valor: (f) => coordTxt(f.gradosLatIni, f.minutosLatIniX100) },
+  { titulo: 'Longitud', valor: (f) => coordTxt(f.gradosLonIni, f.minutosLonIniX100) },
+  { titulo: 'Líneas', valor: (f) => f.potera?.numeroLineas ?? '', numerica: true },
+  { titulo: 'Calamar kg', valor: (f) => (f.esDia ? '' : fmtKg(f.calamarG)), numerica: true },
+  { titulo: 'Otras kg', valor: (f) => (f.esDia || f.capturaTotalG == null ? '' : fmtKg(f.capturaTotalG - f.calamarG)), numerica: true },
+  { titulo: 'Muestras', valor: (f) => f.cantMuestras || '', numerica: true },
+];
+const reducidasDePoteras: ColumnaOBS<any>[] = [dePoteras[0]!, dePoteras[1]!, dePoteras[2]!, dePoteras[7]!];
+
 const columnas = computed(() => {
+  if (esPoteras.value) return conMapa.value ? reducidasDePoteras : dePoteras;
   if (esPalangre.value) return conMapa.value ? reducidasDePalangre : dePalangre;
   return conMapa.value ? reducidas : todas;
 });
@@ -310,6 +393,7 @@ function abrirDesdeMapa(id: string) {
 }
 
 function abrirForm(l: any | null) {
+  if (l?.esDia) return abrirDia(l);
   campoAlAbrir.value = null;
   registroAlAbrir.value = null;
   lanceEditando.value = l;
@@ -322,6 +406,10 @@ function cerrarForm(guardado?: boolean) {
 }
 
 function confirmarEliminar(l: any) {
+  if (l.esDia) {
+    aEliminar.value = { tabla: 'imp_jornadas_sin_pesca', id: l.id, etiqueta: `el día sin pesca del ${fmtFechaUI(l.fecha)}` };
+    return;
+  }
   aEliminar.value = { tabla: 'imp_lances', id: l.id, etiqueta: `el lance ${l.nroLance}` };
 }
 </script>

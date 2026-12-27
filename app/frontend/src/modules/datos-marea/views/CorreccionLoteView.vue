@@ -136,6 +136,11 @@
             v-if="tabActiva === 'validacion'"
             :validacion="detalle.validacion"
             :es-propietario="puedeEditar"
+            :recalculando="recalculando"
+            :lote="detalle.lote"
+            :catalogos="detalle.catalogos"
+            @actualizado="cargarTodo"
+            @recalcular="recalcular"
             @ir-a-registro="irARegistro"
             @aceptar-advertencia="abrirModalAceptarAdv"
           />
@@ -174,6 +179,13 @@
             @actualizado="cargarTodo"
           />
 
+          <ProduccionPotera
+            v-else-if="tabActiva === 'produccion' && detalle.lote.mareaDatos?.tipoArte === 'poteras'"
+            :lote="detalle.lote"
+            :catalogos="detalle.catalogos"
+            :es-propietario="puedeEditar"
+            @actualizado="cargarTodo"
+          />
           <TabProduccionControl
             v-else-if="tabActiva === 'produccion'"
             :lote="detalle.lote"
@@ -290,6 +302,7 @@ import TabMareaEtapas from '../components/TabMareaEtapas.vue';
 import TabLancesCapturas from '../components/TabLancesCapturas.vue';
 import TabMuestrasSubmuestras from '../components/TabMuestrasSubmuestras.vue';
 import TabProduccionControl from '../components/TabProduccionControl.vue';
+import ProduccionPotera from '../components/obs/ProduccionPotera.vue';
 import TabBuqueInforme from '../components/TabBuqueInforme.vue';
 import TabAccionesHistorial from '../components/TabAccionesHistorial.vue';
 import type { HallazgoUbicado, TabCorreccionId } from '../types/correccion.types';
@@ -378,11 +391,19 @@ const cargarTodo = async () => {
   }
 };
 
+// La validación se calcula al pedir el lote: recalcular es volver a pedirlo
+const recalculando = ref(false);
+const recalcular = async () => {
+  recalculando.value = true;
+  await cargarTodo();
+  recalculando.value = false;
+};
+
 const inferirModuloPorTabla = (tabla?: string): TabCorreccionId => {
   if (!tabla) return 'marea';
   if (tabla.startsWith('imp_lances') || tabla === 'imp_capturas' || tabla === 'imp_jornadas_sin_pesca') return 'lances';
   if (tabla.startsWith('imp_muestras') || tabla === 'imp_submuestras') return 'muestras';
-  if (tabla === 'imp_producciones' || tabla === 'imp_remanentes_produccion' || tabla === 'imp_mareas_productos') return 'produccion';
+  if (tabla === 'imp_producciones' || tabla === 'imp_remanentes_produccion' || tabla === 'imp_mareas_productos' || tabla === 'imp_categorias_block') return 'produccion';
   if (
     tabla === 'imp_fichas_buque' ||
     tabla === 'imp_equipos_buque' ||
@@ -401,7 +422,7 @@ const irARegistro = (h: HallazgoUbicado) => {
     h.modulo && h.modulo !== 'validacion' ? h.modulo : inferirModuloPorTabla(h.tabla);
 
   let lanceId = h.lanceId ?? null;
-  if (!lanceId && h.tabla?.startsWith('imp_lances') && h.registroId) {
+  if (!lanceId && (h.tabla?.startsWith('imp_lances') || h.tabla === 'imp_jornadas_sin_pesca') && h.registroId) {
     lanceId = h.registroId;
   }
   if (!lanceId && h.nroLance != null) {

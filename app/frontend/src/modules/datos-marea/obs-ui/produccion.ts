@@ -1,5 +1,5 @@
 // Lo que comparten los formularios de producción, con los datos del lote con la forma que usan los de OBS 2027.
-import { categoriasDeCombinacion, CODIGO_LANGOSTINO, esProduccionEnBolsas, fechaDeCaptura } from '../domain';
+import { categoriasDeCombinacion, CODIGO_LANGOSTINO, esProduccionEnBolsas, fechaDeCaptura, finDePotera } from '../domain';
 import { fmtFechaUI } from '../types/correccion.types';
 
 export interface Combinacion {
@@ -63,7 +63,10 @@ export const registrosDe = (lote: any): any[] => (lote.producciones ?? []).map((
 export function lancesDe(lote: any): any[] {
   return (lote.lances ?? []).map((l: any) => {
     const p = (lote.lancesPalangre ?? []).find((x: any) => x.lanceId === l.id || x.id === l.id);
-    return { ...l, fecha: dia(l.fecha), fechaFin: dia(l.fechaFin) || null, palangre: p ? { ...p, fechaVirado: dia(p.fechaVirado) || null } : null };
+    const lance = { ...l, fecha: dia(l.fecha), fechaFin: dia(l.fechaFin) || null, palangre: p ? { ...p, fechaVirado: dia(p.fechaVirado) || null } : null };
+    // Calamar: el fin no se guarda, sale del inicio y del tiempo de pesca
+    const potera = (lote.lancesPotera ?? []).find((x: any) => x.lanceId === l.id);
+    return potera ? { ...lance, ...finDePotera(lance, potera.minutosPesca), potera } : lance;
   });
 }
 

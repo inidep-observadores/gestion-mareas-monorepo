@@ -68,8 +68,18 @@
       </div>
 
       <div class="xl:col-span-5 flex min-h-[340px]">
+        <section v-if="esPoteras" class="w-full rounded-2xl border border-border bg-surface p-4">
+          <h3 class="text-base font-black text-text">Poteras y lámparas</h3>
+          <dl class="mt-3 grid grid-cols-2 gap-3 text-xs">
+            <div v-for="[rotulo, valor] in fichaPoteras" :key="rotulo">
+              <dt class="text-[10px] font-bold uppercase text-text-muted">{{ rotulo }}</dt>
+              <dd class="mt-0.5 font-mono font-semibold text-text">{{ valor }}</dd>
+            </div>
+          </dl>
+          <button v-if="esPropietario" type="button" class="mt-4 rounded-xl border border-border bg-surface-muted px-3 py-2 text-xs font-bold text-text transition-colors hover:bg-surface" @click="modalPoterasAbierto = true">Editar poteras y lámparas</button>
+        </section>
         <ListaOBS
-          v-if="!esPalangre"
+          v-else-if="!esPalangre"
           v-model:elegido="redSeleccionadaId"
           titulo="Redes de arrastre"
           :columnas="columnasRedes"
@@ -127,6 +137,14 @@
       @actualizado="emit('actualizado')"
     />
 
+    <FormPoteras
+      v-if="modalPoterasAbierto"
+      :lote="lote"
+      :es-propietario="esPropietario"
+      :campo-inicial="campoFoco"
+      @cerrar="cerrarFormulario"
+      @actualizado="emit('actualizado')"
+    />
     <FormPalangre
       v-if="modalPalangreAbierto"
       :lote="lote"
@@ -148,6 +166,7 @@ import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
 import FormEtapa from './obs/FormEtapa.vue';
 import FormMarea from './obs/FormMarea.vue';
 import FormPalangre from './obs/FormPalangre.vue';
+import FormPoteras from './obs/FormPoteras.vue';
 import FormRed from './obs/FormRed.vue';
 import ListaOBS, { type ColumnaOBS } from './obs/ListaOBS.vue';
 
@@ -174,6 +193,21 @@ const campoFoco = ref<string | null>(null);
 const modalPalangreAbierto = ref(false);
 const palangreEnEdicion = ref<any | null>(null);
 const aEliminar = ref<RegistroAEliminar | null>(null);
+const modalPoterasAbierto = ref(false);
+const esPoteras = computed(() => props.lote.mareaDatos?.tipoArte === 'poteras');
+const fichaPoteras = computed(() => {
+  const p = props.lote.artePoteras;
+  const lamparas = (ubicacion: string) =>
+    (props.lote.lamparasPotera ?? []).filter((l: any) => l.ubicacion === ubicacion).reduce((s: number, l: any) => s + (l.cantidad ?? 0), 0);
+  return [
+    ['Máquinas simples', p?.maquinasSimples ?? '—'],
+    ['Máquinas dobles', p?.maquinasDobles ?? '—'],
+    ['Poteras por línea', p?.poterasPorLinea ?? '—'],
+    ['Entre poteras', p?.distanciaPoterasMX100 == null ? '—' : `${(p.distanciaPoterasMX100 / 100).toFixed(2).replace('.', ',')} m`],
+    ['Lámparas de cubierta', lamparas('cubierta') || '—'],
+    ['Lámparas submarinas', lamparas('submarina') || '—'],
+  ] as [string, string | number][];
+});
 
 
 const esPalangre = computed(() => props.lote.mareaDatos?.tipoArte === 'palangre');
@@ -248,6 +282,7 @@ function cerrarFormulario() {
   modalEtapaAbierto.value = false;
   modalRedAbierto.value = false;
   modalPalangreAbierto.value = false;
+  modalPoterasAbierto.value = false;
   campoFoco.value = null;
 }
 
@@ -279,6 +314,8 @@ onMounted(() => {
   } else if (foco.tabla === 'imp_palangres') {
     const palangre = props.lote.palangres?.find((p: any) => p.id === foco.registroId);
     if (palangre) abrirEditarPalangre(palangre);
+  } else if (foco.tabla === 'imp_artes_poteras' || foco.tabla === 'imp_lamparas_potera') {
+    modalPoterasAbierto.value = true;
   } else if (foco.tabla === 'imp_mareas_datos') {
     modalMareaAbierto.value = true;
   }

@@ -1,3 +1,4 @@
+import type { RelacionDeMarea } from './curva-largo-peso';
 import {
     ARTE_FONDO,
     ARTE_MEDIA_AGUA,
@@ -543,6 +544,11 @@ class Revision {
         for (const e of m.ejemplares) {
             const contenido: any[] = e.contenidoGastrico;
             const h = validarEjemplar({ ...e, contenido }, contexto);
+            // Con la curva propia de la marea, el aviso lo dice: el peso esperado no sale del catálogo
+            if (contexto.relaciones.some((r: RelacionDeMarea) => r.propia && r.sexo === e.sexo)) {
+                const quienes = e.sexo === 1 ? 'los machos' : 'las hembras';
+                for (const x of h) if (x.codigo === 'BR-SUB-012') x.mensaje = x.mensaje.replace('por largo-peso', `por la curva de ${quienes} de esta marea`);
+            }
             if (biologica) h.push(...validarEjemplarCalamar(e, { sinMedidasSexuales: m.sinMedidasSexuales }));
             // En el calamar, BR-CAL-001 ya pide el largo de manto, el sexo y el estadío
             if (m.cargaPorEjemplares && (!biologica || m.modoMedicion === 1)) h.push(...validarCargaPorEjemplares([e], m));

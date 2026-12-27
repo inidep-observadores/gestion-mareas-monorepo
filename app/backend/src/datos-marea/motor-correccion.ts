@@ -94,6 +94,11 @@ export class MotorCorreccion {
         return [...(this.ahora.get(modelo)?.values() ?? [])];
     }
 
+    /** Las filas como estaban antes de la operación. */
+    filasAntes(modelo: string): Fila[] {
+        return [...(this.antes.get(modelo)?.values() ?? [])];
+    }
+
     fila(modelo: string, id: string): Fila | undefined {
         return this.ahora.get(modelo)?.get(id);
     }
@@ -177,7 +182,42 @@ export class MotorCorreccion {
         const extension = !entidad.lista && entidad.contenedor;
         // De la ficha, el informe y las poteras hay uno solo por marea
         const actual = id ?? (entidad.lista || extension ? null : (this.filas(entidad.modelo).map((f) => claveDeFila(entidad.modelo, f))[0] ?? null));
+        // Los blocks de un lance de poteras se cargan con él, pero son registros de producción
+        if (entidad.nombre === 'lances' && this.marea.tipoArte === 'poteras' && datos.potera?.blocks !== undefined) {
+            const { blocks, ...potera } = datos.potera;
+            const lanceId = this.escribir(entidad, actual, contenedorId, { ...datos, potera });
+            this.guardarBlocks(lanceId, blocks);
+            return lanceId;
+        }
         return this.escribir(entidad, actual, contenedorId, datos);
+    }
+
+    /** Deja los blocks del lance como llegaron. Con `pesoBlockG` vacío va el peso de su clasificación. */
+    private guardarBlocks(lanceId: string, blocks: any): void {
+        if (!Array.isArray(blocks)) throw new BadRequestException('La lista de blocks no es válida.');
+        const lance = this.exigir('ImpLance', lanceId);
+        const libres = this.filas('ImpProduccion').filter((r) => r.lanceId === lanceId && r.cajas && r.categoria);
+        let orden = Math.max(0, ...this.filas('ImpProduccion').filter((r) => r.etapaId === lance.etapaId).map((r) => r.numeroOrden));
+        for (const b of blocks) {
+            const clase = this.filas('ImpCategoriaBlock').find((c) => c.mareaProductoId === b?.mareaProductoId && c.categoria === b.categoria);
+            if (!clase) throw new BadRequestException(`La clasificación «${b?.categoria}» no está entre los blocks de la marea.`);
+            if (!Number.isInteger(b.cajas) || b.cajas <= 0) throw new BadRequestException('Cantidad de blocks no válida.');
+            const peso: number = b.pesoBlockG ?? clase.pesoBlockG;
+            const i = libres.findIndex((r) => r.mareaProductoId === b.mareaProductoId && r.categoria === b.categoria);
+            const [mismo] = i < 0 ? [] : libres.splice(i, 1);
+            const lugar = { etapaId: lance.etapaId, fecha: lance.fecha };
+            if (mismo) {
+                // Un registro que no cambia conserva su peso, aunque no sea múltiplo exacto
+                const igual = mismo.cajas === b.cajas && Math.round((mismo.pesoG ?? 0) / mismo.cajas) === peso;
+                this.poner('ImpProduccion', mismo.id, { ...lugar, cajas: b.cajas, pesoG: igual ? mismo.pesoG : b.cajas * peso });
+            } else {
+                this.agregar('ImpProduccion', {
+                    loteId: this.loteId, id: crypto.randomUUID(), ...lugar, numeroOrden: ++orden, mareaProductoId: b.mareaProductoId, categoria: b.categoria,
+                    cajas: b.cajas, bolsas: null, piezas: null, pesoG: b.cajas * peso, lanceId, operarios: null, comentarios: null,
+                });
+            }
+        }
+        for (const r of libres) this.quitar('ImpProduccion', r.id);
     }
 
     private escribir(entidad: Entidad, id: string | null, contenedorId: string | null, datos: Fila): string {
@@ -243,6 +283,7 @@ export class MotorCorreccion {
                 // La etapa sale de la fecha. Si no cae en ninguna, lo señala la validación
                 propios.etapaId = this.etapaDe(propios.fecha)?.id ?? actual.etapaId;
             }
+            if (modelo === 'ImpCategoriaBlock' && propios.pesoBlockG) this.repesarBlocks(actual, propios.pesoBlockG);
             if (modelo === 'ImpCategoriaBlock' && propios.categoria) this.renombrarCategoria(actual, propios.categoria);
             if (Object.keys(propios).length) this.poner(modelo, filaId, propios);
         } else {
@@ -316,6 +357,13 @@ export class MotorCorreccion {
     /** Lo producido y lo muestreado con una categoría la sigue cuando cambia de nombre. */
     private renombrarCategoria(categoria: Fila, nombre: string): void {
         for (const { modelo, fila } of this.conCategoria(categoria)) this.poner(modelo, fila.id, { categoria: nombre });
+    }
+
+    /** Un peso de block nuevo recalcula lo producido con el anterior. */
+    private repesarBlocks(categoria: Fila, pesoBlockG: number): void {
+        for (const { modelo, fila } of this.conCategoria(categoria)) {
+            if (modelo === 'ImpProduccion' && fila.cajas && fila.pesoG === fila.cajas * categoria.pesoBlockG) this.poner(modelo, fila.id, { pesoG: fila.cajas * pesoBlockG });
+        }
     }
 
     private conCategoria({ mareaProductoId, categoria }: Fila) {

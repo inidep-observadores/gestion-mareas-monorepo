@@ -21,7 +21,7 @@
             ? 'Este lance no tiene muestras. Cargue la primera con «Agregar» (tecla Ins).'
             : 'Todavía no hay muestras en esta marea. Cargue la primera con «Agregar» (tecla Ins).'
         "
-        :ocupada="!!calamar || modalMuestraAbierto || modalSubmuestraAbierto || !!aEliminar"
+        :ocupada="!!calamar || !!block || modalMuestraAbierto || modalSubmuestraAbierto || !!aEliminar"
         :readonly="!esPropietario"
         @agregar="abrirFormMuestra(null)"
         @editar="abrirFormMuestra($event)"
@@ -36,6 +36,15 @@
             @click="abrirCalamar(null)"
           >
             Muestra de calamar
+          </button>
+          <button
+            v-if="poteras && esPropietario"
+            type="button"
+            class="px-3 py-2 rounded-xl border border-border bg-surface-muted hover:bg-surface text-xs font-bold text-text transition-colors"
+            title="Tallas de los calamares de un block de producción"
+            @click="abrirBlock(null)"
+          >
+            Muestreo de block
           </button>
           <div class="w-56">
             <SelectInput
@@ -115,6 +124,18 @@
       </aside>
     </template>
 
+    <FormBlock
+      v-if="block"
+      :key="block.muestra?.id ?? 'nuevo'"
+      :lote="lote"
+      :catalogos="catalogos"
+      :muestra="block.muestra"
+      :lance-id="block.lanceId"
+      :es-propietario="esPropietario"
+      @biologica="biologicaEnLugarDeBlock"
+      @cerrar="cerrarFormulario"
+      @actualizado="emit('actualizado')"
+    />
     <FormMuestraCalamar
       v-if="calamar"
       :lote="lote"
@@ -173,6 +194,8 @@ import datosMareaService from '../services/datos-marea.service';
 import { fmtFechaUI, fmtKg } from '../types/correccion.types';
 import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
 import HistogramaTallas from './HistogramaTallas.vue';
+import { clasificacionesDe } from '../obs-ui/calamar';
+import FormBlock from './obs/FormBlock.vue';
 import FormMuestra from './obs/FormMuestra.vue';
 import FormMuestraCalamar from './obs/FormMuestraCalamar.vue';
 import FormSubmuestra from './obs/FormSubmuestra.vue';
@@ -319,12 +342,28 @@ const columnas: ColumnaOBS<any>[] = [
 
 // En un arrastrero conviven las muestras de tallas y las biológicas de calamar (ejemplar por ejemplar, en mm)
 const arrastre = computed(() => props.lote.mareaDatos?.tipoArte === 'arrastre');
+/** En poteras hay muestras biológicas de calamar y muestreos de blocks de producción. */
+const poteras = computed(() => props.lote.mareaDatos?.tipoArte === 'poteras');
+const block = ref<{ muestra: any | null; lanceId?: string | null } | null>(null);
+function abrirBlock(m: any | null) {
+  calamar.value = null;
+  if (!clasificacionesDe(props.lote, props.catalogos).some((c) => c.producto !== 'REJO')) {
+    toast.error('Para muestrear blocks, defina antes en Producción las clasificaciones de entero o vaina.');
+    return;
+  }
+  block.value = { muestra: m, lanceId: lanceFiltro.value };
+}
+function biologicaEnLugarDeBlock() {
+  block.value = null;
+  calamar.value = { muestra: null, lanceId: lanceFiltro.value };
+}
 const calamar = ref<{ muestra: any | null; lanceId?: string | null; especieId?: string | null } | null>(null);
 /** Lo que se lleva de un formulario al otro al cambiar de especie en un alta. */
 const propuesta = ref<{ lanceId: string | null; especieId: string } | null>(null);
 
 function deCalamar(m: any) {
   const especie = (props.catalogos.especies ?? []).find((e: any) => e.id === m.especieId);
+  if (poteras.value) return m.origen !== 2;
   return arrastre.value && m.origen === 0 && m.cargaPorEjemplares && m.unidadTalla === 'mm' && esCalamar(String(especie?.codigoInidep ?? '').trim());
 }
 function abrirCalamar(m: any | null) {
@@ -342,7 +381,12 @@ function aTallas(lanceId: string, especieId: string) {
 }
 
 function abrirFormMuestra(m: any | null) {
+  if (poteras.value && m?.origen === 2) return abrirBlock(m);
   if (m && deCalamar(m)) return abrirCalamar(m);
+  if (poteras.value) {
+    calamar.value = { muestra: null, lanceId: lanceFiltro.value };
+    return;
+  }
   propuesta.value = null;
   muestraEditando.value = m;
   modalMuestraAbierto.value = true;
@@ -352,6 +396,7 @@ function cerrarFormulario() {
   modalMuestraAbierto.value = false;
   modalSubmuestraAbierto.value = false;
   calamar.value = null;
+  block.value = null;
   propuesta.value = null;
   campoFoco.value = null;
   registroFoco.value = null;

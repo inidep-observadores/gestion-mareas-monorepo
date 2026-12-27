@@ -134,11 +134,12 @@ import { useFormulario } from '../../obs-ui/formulario'
 import GrillaEjemplares from '../../obs-ui/GrillaEjemplares.vue'
 import { numero, textoEscalado, textoKg } from '../../obs-ui/lance'
 import { paraGuardar } from '../../obs-ui/lote-muestras'
-import { codigoDe, rangoTallas, relacionesDe } from '../../obs-ui/muestra'
+import { codigoDe, rangoTallas } from '../../obs-ui/muestra'
 import PanelValidacion from '../../obs-ui/PanelValidacion.vue'
 import { codigosDe, COLUMNA_DE, filasDe, leerFilas, OPCIONALES, type Columna, type Opcional } from '../../obs-ui/submuestra'
 import type { EjemplarEntrada } from '../../obs-ui/tipos'
 import Ventana from '../../obs-ui/Ventana.vue'
+import { relacionesDeControl, useControlLargoPeso } from '../../obs-ui/largoPeso'
 import datosMareaService from '../../services/datos-marea.service'
 
 /** `borrador`: la muestra todavía no está guardada; los ejemplares vuelven al formulario de la muestra y se guardan junto con ella. */
@@ -168,9 +169,9 @@ const rangoMm = porEjemplares ? null : rangoMuestraMm(resumenMuestra.minimaX10, 
 // BR-SUB-012: las relaciones largo-peso valen para el largo habitual de la especie, que es el que se mide en ese modo
 // En el calamar el control se puede desactivar (época del año); en el resto vale siempre
 const conInterruptor = esCalamar(codigoEspecie)
-const controlLargoPeso = ref(true)
+const controlLargoPeso = useControlLargoPeso(() => props.lote, () => emit('actualizado'))
 const relaciones = computed(() =>
-  props.muestra.modoMedicion === 0 && (!conInterruptor || controlLargoPeso.value) ? relacionesDe(props.muestra.especieId) : [])
+  props.muestra.modoMedicion === 0 && (!conInterruptor || controlLargoPeso.value) ? relacionesDeControl(props.lote, props.muestra.especieId) : [])
 const especie = catalogos.value.especies.find((e) => e.id === props.muestra.especieId)?.nombreVulgar ?? ''
 let guardados: EjemplarEntrada[] | undefined
 

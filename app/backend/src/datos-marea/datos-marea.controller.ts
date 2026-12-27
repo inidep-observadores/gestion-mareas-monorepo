@@ -30,7 +30,7 @@ import { ExportacionMareaService } from './exportacion-marea.service';
 import { InformeWordService } from './reports/informe-word.service';
 import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
 import { ConciliarCatalogosDto, ImportarMareaOpcionesDto } from './dto/importar-marea.dto';
-import {
+import { ControlLargoPesoDto,
     AceptarAdvertenciaDto,
     CambiarFactorDto,
     ConsolidarLoteDto,
@@ -160,6 +160,16 @@ export class DatosMareaController {
     @Post('lotes/:loteId/operaciones/:operacionId/deshacer')
     deshacerOperacion(@Param('loteId', ParseUUIDPipe) loteId: string, @Param('operacionId', ParseUUIDPipe) operacionId: string, @GetUser() user: User) {
         return this.operacionesService.deshacer(loteId, operacionId, user.id);
+    }
+
+    @Post('lotes/:loteId/control-largo-peso')
+    controlarLargoPeso(@Param('loteId', ParseUUIDPipe) loteId: string, @Body() dto: ControlLargoPesoDto, @GetUser() user: User) {
+        return this.correccionService.controlarLargoPeso(loteId, dto.activo, user.id);
+    }
+
+    @Post('lotes/:loteId/curva-largo-peso')
+    ajustarCurvasLargoPeso(@Param('loteId', ParseUUIDPipe) loteId: string, @GetUser() user: User) {
+        return this.correccionService.ajustarCurvasLargoPeso(loteId, user.id);
     }
 
     @Post('lotes/:loteId/produccion-dia')

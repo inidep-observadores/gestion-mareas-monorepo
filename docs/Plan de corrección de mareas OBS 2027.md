@@ -1,6 +1,6 @@
 # Plan: corrección de mareas de OBS 2027 en SIGMA
 
-**Estado:** en curso. Fases 0 a 9 hechas; la 10 (calamar), en curso (ver «Avance»).
+**Estado:** en curso. Fases 0 a 9 hechas; la 10 (calamar), hecha y para revisión (ver «Avance»).
 **Fecha:** 26/12/2026. **Base:** SIGMA `e0544917`, OBS 2027 `0.43.0` (formato de archivo 4).
 
 El análisis inicial se hizo leyendo y comparando código y esquemas, sin ejecutar nada.
@@ -256,6 +256,22 @@ Probada en una base temporal: las tres mareas reales entran con todos sus datos 
 - El motor ya admite estadíos, contenido gástrico, equipos y lo de calamar; sus **pantallas** llegan en las fases 8 a 10.
 - Verificado: pruebas del motor, cada operación contra la base con el ejemplo y las tres mareas reales (hacer, deshacer, marea y archivo idénticos) y los formularios guardando sin cambios en los tres artes.
 - La migración `20261227120000_obs2027_operaciones` es nueva. Convierte las correcciones anteriores en operaciones de tipo «previa», que no se deshacen.
+
+**Fase 10 (27/12/2026): calamar. Para revisión.**
+
+- **Lance (`FormLancePotera`):** disposición de OBS 2027, con blocks por clasificación, otro peso de block, otras especies, descarte de producción, profundidades, cálculos, minimapa y validación en vivo.
+- **Lista de lances:** por día, con los días sin pesca entre los lances, «Día sin pesca» y «Completar días» (`FormJornada`).
+- **Poteras y lámparas (`FormPoteras`):** en Marea y Etapas, en lugar de las redes.
+- **Producción (`ProduccionPotera`):** clasificaciones de blocks con su peso, producidos y muestreados, y resumen por lance.
+- **Muestras:** muestra biológica con las profundidades del lance y muestreo de block (`FormBlock`).
+- **La captura de calamar la calcula el servidor**, como en OBS 2027 (`captura-calamar.ts`): se rehace al cambiar los blocks, el peso de un block, las muestras biológicas, el descarte de producción u otras capturas del lance, y entra en la misma operación, así que deshacer la devuelve a su valor. No se toca en los lances donde nada de eso cambió.
+- Se quitaron los formularios genéricos anteriores (`FormLanceModal`, `VentanaOBS`), que ya no usa ningún arte.
+- Probado con la marea real de calamar sobre la base temporal: editar y guardar un lance y una clasificación (la captura se recalcula), deshacer, guardar un muestreo de block, abrir día sin pesca, poteras, muestra biológica y alta de lance, móvil del lance, y generar la exportación (sin errores de validación).
+- Segunda pasada: altas de lance, día sin pesca («Completar días»), muestra biológica y muestreo de block; guardado de poteras y lámparas; consulta sin tomar la marea y modo oscuro.
+- El archivo exportado se importa en OBS 2027, sobre la marea original y en una base vacía, sin avisos; al volver a exportarlo desde OBS no hay ninguna diferencia en la marea (sin contar el historial de la importación).
+- Corregido: en consulta, Esc no cerraba los formularios (afectaba a todos los artes), y el botón «Editar poteras y lámparas» no tenía estilo.
+- A pedido: botón «Recalcular» en la validación, y el control largo-peso (BR-SUB-012) se guarda por marea (`imp_mareas_datos.control_largo_peso`, migración `20261227130000`). Apagado, la validación no informa esa regla. Se cambia desde la validación o desde los formularios de muestra, queda en el historial y se puede deshacer. No viaja en el archivo de marea.
+- El calamar se controla con la curva largo-peso de cada sexo ajustada con la marea ([propuesta](Propuesta%20control%20largo-peso%20calamar.md)), solo en SIGMA. En la marea de prueba, BR-SUB-012 pasó de 748 a 83 advertencias.
 
 **Para las fases 8 a 10:** el formulario de lance todavía muestra en poteras las reglas y la disposición generales (solo se ocultó la sección de arrastre, que agregaba datos vacíos); en poteras la producción no muestra las cajas, aunque las conserva; las fechas del formulario de lance se ven cortadas en pantallas angostas.
 

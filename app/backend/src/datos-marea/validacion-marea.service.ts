@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { relacionesDeMarea } from './curva-largo-peso';
 import { PrismaService } from '../prisma/prisma.service';
 import { armarMarea } from './armado-marea';
 import { HallazgoDeMarea, revisarMarea } from './reglas-marea';
@@ -89,12 +90,17 @@ export class ValidacionMareaService {
             ? await this.prisma.relacionLargoPeso.findMany({ where: { codigoEspecie: { in: [...muestreadas] as string[] } } })
             : [];
 
+        // Se puede desactivar en la marea: según la época, el recurso no sigue la relación del catálogo
+        const controlaLargoPeso = filas.get(ARBOL.modelo)![0].controlLargoPeso !== false;
+        const curvas: string | null = filas.get(ARBOL.modelo)![0].curvasLargoPeso;
         const { hallazgos, propios } = revisarMarea(
             marea,
             {
                 especie: (id) => porId.get(id),
                 producto: (id) => codigoDeProducto.get(id),
-                relaciones: (codigo) => relaciones.filter((r) => r.codigoEspecie === codigo),
+                // Las curvas propias de la marea van primero: son del sexo y ganan a la del catálogo
+                relaciones: (codigo) =>
+                    controlaLargoPeso ? [...relacionesDeMarea(curvas, codigo), ...relaciones.filter((r) => r.codigoEspecie === codigo)] : [],
                 gruposContenido: new Set(grupos.map((g) => g.codigo)),
             },
             hoyEnArgentina(),

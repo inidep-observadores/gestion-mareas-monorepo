@@ -26,7 +26,7 @@
 
         <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-muted/40 p-3">
           <p class="mr-auto text-[11px] text-text-muted">Enter avanza · flechas navegan · Ctrl ↵ guarda · Esc cancela</p>
-          <button type="button" data-cancelar class="btn-secondary btn-dense" @click="emit('cancelar')">
+          <button ref="cerrar" type="button" data-cancelar class="btn-secondary btn-dense" @click="emit('cancelar')">
             {{ soloLectura ? 'Cerrar' : 'Cancelar' }}
           </button>
           <button v-if="!soloLectura" type="submit" class="btn-primary btn-dense" :disabled="ocupado">
@@ -41,6 +41,7 @@
 
 <script setup lang="ts">
 // Marco de los formularios: título, teclado (Enter, Esc, Ctrl+Enter) y botones.
+import { onMounted, useTemplateRef } from 'vue';
 import Dialogos from './Dialogos.vue';
 import { atraparFoco, navegar } from './teclado';
 
@@ -53,6 +54,12 @@ const props = defineProps<{
   soloLectura?: boolean;
 }>();
 const emit = defineEmits<{ guardar: []; cancelar: [] }>();
+
+// En consulta no hay campo que pueda tomar el foco, y sin foco adentro Esc no llega a la ventana
+const cerrar = useTemplateRef<HTMLButtonElement>('cerrar');
+onMounted(() => {
+  if (props.soloLectura) cerrar.value?.focus();
+});
 
 function teclas(e: KeyboardEvent) {
   if (e.key === 'Escape') {

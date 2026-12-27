@@ -27,6 +27,12 @@
             </div>
           </fieldset>
 
+          <fieldset v-if="poteras" class="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+            <legend class="eyebrow mb-1">Profundidades del lance</legend>
+            <Campo v-model="cabecera.fondo" nombre="fondo" etiqueta="Del fondo" tipo="numero" sufijo="m" :maximo="6" :decimales="1" :error="errores.fondo" />
+            <Campo v-model="cabecera.lineas" nombre="lineas" etiqueta="De las líneas" tipo="numero" sufijo="m" :maximo="6" :decimales="1" :error="errores.lineas" />
+          </fieldset>
+
           <div data-ficha-ejemplar>
             <p class="eyebrow mb-1" data-nro-ejemplar>
               Ejemplar {{ nroActual }}<template v-if="corrigiendo !== null"> · corrigiendo (Esc vuelve al nuevo)</template>
@@ -118,7 +124,7 @@
 // mueve. A la base se guarda recién con «Aceptar».
 import {
   EJEMPLARES_POR_MUESTRA, esCalamar, estadioMaximo, fechaDeLaToma, frecuenciasDeEjemplares, hectocotilizacionPct, replecionesDe, validarEjemplar,
-  validarEjemplarCalamar, validarMuestraCalamar, validarToma, type Hallazgo
+  validarEjemplarCalamar, validarEsfuerzoPotera, validarMuestraCalamar, validarToma, type Hallazgo
 } from '../../domain'
 import { Check, CornerLeftUp, Trash2 } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
@@ -133,11 +139,11 @@ import { fecha as textoFecha } from '../../obs-ui/formato'
 import { campoDeLaVentana } from '../../obs-ui/ir'
 import { hora, numero, textoEntero, textoEscalado, textoHora, textoKg } from '../../obs-ui/lance'
 import { ejemplaresDeMuestra, lancesDe, paraGuardar } from '../../obs-ui/lote-muestras'
-import { relacionesDe } from '../../obs-ui/muestra'
 import PanelValidacion from '../../obs-ui/PanelValidacion.vue'
 import { sonarError } from '../../obs-ui/sonido'
 import type { EjemplarEntrada } from '../../obs-ui/tipos'
 import Ventana from '../../obs-ui/Ventana.vue'
+import { relacionesDeControl, useControlLargoPeso } from '../../obs-ui/largoPeso'
 import datosMareaService from '../../services/datos-marea.service'
 import { fmtFecha } from '../../types/correccion.types'
 
@@ -168,6 +174,13 @@ const lanceDe = (id: string) => lances.find((l) => l.id === id)
 
 const inicial = props.muestra
 const lanceInicial: string = inicial?.lanceId ?? props.lanceInicialId ?? ''
+/** Calamar de poteras: la hoja de la muestra trae también las profundidades, que son del lance. */
+const poteras = props.lote.mareaDatos?.tipoArte === 'poteras'
+const profundidadesDe = (id: string) => ({
+  fondo: textoEscalado((lanceDe(id) as any)?.profundidadIniX10, 1),
+  lineas: textoEscalado((lanceDe(id) as any)?.potera?.profundidadLineaX10, 1)
+})
+const profundidad = (texto: string) => numero(texto, 1)
 /** La fecha de la toma sale de la hora (pasada la medianoche es del día siguiente), hasta que se la escriba. */
 const fechaPropuesta = (id: string, texto = '') => {
   const l = lanceDe(id)
@@ -182,18 +195,21 @@ const cabecera = reactive({
   horaToma: textoHora(inicial?.horaToma ?? null),
   peso: textoEscalado(inicial?.pesoMuestraG, 3),
   sinMedidasSexuales: inicial?.sinMedidasSexuales ?? false,
-  comentarios: (inicial?.comentarios ?? '') as string
+  comentarios: (inicial?.comentarios ?? '') as string,
+  ...profundidadesDe(lanceInicial)
 })
+/** Las profundidades como están en el lance: solo se escriben si se cambian. */
+let profundidadesGuardadas = JSON.stringify(profundidadesDe(lanceInicial))
 const codigoEspecie = computed(() => calamares.find((e) => e.id === cabecera.especieId)?.codigoInidep)
-const controlLargoPeso = ref(true)
-const relaciones = computed(() => (controlLargoPeso.value ? relacionesDe(cabecera.especieId) : []))
+const controlLargoPeso = useControlLargoPeso(() => props.lote, () => emit('actualizado'))
+const relaciones = computed(() => (controlLargoPeso.value ? relacionesDeControl(props.lote, cabecera.especieId) : []))
 let cabeceraGuardada = JSON.stringify(cabecera)
 const lista = shallowRef<EjemplarEntrada[]>([...ejemplaresGuardados])
 const listaGuardada = JSON.stringify(lista.value)
 const hayCambios = () => JSON.stringify(cabecera) !== cabeceraGuardada || JSON.stringify(lista.value) !== listaGuardada
 
 // ── En un arrastrero, mientras no haya ejemplares se puede volver a otra especie de la captura ──
-const puedeCambiarDeEspecie = !props.muestra
+const puedeCambiarDeEspecie = !poteras && !props.muestra
 const opcionesEspecie = computed(() => {
   const capturadas = puedeCambiarDeEspecie && !lista.value.length ? (lanceDe(cabecera.lanceId)?.capturas ?? []) : []
   const otras = catalogos.value.especies.filter((e) => !esCalamar(e.codigoInidep) && capturadas.some((c) => c.especieId === e.id))
@@ -314,7 +330,13 @@ function problemasDeCabecera(): { campo: string; mensaje: string }[] {
   if (p !== null && !(p > 0)) h.push({ campo: 'pesoBalanza', mensaje: 'El peso de la muestra no es válido' })
   const l = lanceDe(cabecera.lanceId)
   if (l && t !== null && !Number.isNaN(t))
-    for (const x of validarToma(l, cabecera.fechaToma, t, false)) if (x.nivel === 'error') h.push({ campo: 'horaToma', mensaje: x.mensaje })
+    for (const x of validarToma(l, cabecera.fechaToma, t, poteras)) if (x.nivel === 'error') h.push({ campo: 'horaToma', mensaje: x.mensaje })
+  if (poteras) {
+    for (const campo of ['fondo', 'lineas'] as const) {
+      const v = profundidad(cabecera[campo])
+      if (v !== null && !(v >= 0)) h.push({ campo, mensaje: 'La profundidad no es válida' })
+    }
+  }
   return h
 }
 function mostrarProblemas(h: { campo: string; mensaje: string }[]): boolean {
@@ -548,6 +570,13 @@ async function guardar() {
   ocupado.value = true
   try {
     await datosMareaService.guardar(props.lote.id, 'imp_muestras', { id: props.muestra?.id, contenedorId: cabecera.lanceId, datos: datos(lista.value) })
+    const { fondo, lineas } = cabecera
+    if (poteras && JSON.stringify({ fondo, lineas }) !== profundidadesGuardadas) {
+      await datosMareaService.guardar(props.lote.id, 'imp_lances', {
+        id: cabecera.lanceId,
+        datos: { profundidadIniX10: profundidad(fondo), potera: { profundidadLineaX10: profundidad(lineas) } }
+      })
+    }
     toast.success(props.muestra ? 'Muestra actualizada.' : 'Muestra creada.')
     emit('actualizado')
     emit('cerrar')
@@ -655,6 +684,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', teclas, true))
 
 function cambioLance() {
   if (!fechaTocada.value) cabecera.fechaToma = fechaPropuesta(cabecera.lanceId, cabecera.horaToma)
+  Object.assign(cabecera, profundidadesDe(cabecera.lanceId))
+  profundidadesGuardadas = JSON.stringify(profundidadesDe(cabecera.lanceId))
 }
 function cambioHora() {
   if (!fechaTocada.value) cabecera.fechaToma = fechaPropuesta(cabecera.lanceId, cabecera.horaToma)

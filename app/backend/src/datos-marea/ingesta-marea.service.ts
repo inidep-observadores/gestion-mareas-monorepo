@@ -11,6 +11,8 @@ import { ConciliacionMareaService, esElMismoBuque } from './conciliacion-marea.s
 import { ImportarMareaOpcionesDto } from './dto/importar-marea.dto';
 import { ArchivoMarea, CLAVE_DEL_ARCHIVO, CatalogosDelLote, leerArchivoDeMarea } from './archivo-marea';
 import { EntidadCatalogo, nombreDelegado, volcarMarea } from './volcado-marea';
+import { calcularCurvas } from './curva-largo-peso';
+import { CODIGO_ILLEX } from '../obs-domain/calamar';
 
 export interface ResumenIngesta {
     etapas: number;
@@ -165,6 +167,14 @@ export class IngestaMareaService {
             });
 
             const { filas, pendientes } = volcarMarea(data.marea, lote.id, equivalencias);
+            // La curva largo-peso del calamar se ajusta una vez, con la marea como llega (curva-largo-peso.ts)
+            const illex = await tx.especie.findFirst({ where: { codigoInidep: CODIGO_ILLEX }, select: { id: true } });
+            const datos = (filas.get('ImpMareaDatos') as any[] | undefined)?.[0];
+            if (illex && datos) {
+                const catalogo = await tx.relacionLargoPeso.findMany({ where: { codigoEspecie: CODIGO_ILLEX } });
+                const curvas = calcularCurvas((modelo) => ((filas as Map<string, any[]>).get(modelo) ?? []), illex.id, catalogo);
+                if (curvas) datos.curvasLargoPeso = JSON.stringify(curvas);
+            }
             for (const [modelo, registros] of filas) {
                 await (tx as any)[nombreDelegado(modelo)].createMany({ data: registros });
             }

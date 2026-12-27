@@ -20,6 +20,8 @@ import {
 import { MODELO_ARTES, modeloDe } from './campos-editables';
 import { MotorCorreccion } from './motor-correccion';
 import { Operacion, OperacionesMareaService } from './operaciones-marea.service';
+import { calcularCurvas } from './curva-largo-peso';
+import { CODIGO_ILLEX } from '../obs-domain/calamar';
 import { ValidacionMareaService } from './validacion-marea.service';
 import {
     AceptarAdvertenciaDto,
@@ -280,6 +282,32 @@ export class CorreccionMareaService {
         };
         const descripciones: string[] = [];
         return simular ? this.operaciones.simular(loteId, operacion) : this.operaciones.ejecutar(loteId, usuarioId, operacion);
+    }
+
+    /** Queda en el historial y se puede deshacer, como cualquier corrección. */
+    async controlarLargoPeso(loteId: string, activo: boolean, usuarioId: string) {
+        return this.operaciones.ejecutar(loteId, usuarioId, {
+            tipo: 'edicion',
+            descripcion: `${activo ? 'Activar' : 'Desactivar'} el control largo-peso (BR-SUB-012)`,
+            hacer: (motor) => motor.poner('ImpMareaDatos', loteId, { controlLargoPeso: activo }),
+        });
+    }
+
+    /** Vuelve a calcular las curvas largo-peso del calamar con los ejemplares como están ahora. */
+    async ajustarCurvasLargoPeso(loteId: string, usuarioId: string) {
+        const [illex, catalogo] = await Promise.all([
+            this.prisma.especie.findFirst({ where: { codigoInidep: CODIGO_ILLEX }, select: { id: true } }),
+            this.prisma.relacionLargoPeso.findMany({ where: { codigoEspecie: CODIGO_ILLEX } }),
+        ]);
+        if (!illex) throw new NotFoundException('El catálogo no tiene el calamar Illex argentinus.');
+        return this.operaciones.ejecutar(loteId, usuarioId, {
+            tipo: 'edicion',
+            descripcion: 'Ajustar la curva largo-peso del calamar con la marea',
+            hacer: (motor) => {
+                const curvas = calcularCurvas((modelo) => motor.filas(modelo), illex.id, catalogo);
+                motor.poner('ImpMareaDatos', loteId, { curvasLargoPeso: curvas && JSON.stringify(curvas) });
+            },
+        });
     }
 
     async guardarProduccionDia(loteId: string, { fecha, lanceId, items }: GuardarProduccionDiaDto, usuarioId: string) {

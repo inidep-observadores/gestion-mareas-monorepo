@@ -31,6 +31,11 @@ export class CambioDto {
     datos?: Record<string, unknown>;
 }
 
+export class ControlLargoPesoDto {
+    @IsBoolean()
+    activo!: boolean;
+}
+
 /** Lo que se confirma junto: un formulario o una baja. */
 export class OperacionDto {
     @IsArray()

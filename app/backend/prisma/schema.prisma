@@ -1433,6 +1433,10 @@ model ImpMareaDatos {
   fechaFin              DateTime?       @map("fecha_fin") @db.Date
   comentarios           String?
   factorCapturaKgM3X100 Int?            @map("factor_captura_kg_m3_x100")
+  /// Propio de SIGMA, no viaja en el archivo: apagado, la validación no informa BR-SUB-012 en esta marea
+  controlLargoPeso      Boolean         @default(true) @map("control_largo_peso")
+  /// Propio de SIGMA: las curvas largo-peso del calamar ajustadas con la marea (curva-largo-peso.ts), en JSON
+  curvasLargoPeso       String?         @map("curvas_largo_peso")
 
   @@map("imp_mareas_datos")
   @@schema("import")

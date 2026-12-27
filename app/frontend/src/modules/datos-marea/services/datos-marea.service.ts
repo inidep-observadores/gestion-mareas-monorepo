@@ -103,6 +103,12 @@ const datosMareaService = {
     simularEliminar: (loteId: string, tabla: string, id: string): Promise<ResultadoSimulacion<{ perdidas: Record<string, number> }>> =>
         operar(loteId, 'operaciones', { cambios: [{ accion: 'eliminar', tabla, id }] }, true),
 
+    /** Apagado, la validación no informa BR-SUB-012 en la marea. */
+    controlarLargoPeso: (loteId: string, activo: boolean) => operar(loteId, 'control-largo-peso', { activo }),
+
+    /** Vuelve a calcular la curva largo-peso del calamar con los ejemplares de la marea. */
+    ajustarCurvasLargoPeso: (loteId: string) => operar(loteId, 'curva-largo-peso', {}),
+
     guardarProduccionDia: (
         loteId: string,
         payload: {
