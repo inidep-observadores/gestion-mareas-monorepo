@@ -1,6 +1,6 @@
 import { distanciaMillas, gradosDecimales, type Posicion } from './posicion'
-import { fechaDeInstante, instante, type Momento } from './tiempo'
-import { advertencia, error, type Hallazgo } from './validacion'
+import { fechaDeInstante, formatearHora, instante, type Momento } from './tiempo'
+import { advertencia, error, fechaTexto, type Hallazgo, num } from './validacion'
 
 type N = number | null | undefined
 
@@ -137,8 +137,12 @@ export function nudosDeBeaufort(grado: number): number {
 /** Número de la escala Beaufort que corresponde a un viento en nudos. */
 export const beaufort = (nudos: number): number => BEAUFORT_NUDOS.filter((limite) => nudos >= limite).length
 
+const horaTexto = (hora: number | null | undefined) => (hora == null ? 'sin hora' : formatearHora(hora))
+
 /** BR-LAN-018: el estado del mar suele ir con el viento; se admite un grado de diferencia. */
 export const TOLERANCIA_BEAUFORT = 1
+
+const gradosTexto = (c: { grados: number; minutosX100: number }) => `${Math.abs(c.grados)}° ${num(c.minutosX100 / 100)}'`
 
 export function validarPosicion(p: Posicion, cual: string, campo: string): Hallazgo[] {
   const h: Hallazgo[] = []
@@ -147,17 +151,17 @@ export function validarPosicion(p: Posicion, cual: string, campo: string): Halla
   if (lat === 0 && lon === 0) return [error('BR-LAN-009', `La posición ${cual} es 0, 0`, campo)]
   const [latMin, latMax] = RANGO_POSICION.latitud
   const [lonMin, lonMax] = RANGO_POSICION.longitud
-  if (lat < latMin || lat > latMax) h.push(error('BR-LAN-008', `La latitud ${cual} está fuera de ${latMin}°S–${latMax}°S`, campo))
-  if (lon < lonMin || lon > lonMax) h.push(error('BR-LAN-008', `La longitud ${cual} está fuera de ${lonMin}°W–${lonMax}°W`, campo))
+  if (lat < latMin || lat > latMax) h.push(error('BR-LAN-008', `La latitud ${cual} (${gradosTexto(p.latitud)} S) está fuera de ${latMin}°S–${latMax}°S`, campo))
+  if (lon < lonMin || lon > lonMax) h.push(error('BR-LAN-008', `La longitud ${cual} (${gradosTexto(p.longitud)} O) está fuera de ${lonMin}°W–${lonMax}°W`, campo))
   if (p.latitud.minutosX100 >= 6000 || p.longitud.minutosX100 >= 6000)
-    h.push(error('BR-LAN-008', `Los minutos de la posición ${cual} deben ser menores que 60`, campo))
+    h.push(error('BR-LAN-008', `Los minutos de la posición ${cual} (${num(p.latitud.minutosX100 / 100)}' de latitud y ${num(p.longitud.minutosX100 / 100)}' de longitud) deben ser menores que 60`, campo))
   return h
 }
 
 /** Reglas comunes del lance: BR-LAN-001 a 016. */
 export function validarLance(l: DatosLance, ctx: ContextoLance = {}): Hallazgo[] {
   const h: Hallazgo[] = []
-  if (!(l.nroLance > 0)) h.push(error('BR-LAN-001', 'El número de lance debe ser mayor que 0', 'nroLance'))
+  if (!(l.nroLance > 0)) h.push(error('BR-LAN-001', `El número de lance cargado es ${l.nroLance}; debe ser mayor que 0`, 'nroLance'))
   else if (ctx.otrosNumeros?.includes(l.nroLance))
     h.push(error('BR-LAN-001', `Ya hay un lance ${l.nroLance} en la marea`, 'nroLance'))
   if (ctx.anterior && l.nroLance !== ctx.anterior.nroLance + 1)
@@ -166,15 +170,15 @@ export function validarLance(l: DatosLance, ctx: ContextoLance = {}): Hallazgo[]
 
   const duracion = l.fecha && !ctx.palangre ? duracionMinutos(l) : null
   if (duracion !== null) {
-    if (duracion < 0) h.push(error('BR-LAN-005', 'El fin del lance es anterior al inicio', 'horaFin'))
-    else if (duracion === 0) h.push(advertencia('BR-LAN-005', 'El inicio y el fin del lance son iguales', 'horaFin'))
-    else if (duracion > DURACION_MAXIMA_MIN) h.push(advertencia('BR-LAN-006', 'El lance dura más de 12 horas', 'horaFin'))
+    if (duracion < 0) h.push(error('BR-LAN-005', `El fin del lance (${horaTexto(l.horaFin)}) es anterior al inicio (${horaTexto(l.horaIni)})`, 'horaFin'))
+    else if (duracion === 0) h.push(advertencia('BR-LAN-005', `El inicio y el fin del lance son iguales (${horaTexto(l.horaIni)})`, 'horaFin'))
+    else if (duracion > DURACION_MAXIMA_MIN) h.push(advertencia('BR-LAN-006', `El lance dura ${num(Math.round(duracion / 6) / 10)} horas (más de 12)`, 'horaFin'))
   }
 
   const anteriorFin = ctx.anterior && !ctx.palangre ? finLance(ctx.anterior) : null
   const inicio = l.fecha ? inicioLance(l) : null
   if (anteriorFin && inicio && instante(inicio) < instante(anteriorFin))
-    h.push(error('BR-LAN-007', 'El lance empieza antes de que termine el anterior', 'horaIni'))
+    h.push(error('BR-LAN-007', `El lance empieza (${horaTexto(inicio.hora)} del ${fechaTexto(inicio.fecha)}) antes de que termine el anterior (${horaTexto(anteriorFin.hora)} del ${fechaTexto(anteriorFin.fecha)})`, 'horaIni'))
 
   const pIni = posicionInicial(l)
   const pFin = posicionFinal(l)
@@ -195,10 +199,10 @@ export function validarLance(l: DatosLance, ctx: ContextoLance = {}): Hallazgo[]
   for (const [campo, [min, max, nombre, unidad]] of Object.entries(RANGOS_AMBIENTE)) {
     const v = l[campo as keyof typeof RANGOS_AMBIENTE]
     if (v != null && (v < min || v > max))
-      h.push(advertencia('BR-LAN-013', `La ${nombre} está fuera de ${min / 10}–${max / 10} ${unidad}`, campo))
+      h.push(advertencia('BR-LAN-013', `La ${nombre} (${num(v / 10)} ${unidad}) está fuera de ${min / 10}–${max / 10} ${unidad}`, campo))
   }
   if (l.vientoDireccion != null && (l.vientoDireccion < 0 || l.vientoDireccion > 360))
-    h.push(error('BR-LAN-013', 'La dirección del viento va de 1 a 360 (0 sin dato)', 'vientoDireccion'))
+    h.push(error('BR-LAN-013', `La dirección del viento cargada es ${l.vientoDireccion}; debe ser de 1 a 360 (0 sin dato)`, 'vientoDireccion'))
 
   if (l.arteId == null) h.push(error('BR-LAN-015', 'Falta el arte de pesca', 'arteId'))
   else if (ctx.artesMarea && !ctx.artesMarea.includes(l.arteId))
@@ -216,13 +220,13 @@ export function validarLance(l: DatosLance, ctx: ContextoLance = {}): Hallazgo[]
   if (l.fecha) {
     const termina = l.fechaFin ?? l.fecha
     if (ctx.arriboEtapa && termina > ctx.arriboEtapa)
-      h.push(advertencia('BR-LAN-019', `El lance termina después del arribo de la etapa (${ctx.arriboEtapa.split('-').reverse().join('/')})`, 'fechaFin'))
-    if (ctx.hoy && termina > ctx.hoy) h.push(advertencia('BR-LAN-019', 'El lance tiene fecha futura', l.fecha > ctx.hoy ? 'fecha' : 'fechaFin'))
+      h.push(advertencia('BR-LAN-019', `El lance termina (${fechaTexto(termina)}) después del arribo de la etapa (${fechaTexto(ctx.arriboEtapa)})`, 'fechaFin'))
+    if (ctx.hoy && termina > ctx.hoy) h.push(advertencia('BR-LAN-019', `El lance tiene fecha futura (${fechaTexto(termina)})`, l.fecha > ctx.hoy ? 'fecha' : 'fechaFin'))
   }
 
   if (l.estadoTiempoCodigo != null && (l.estadoTiempoCodigo < 1 || l.estadoTiempoCodigo > 9))
-    h.push(error('BR-LAN-016', 'El estado del tiempo va de 1 a 9', 'estadoTiempoCodigo'))
+    h.push(error('BR-LAN-016', `El estado del tiempo cargado es ${l.estadoTiempoCodigo}; debe ser de 1 a 9`, 'estadoTiempoCodigo'))
   if (l.estadoMarCodigo != null && (l.estadoMarCodigo < 0 || l.estadoMarCodigo > 12))
-    h.push(error('BR-LAN-016', 'El estado del mar va de 0 a 12 (Beaufort)', 'estadoMarCodigo'))
+    h.push(error('BR-LAN-016', `El estado del mar cargado es ${l.estadoMarCodigo}; debe ser de 0 a 12 (Beaufort)`, 'estadoMarCodigo'))
   return h
 }

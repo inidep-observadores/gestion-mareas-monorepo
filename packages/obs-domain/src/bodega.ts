@@ -1,6 +1,6 @@
 // Plano de pozo (BR-POZ) y cajones medidos (BR-CAJ) de la marea, como los pide la planilla de merluza:
 // hasta 4 pozos con su geometría, cubicaje y toneladas, y hasta 3 cajones con cubicaje y peso.
-import { advertencia, error, type Hallazgo } from './validacion'
+import { advertencia, error, escalado, type Hallazgo, num } from './validacion'
 
 type N = number | null | undefined
 
@@ -20,11 +20,11 @@ export function validarPozo(p: DatosPozo, cantidadOtros = 0): Hallazgo[] {
   if (!p.geometria?.trim()) h.push(error('BR-POZ-001', 'Indique el nombre de la sección (geometría)', 'geometria'))
   for (const [campo, rotulo] of [['cubicajeM3X100', 'El cubicaje'], ['toneladasX10', 'Las toneladas'], ['cajonesTotales', 'Los cajones']] as const) {
     const v = p[campo]
-    if (v != null && !(v > 0)) h.push(error('BR-POZ-002', `${rotulo} debe ser mayor que 0`, campo))
+    if (v != null && !(v > 0)) h.push(error('BR-POZ-002', `${rotulo}: el valor cargado es ${escalado(campo, v)}; debe ser mayor que 0`, campo))
   }
   // Una tonelada de pescado ocupa más de 1 m³ con hielo: más toneladas que m³ no es creíble
   if (p.cubicajeM3X100 != null && p.toneladasX10 != null && p.cubicajeM3X100 > 0 && p.toneladasX10 / 10 > (p.cubicajeM3X100 / 100) * 1.2)
-    h.push(advertencia('BR-POZ-003', 'Las toneladas superan el cubicaje del pozo: revise los datos', 'toneladasX10'))
+    h.push(advertencia('BR-POZ-003', `Las toneladas (${num(p.toneladasX10 / 10)} t) superan lo que admite un pozo de ${num(p.cubicajeM3X100 / 100)} m³: revise los datos`, 'toneladasX10'))
   if (cantidadOtros >= MAX_POZOS) h.push(error('BR-POZ-004', `La planilla admite hasta ${MAX_POZOS} pozos`, 'geometria'))
   return h
 }
@@ -41,11 +41,11 @@ export function validarCajon(c: DatosCajon, cantidadOtros = 0): Hallazgo[] {
   if (!c.nombre?.trim()) h.push(error('BR-CAJ-001', 'Indique el nombre o número del cajón', 'nombre'))
   for (const [campo, rotulo] of [['cubicajeM3X10000', 'El cubicaje'], ['pesoKgX10', 'El peso']] as const) {
     const v = c[campo]
-    if (v != null && !(v > 0)) h.push(error('BR-CAJ-002', `${rotulo} debe ser mayor que 0`, campo))
+    if (v != null && !(v > 0)) h.push(error('BR-CAJ-002', `${rotulo}: el valor cargado es ${escalado(campo, v)}; debe ser mayor que 0`, campo))
   }
   // Más de 1,2 t por m³ no es posible con pescado y hielo
   if (c.cubicajeM3X10000 != null && c.pesoKgX10 != null && c.cubicajeM3X10000 > 0 && c.pesoKgX10 / 10 > (c.cubicajeM3X10000 / 10_000) * 1200)
-    h.push(advertencia('BR-CAJ-003', 'El peso es demasiado alto para ese cubicaje: revise los datos', 'pesoKgX10'))
+    h.push(advertencia('BR-CAJ-003', `El peso (${num(c.pesoKgX10 / 10)} kg) es demasiado alto para un cubicaje de ${num(c.cubicajeM3X10000 / 10_000)} m³: revise los datos`, 'pesoKgX10'))
   if (cantidadOtros >= MAX_CAJONES) h.push(error('BR-CAJ-004', `La planilla admite hasta ${MAX_CAJONES} cajones`, 'nombre'))
   return h
 }

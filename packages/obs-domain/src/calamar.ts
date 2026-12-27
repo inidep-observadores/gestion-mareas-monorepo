@@ -1,6 +1,6 @@
 // Reglas y cálculos propios del calamar (poteras). Plan y decisiones en docs/calamar.md; códigos en docs/reglas-negocio.md.
-import { fechaDeInstante, instante } from './tiempo'
-import { advertencia, error, type Hallazgo } from './validacion'
+import { fechaDeInstante, formatearHora, instante } from './tiempo'
+import { advertencia, error, fechaTexto, type Hallazgo, num } from './validacion'
 
 type N = number | null | undefined
 type T = string | null | undefined
@@ -101,13 +101,13 @@ export function validarEjemplarCalamar(e: EjemplarCalamar, { sinMedidasSexuales 
   if (conHectocotilo && e.sexo != null && e.sexo !== 1)
     h.push(error('BR-CAL-003', `${n}: el hectocotilo es de los machos`, 'hectocotiloTotalMm'))
   if (e.hectocotiloTotalMm != null && e.hectocotiloSinVentosasMm != null && e.hectocotiloSinVentosasMm > e.hectocotiloTotalMm)
-    h.push(error('BR-CAL-004', `${n}: la porción sin ventosas supera el largo total del brazo`, 'hectocotiloSinVentosasMm'))
+    h.push(error('BR-CAL-004', `${n}: la porción sin ventosas (${e.hectocotiloSinVentosasMm} mm) supera el largo total del brazo (${e.hectocotiloTotalMm} mm)`, 'hectocotiloSinVentosasMm'))
   const largo = e.largoTotalMm
   if (largo != null && (largo < LARGO_MANTO_MM.desde || largo > LARGO_MANTO_MM.hasta))
-    h.push(advertencia('BR-CAL-005', `${n}: largo de manto fuera de ${LARGO_MANTO_MM.desde}–${LARGO_MANTO_MM.hasta} mm`, 'largoTotalMm'))
+    h.push(advertencia('BR-CAL-005', `${n}: el largo de manto (${largo} mm) está fuera de ${LARGO_MANTO_MM.desde}–${LARGO_MANTO_MM.hasta} mm`, 'largoTotalMm'))
   const peso = e.pesoTotalGX10 == null ? null : e.pesoTotalGX10 / 10
   if (peso != null && (peso < PESO_EJEMPLAR_G.desde || peso > PESO_EJEMPLAR_G.hasta))
-    h.push(advertencia('BR-CAL-006', `${n}: peso fuera de ${PESO_EJEMPLAR_G.desde}–${PESO_EJEMPLAR_G.hasta} g`, 'pesoTotalGX10'))
+    h.push(advertencia('BR-CAL-006', `${n}: el peso (${num(peso)} g) está fuera de ${PESO_EJEMPLAR_G.desde}–${PESO_EJEMPLAR_G.hasta} g`, 'pesoTotalGX10'))
   if (sinMedidasSexuales) return h
   // BR-CAL-007: orientativo. Desde el estadio IV la hectocotilización es de 35 % o más; antes no pasa de 45 %
   const pct = e.sexo === 1 ? hectocotilizacionPct(e) : null
@@ -169,7 +169,7 @@ export function validarMuestraCalamar(ejemplares: { pesoTotalGX10?: N }[], pesoM
     h.push(advertencia('BR-CAL-009', `La muestra tiene ${ejemplares.length} ejemplares de los ${EJEMPLARES_POR_MUESTRA} del protocolo`, 'ejemplares'))
   const suma = sumaPesosG(ejemplares)
   if (pesoMedidoG != null && suma && Math.abs(pesoMedidoG - suma) > toleranciaPesoMuestraG(suma))
-    h.push(advertencia('BR-CAL-010', 'El peso medido de la muestra no coincide con la suma de los ejemplares', 'pesoMuestraG'))
+    h.push(advertencia('BR-CAL-010', `El peso medido de la muestra (${num(pesoMedidoG)} g) no coincide con la suma de los ejemplares (${num(suma)} g)`, 'pesoMuestraG'))
   // Sin pesos individuales (tipo de muestra 3 de arrastreros) hace falta el total de la muestra
   if (ejemplares.length && pesoMedidoG == null && !suma)
     h.push(advertencia('BR-CAL-010', 'Falta el peso de la muestra: sin peso por ejemplar, cargue el de la balanza', 'pesoMuestraG'))
@@ -214,7 +214,7 @@ export function validarEsfuerzoPotera(
   l: { profundidadIniX10?: N }, p: { profundidadLineaX10?: N } | null | undefined
 ): Hallazgo[] {
   return p?.profundidadLineaX10 != null && l.profundidadIniX10 != null && p.profundidadLineaX10 > l.profundidadIniX10
-    ? [advertencia('BR-CAL-019', 'Las líneas están a más profundidad que el fondo', 'profundidadLineaX10')]
+    ? [advertencia('BR-CAL-019', `Las líneas (${num(p.profundidadLineaX10 / 10)} m) están a más profundidad que el fondo (${num(l.profundidadIniX10 / 10)} m)`, 'profundidadLineaX10')]
     : []
 }
 
@@ -226,6 +226,11 @@ export function fechaDeLaToma(l: Pick<TiemposLance, 'fecha' | 'horaIni'>, horaTo
   return l.horaIni != null && horaToma < l.horaIni ? fechaDeInstante(instante({ fecha: l.fecha, hora: 0 }) + 1440) : l.fecha
 }
 
+function momentoTexto(minutos: number): string {
+  const fecha = fechaDeInstante(minutos)
+  return `${fechaTexto(fecha)} ${formatearHora(minutos - instante({ fecha, hora: 0 }))}`
+}
+
 /**
  * BR-CAL-012: la muestra se toma desde que empieza el lance. Después del fin, en poteras no puede ser (`enElLance`:
  * se pesca mientras dura el lance); en un arrastrero se muestrea lo ya virado y solo se avisa.
@@ -235,8 +240,8 @@ export function validarToma(l: TiemposLance, fechaToma: T, horaToma: N, enElLanc
   if (toma == null) return []
   const inicio = momento(l.fecha, l.horaIni)
   const fin = momento(l.fechaFin, l.horaFin)
-  if (inicio != null && toma < inicio) return [error('BR-CAL-012', 'La toma de la muestra es anterior al inicio del lance', 'horaToma')]
-  if (fin != null && toma > fin) return [(enElLance ? error : advertencia)('BR-CAL-012', 'La toma de la muestra es posterior al fin del lance', 'horaToma')]
+  if (inicio != null && toma < inicio) return [error('BR-CAL-012', `La toma de la muestra (${momentoTexto(toma)}) es anterior al inicio del lance (${momentoTexto(inicio)})`, 'horaToma')]
+  if (fin != null && toma > fin) return [(enElLance ? error : advertencia)('BR-CAL-012', `La toma de la muestra (${momentoTexto(toma)}) es posterior al fin del lance (${momentoTexto(fin)})`, 'horaToma')]
   return []
 }
 

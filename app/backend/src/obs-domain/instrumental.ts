@@ -54,7 +54,7 @@ export function validarEquipo(e: DatosEquipo, otros: DatosEquipo[] = []): Hallaz
   const h: Hallazgo[] = []
   if (!tipoDeEquipo(e.tipo)) h.push(error('BR-INS-001', 'Elija el tipo de equipo', 'tipo'))
   if (!e.marca?.trim() && !e.modelo?.trim()) h.push(error('BR-INS-002', 'Indique la marca o el modelo del equipo', 'marca'))
-  if (e.cantidad != null && e.cantidad < 1) h.push(error('BR-INS-002', 'La cantidad mínima es 1', 'cantidad'))
+  if (e.cantidad != null && e.cantidad < 1) h.push(error('BR-INS-002', `La cantidad cargada es ${e.cantidad}; la mínima es 1`, 'cantidad'))
   if (otros.some((o) => clave(o) === clave(e))) h.push(advertencia('BR-INS-003', 'Ya hay un equipo igual cargado: use la cantidad en vez de repetirlo', 'tipo'))
   return h
 }

@@ -69,7 +69,7 @@ describe('mensajes que dicen qué especie', () => {
 
   it('BR-CAP-007 nombra la especie', () => {
     const h = validarCapturas([it2(2, 2000)], { capturaTotalG: 10_000, tipoArte: 'arrastre', nombreEspecie })
-    expect(h.find((x) => x.codigo === 'BR-CAP-007')).toMatchObject({ mensaje: 'El descarte de Abadejo (especie 1) supera su captura', campo: 'descarte-0' })
+    expect(h.find((x) => x.codigo === 'BR-CAP-007')).toMatchObject({ mensaje: 'El descarte de Abadejo (especie 1) supera su captura: 20 kg de descarte y 10 kg de captura', campo: 'descarte-0' })
   })
 })
 

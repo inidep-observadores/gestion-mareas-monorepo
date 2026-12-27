@@ -97,176 +97,35 @@
       </div>
     </div>
 
-    <!-- Modal Editar Marea (FormMarea OBS 2026) -->
-    <VentanaOBS
-      :show="modalMareaAbierto"
-      titulo="Datos de la Marea"
-      :es-alta="false"
-      :ocupado="guardando"
-      :readonly="!esPropietario"
-      ancho="max-w-3xl"
-      @guardar="guardarMarea"
-      @cancelar="modalMareaAbierto = false"
-    >
-      <div class="space-y-4">
-        <fieldset class="space-y-3">
-          <legend class="text-[10px] font-black uppercase tracking-widest text-text-muted border-b border-border/60 pb-1 w-full">
-            Identificación
-          </legend>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-bold text-text-muted mb-1">Observador</label>
-              <input v-model="formMarea.observador" type="text" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm text-text outline-none focus:border-primary" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-text-muted mb-1">Tipo de buque</label>
-              <SelectInput
-                :model-value="formMarea.tipoBuque"
-                @update:model-value="(v) => (formMarea.tipoBuque = v)"
-                :options="opcionesTipoBuque"
-              />
-            </div>
-          </div>
-        </fieldset>
-
-        <fieldset class="space-y-3">
-          <legend class="text-[10px] font-black uppercase tracking-widest text-text-muted border-b border-border/60 pb-1 w-full">
-            Arte de pesca
-          </legend>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
-            <div>
-              <label class="block text-[11px] font-bold text-text-muted mb-1">Tipo de marea</label>
-              <SelectInput
-                :model-value="formMarea.tipoArte"
-                @update:model-value="(v) => alCambiarTipoArte(v)"
-                :options="opcionesTipoArte"
-              />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] font-bold text-text-muted mb-1.5">Artes que usa</label>
-              <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1">
-                <label
-                  v-for="a in artesDisponibles"
-                  :key="a.id"
-                  class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-text"
-                >
-                  <input
-                    type="checkbox"
-                    :value="a.id"
-                    v-model="formMarea.artesIds"
-                    class="w-4 h-4 rounded border-border text-primary focus:ring-primary"
-                  />
-                  <span>{{ a.nombre }}</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </fieldset>
-
-        <fieldset class="space-y-3">
-          <legend class="text-[10px] font-black uppercase tracking-widest text-text-muted border-b border-border/60 pb-1 w-full">
-            Fechas
-          </legend>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-bold text-text-muted mb-1">Inicio</label>
-              <DatePicker v-model="formMarea.fechaInicio" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-text-muted mb-1">Fin</label>
-              <DatePicker v-model="formMarea.fechaFin" />
-            </div>
-          </div>
-        </fieldset>
-
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Comentarios</label>
-          <textarea
-            v-model="formMarea.comentarios"
-            rows="2"
-            class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm text-text outline-none focus:border-primary"
-          />
-        </div>
-      </div>
-    </VentanaOBS>
-
-    <!-- Modal Etapa (FormEtapa OBS 2026) -->
-    <VentanaOBS
-      :show="modalEtapaAbierto"
-      :titulo="etapaEditId ? `Etapa #${formEtapa.numero}` : 'Nueva etapa'"
-      :es-alta="!etapaEditId"
-      :ocupado="guardando"
-      :readonly="!esPropietario"
-      ancho="max-w-xl"
-      @guardar="guardarEtapa"
-      @cancelar="modalEtapaAbierto = false"
-    >
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Número de etapa</label>
-          <input v-model.number="formEtapa.numero" type="number" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Especie objetivo</label>
-          <SearchableSelect v-model="formEtapa.especieObjetivoId" :options="opcionesEspecies" placeholder="Seleccione especie..." />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Fecha zarpada</label>
-          <DatePicker v-model="formEtapa.fechaZarpada" />
-        </div>
-        <div class="sm:col-span-2">
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Puerto zarpada</label>
-          <SearchableSelect v-model="formEtapa.puertoZarpadaId" :options="opcionesPuertos" placeholder="Seleccione puerto..." />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Fecha arribo</label>
-          <DatePicker v-model="formEtapa.fechaArribo" />
-        </div>
-        <div class="sm:col-span-2">
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Puerto arribo</label>
-          <SearchableSelect v-model="formEtapa.puertoArriboId" :options="opcionesPuertos" placeholder="Seleccione puerto..." />
-        </div>
-      </div>
-    </VentanaOBS>
-
-    <!-- Modal Red (FormRed OBS 2026) -->
-    <VentanaOBS
-      :show="modalRedAbierto"
-      :titulo="redEditId ? `Red: ${formRed.nombre}` : 'Nueva red'"
-      :es-alta="!redEditId"
-      :ocupado="guardando"
-      :readonly="!esPropietario"
-      ancho="max-w-lg"
-      @guardar="guardarRed"
-      @cancelar="modalRedAbierto = false"
-    >
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="sm:col-span-2">
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Nombre</label>
-          <input v-model="formRed.nombre" type="text" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm text-text outline-none focus:border-primary" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Arte asociado</label>
-          <SelectInput
-            :model-value="formRed.arteId"
-            @update:model-value="(v) => (formRed.arteId = v)"
-            :options="artesDisponibles.map((a: any) => ({ value: a.id, label: a.nombre }))"
-          />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Malla copo (mm)</label>
-          <input v-model.number="formRed.mallaCopoMm" type="number" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Abertura vertical (m)</label>
-          <input v-model.number="formRed.aberturaVerticalM" type="number" step="0.1" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-text-muted mb-1">Entre alas (m)</label>
-          <input v-model.number="formRed.distanciaAlasM" type="number" step="0.1" class="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono text-right text-text outline-none focus:border-primary" />
-        </div>
-      </div>
-    </VentanaOBS>
+    <FormMarea
+      v-if="modalMareaAbierto"
+      :lote="lote"
+      :catalogos="catalogos"
+      :es-propietario="esPropietario"
+      :campo-inicial="campoFoco"
+      @cerrar="cerrarFormulario"
+      @actualizado="emit('actualizado')"
+    />
+    <FormEtapa
+      v-if="modalEtapaAbierto"
+      :lote="lote"
+      :catalogos="catalogos"
+      :etapa="etapaEnEdicion"
+      :es-propietario="esPropietario"
+      :campo-inicial="campoFoco"
+      @cerrar="cerrarFormulario"
+      @actualizado="emit('actualizado')"
+    />
+    <FormRed
+      v-if="modalRedAbierto"
+      :lote="lote"
+      :catalogos="catalogos"
+      :red="redEnEdicion"
+      :es-propietario="esPropietario"
+      :campo-inicial="campoFoco"
+      @cerrar="cerrarFormulario"
+      @actualizado="emit('actualizado')"
+    />
 
     <!-- Modal Palangre (FormPalangre OBS 2026) -->
     <VentanaOBS
@@ -300,14 +159,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { toast } from 'vue-sonner';
-import DatePicker from '@/components/common/DatePicker.vue';
-import SearchableSelect from '@/components/common/SearchableSelect.vue';
-import SelectInput from '@/components/common/SelectInput.vue';
 import datosMareaService from '../services/datos-marea.service';
-import { aEscala, fmtFecha, fmtFechaUI } from '../types/correccion.types';
+import { fmtFechaUI } from '../types/correccion.types';
 import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
+import FormEtapa from './obs/FormEtapa.vue';
+import FormMarea from './obs/FormMarea.vue';
+import FormRed from './obs/FormRed.vue';
 import ListaOBS, { type ColumnaOBS } from './obs/ListaOBS.vue';
 import VentanaOBS from './obs/VentanaOBS.vue';
 
@@ -315,9 +174,11 @@ const props = defineProps<{
   lote: any;
   catalogos: any;
   esPropietario: boolean;
+  /** Registro señalado desde la validación: se abre su formulario con el cursor en el campo. */
+  foco?: { tabla: string; registroId: string | null; campo: string | null } | null;
 }>();
 
-const emit = defineEmits<{ (e: 'actualizado'): void }>();
+const emit = defineEmits<{ (e: 'actualizado'): void; (e: 'foco-usado'): void }>();
 
 const guardando = ref(false);
 const etapaSeleccionadaId = ref<string | null>(null);
@@ -326,49 +187,13 @@ const palangreSeleccionadoId = ref<string | null>(null);
 
 const modalMareaAbierto = ref(false);
 const modalEtapaAbierto = ref(false);
-const etapaEditId = ref<string | null>(null);
+const etapaEnEdicion = ref<any | null>(null);
 const modalRedAbierto = ref(false);
-const redEditId = ref<string | null>(null);
+const redEnEdicion = ref<any | null>(null);
+const campoFoco = ref<string | null>(null);
 const modalPalangreAbierto = ref(false);
 const palangreEditId = ref<string | null>(null);
 const aEliminar = ref<RegistroAEliminar | null>(null);
-
-const opcionesTipoBuque = [
-  { value: 'fresquero', label: 'Fresquero' },
-  { value: 'congelador', label: 'Congelador' },
-];
-const opcionesTipoArte = [
-  { value: 'arrastre', label: 'Arrastre' },
-  { value: 'palangre', label: 'Palangre' },
-  { value: 'poteras', label: 'Poteras' },
-];
-
-const formMarea = reactive({
-  observador: '',
-  tipoArte: 'arrastre',
-  tipoBuque: 'fresquero',
-  artesIds: [] as string[],
-  fechaInicio: null as string | null,
-  fechaFin: null as string | null,
-  comentarios: '',
-});
-
-const formEtapa = reactive({
-  numero: 1,
-  especieObjetivoId: null as string | null,
-  fechaZarpada: null as string | null,
-  puertoZarpadaId: null as string | null,
-  fechaArribo: null as string | null,
-  puertoArriboId: null as string | null,
-});
-
-const formRed = reactive({
-  nombre: '',
-  arteId: '',
-  mallaCopoMm: null as number | null,
-  aberturaVerticalM: null as number | null,
-  distanciaAlasM: null as number | null,
-});
 
 const formPalangre = reactive({
   nombre: '',
@@ -385,61 +210,6 @@ const artesResumen = computed(() => {
     .map((a: any) => a.nombre)
     .join(', ');
 });
-
-const opcionesPuertos = computed(() =>
-  (props.catalogos.puertos ?? []).map((p: any) => ({ value: p.id, label: p.nombre })),
-);
-const opcionesEspecies = computed(() =>
-  (props.catalogos.especies ?? []).map((e: any) => ({
-    value: e.id,
-    label: e.nombreCientifico ? `${e.nombreVulgar} (${e.nombreCientifico})` : e.nombreVulgar,
-  })),
-);
-
-function artesDelTipo(tipo: string) {
-  const todas = props.catalogos.artes ?? [];
-  return todas.filter((a: any) => {
-    if (a.tipoObs) return a.tipoObs === tipo;
-    const nom = (a.nombre || '').toLowerCase();
-    if (tipo === 'palangre') return nom.includes('palangre');
-    if (tipo === 'poteras') return nom.includes('potera');
-    return nom.includes('arrastre') || nom.includes('tangon') || nom.includes('pelág') || nom.includes('pelag');
-  });
-}
-
-const artesDisponibles = computed(() => artesDelTipo(formMarea.tipoArte));
-
-function alCambiarTipoArte(nuevoTipo: string) {
-  formMarea.tipoArte = nuevoTipo;
-  const permitidas = artesDelTipo(nuevoTipo).map((a: any) => a.id);
-  const conservadas = formMarea.artesIds.filter((id) => permitidas.includes(id));
-  if (conservadas.length > 0) {
-    formMarea.artesIds = conservadas;
-  } else if (permitidas.length >= 1) {
-    formMarea.artesIds = [permitidas[0]];
-  } else {
-    formMarea.artesIds = [];
-  }
-}
-
-watch(
-  () => props.lote,
-  (lote) => {
-    const md = lote.mareaDatos;
-    if (md) {
-      formMarea.observador = md.observador ?? '';
-      formMarea.tipoArte = md.tipoArte ?? 'arrastre';
-      formMarea.tipoBuque = md.tipoBuque ?? 'fresquero';
-      formMarea.fechaInicio = fmtFecha(md.fechaInicio);
-      formMarea.fechaFin = fmtFecha(md.fechaFin);
-      formMarea.comentarios = md.comentarios ?? '';
-    }
-    const permitidas = artesDelTipo(formMarea.tipoArte).map((a: any) => a.id);
-    const actuales = (lote.artes ?? []).map((a: any) => a.arteId).filter((id: string) => permitidas.includes(id));
-    formMarea.artesIds = actuales.length > 0 ? actuales : permitidas.slice(0, 1);
-  },
-  { immediate: true },
-);
 
 const etapasEnriquecidas = computed(() => {
   const puertosMap = new Map<string, string>();
@@ -478,119 +248,31 @@ const columnasPalangres: ColumnaOBS<any>[] = [
   { titulo: 'Anzuelos', valor: (p) => p.anzuelosPorTramo ?? '', numerica: true },
 ];
 
-async function guardarMarea() {
-  if (!formMarea.artesIds.length) {
-    toast.error('Seleccione al menos un arte de pesca.');
-    return;
-  }
-  guardando.value = true;
-  try {
-    await datosMareaService.guardar(props.lote.id, 'imp_mareas_datos', { datos: {
-      observador: formMarea.observador,
-      tipoArte: formMarea.tipoArte,
-      tipoBuque: formMarea.tipoBuque,
-      artes: formMarea.artesIds,
-      fechaInicio: fmtFecha(formMarea.fechaInicio) || null,
-      fechaFin: fmtFecha(formMarea.fechaFin) || null,
-      comentarios: formMarea.comentarios || null,
-    } });
-    modalMareaAbierto.value = false;
-    toast.success('Datos de marea actualizados.');
-    emit('actualizado');
-  } catch (e: any) {
-    toast.error(e.message || 'No se pudo actualizar.');
-  } finally {
-    guardando.value = false;
-  }
-}
-
 function abrirNuevaEtapa() {
-  etapaEditId.value = null;
-  formEtapa.numero = (props.lote.etapas?.length ?? 0) + 1;
-  formEtapa.especieObjetivoId = props.catalogos.especies?.[0]?.id ?? null;
-  formEtapa.fechaZarpada = fmtFecha(props.lote.mareaDatos?.fechaInicio);
-  formEtapa.puertoZarpadaId = props.catalogos.puertos?.[0]?.id ?? null;
-  formEtapa.fechaArribo = null;
-  formEtapa.puertoArriboId = props.catalogos.puertos?.[0]?.id ?? null;
+  etapaEnEdicion.value = null;
   modalEtapaAbierto.value = true;
 }
 
-function abrirEditarEtapa(et: any) {
-  etapaEditId.value = et.id;
-  formEtapa.numero = et.numero;
-  formEtapa.especieObjetivoId = et.especieObjetivoId ?? null;
-  formEtapa.fechaZarpada = fmtFecha(et.fechaZarpada);
-  formEtapa.puertoZarpadaId = et.puertoZarpadaId;
-  formEtapa.fechaArribo = fmtFecha(et.fechaArribo);
-  formEtapa.puertoArriboId = et.puertoArriboId;
+function abrirEditarEtapa(etapa: any) {
+  etapaEnEdicion.value = etapa;
   modalEtapaAbierto.value = true;
-}
-
-async function guardarEtapa() {
-  guardando.value = true;
-  const payload = {
-    numero: formEtapa.numero,
-    especieObjetivoId: formEtapa.especieObjetivoId,
-    fechaZarpada: fmtFecha(formEtapa.fechaZarpada),
-    puertoZarpadaId: formEtapa.puertoZarpadaId,
-    fechaArribo: fmtFecha(formEtapa.fechaArribo) || null,
-    puertoArriboId: formEtapa.puertoArriboId,
-  };
-  try {
-    await datosMareaService.guardar(props.lote.id, 'imp_etapas_observadas', { id: etapaEditId.value, datos: payload });
-    toast.success(etapaEditId.value ? 'Etapa actualizada.' : 'Etapa agregada.');
-    modalEtapaAbierto.value = false;
-    emit('actualizado');
-  } catch (e: any) {
-    toast.error(e.message || 'No se pudo guardar la etapa.');
-  } finally {
-    guardando.value = false;
-  }
 }
 
 function abrirNuevaRed() {
-  redEditId.value = null;
-  formRed.nombre = '';
-  formRed.arteId = artesDisponibles.value[0]?.id ?? '';
-  formRed.mallaCopoMm = null;
-  formRed.aberturaVerticalM = null;
-  formRed.distanciaAlasM = null;
+  redEnEdicion.value = null;
   modalRedAbierto.value = true;
 }
 
-function abrirEditarRed(r: any) {
-  redEditId.value = r.id;
-  formRed.nombre = r.nombre ?? '';
-  formRed.arteId = r.arteId ?? '';
-  formRed.mallaCopoMm = r.mallaCopoMm ?? null;
-  formRed.aberturaVerticalM = r.aberturaVerticalX10 != null ? r.aberturaVerticalX10 / 10 : null;
-  formRed.distanciaAlasM = r.distanciaAlasX10 != null ? r.distanciaAlasX10 / 10 : null;
+function abrirEditarRed(red: any) {
+  redEnEdicion.value = red;
   modalRedAbierto.value = true;
 }
 
-async function guardarRed() {
-  if (!formRed.nombre.trim()) {
-    toast.error('Ingrese el nombre de la red.');
-    return;
-  }
-  guardando.value = true;
-  const payload = {
-    nombre: formRed.nombre.trim(),
-    arteId: formRed.arteId,
-    mallaCopoMm: formRed.mallaCopoMm,
-    aberturaVerticalX10: aEscala(formRed.aberturaVerticalM, 10),
-    distanciaAlasX10: aEscala(formRed.distanciaAlasM, 10),
-  };
-  try {
-    await datosMareaService.guardar(props.lote.id, 'imp_redes', { id: redEditId.value, datos: payload });
-    toast.success(redEditId.value ? 'Red actualizada.' : 'Red agregada.');
-    modalRedAbierto.value = false;
-    emit('actualizado');
-  } catch (e: any) {
-    toast.error(e.message || 'No se pudo guardar la red.');
-  } finally {
-    guardando.value = false;
-  }
+function cerrarFormulario() {
+  modalMareaAbierto.value = false;
+  modalEtapaAbierto.value = false;
+  modalRedAbierto.value = false;
+  campoFoco.value = null;
 }
 
 function abrirNuevoPalangre() {
@@ -635,4 +317,20 @@ async function guardarPalangre() {
 function pedirEliminar(tabla: string, id: string, etiqueta: string) {
   aEliminar.value = { tabla, id, etiqueta };
 }
+
+onMounted(() => {
+  const foco = props.foco;
+  if (!foco) return;
+  emit('foco-usado');
+  campoFoco.value = foco.campo;
+  if (foco.tabla === 'imp_etapas_observadas') {
+    const etapa = props.lote.etapas?.find((e: any) => e.id === foco.registroId);
+    if (etapa) abrirEditarEtapa(etapa);
+  } else if (foco.tabla === 'imp_redes') {
+    const red = props.lote.redes?.find((r: any) => r.id === foco.registroId);
+    if (red) abrirEditarRed(red);
+  } else if (foco.tabla === 'imp_mareas_datos') {
+    modalMareaAbierto.value = true;
+  }
+});
 </script>

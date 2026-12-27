@@ -8,6 +8,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Host+Grotesk:ital,wght@0,300..800;1,300..800&display=swap') layer(base);
 
 @import 'tailwindcss';
+@import '../modules/datos-marea/obs-ui/estilos.css';
 
 
 @variant dark (&:where(.dark, .dark *));

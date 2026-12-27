@@ -1,5 +1,5 @@
 import { esCalamar, ESTADIO_MAXIMO, estadioMaximo, pesoIndividualG, type Frecuencia, type FrecuenciaEstadio, type RelacionLargoPeso } from './muestra'
-import { advertencia, error, repetidos, type Hallazgo } from './validacion'
+import { advertencia, alternativas, error, type Hallazgo, num, repetidos } from './validacion'
 
 type N = number | null | undefined
 
@@ -74,14 +74,14 @@ export function validarEjemplar(e: DatosEjemplar, ctx: ContextoEjemplar = {}): H
   const h: Hallazgo[] = []
   const n = `Ejemplar ${e.nroEjemplar}`
   if (e.largoTotalMm != null && e.largoEstandarMm != null && e.largoEstandarMm > e.largoTotalMm)
-    h.push(error('BR-SUB-004', `${n}: el largo estándar supera al largo total`, 'largoEstandarMm'))
+    h.push(error('BR-SUB-004', `${n}: el largo estándar (${e.largoEstandarMm} mm) supera al largo total (${e.largoTotalMm} mm)`, 'largoEstandarMm'))
   // BR-SUB-005: el ejemplar sale de la muestra, así que su largo cae en el rango de tallas de la muestra
   const r = ctx.rangoMm
   if (r && e.largoTotalMm != null && (e.largoTotalMm < r.desde || e.largoTotalMm >= r.hasta))
-    h.push(advertencia('BR-SUB-005', `${n}: el largo está fuera de las tallas de la muestra`, 'largoTotalMm'))
+    h.push(advertencia('BR-SUB-005', `${n}: el largo (${e.largoTotalMm} mm) está fuera de las tallas de la muestra (desde ${num(r.desde)} mm y menos de ${num(r.hasta)} mm)`, 'largoTotalMm'))
   // BR-SUB-006: a bordo el peso no siempre se puede tomar; lo que no cierra es un peso sin largo
   if (e.pesoTotalGX10 != null && e.largoTotalMm == null && e.largoEstandarMm == null)
-    h.push(advertencia('BR-SUB-006', `${n}: tiene peso pero no largo`, 'largoTotalMm'))
+    h.push(advertencia('BR-SUB-006', `${n}: tiene peso (${num(e.pesoTotalGX10 / 10)} g) pero no largo`, 'largoTotalMm'))
   // BR-SUB-012: el peso tiene que condecir con el largo según la relación largo-peso de la especie
   if (e.largoTotalMm != null && e.pesoTotalGX10 != null && ctx.relaciones?.length) {
     const esperado = pesoIndividualG(e.largoTotalMm, e.sexo, ctx.relaciones)
@@ -90,20 +90,20 @@ export function validarEjemplar(e: DatosEjemplar, ctx: ContextoEjemplar = {}): H
       h.push(advertencia('BR-SUB-012', `${n}: el peso (${redondo(peso)} g) no condice con el largo; por largo-peso serían unos ${redondo(esperado)} g`, 'pesoTotalGX10'))
   }
   if (e.sexo != null && !SEXOS.some((s) => s.codigo === e.sexo))
-    h.push(error('BR-SUB-007', `${n}: el sexo es 1 (macho), 2 (hembra) o 3 (indeterminado)`, 'sexo'))
+    h.push(error('BR-SUB-007', `${n}: el sexo cargado es ${e.sexo}; debe ser 1 (macho), 2 (hembra) o 3 (indeterminado)`, 'sexo'))
   const maximo = esCalamar(ctx.codigoEspecie) ? estadioMaximo(ctx.codigoEspecie, e.sexo) : (ctx.estadioMaximo ?? ESTADIO_MAXIMO)
   if (e.estadio != null && !(Number.isInteger(e.estadio) && e.estadio >= 1 && e.estadio <= maximo))
-    h.push(error('BR-SUB-007', `${n}: el estadío va de 1 a ${maximo}`, 'estadio'))
+    h.push(error('BR-SUB-007', `${n}: el estadío cargado es ${e.estadio}; debe ser de 1 a ${maximo}`, 'estadio'))
   const repleciones = replecionesDe(ctx.codigoEspecie)
   if (e.replecionGastrica != null && !repleciones.some((x) => x.codigo === e.replecionGastrica))
-    h.push(error('BR-SUB-010', `${n}: la repleción es ${repleciones.map((x) => x.codigo).join(', ')}`, 'replecionGastrica'))
+    h.push(error('BR-SUB-010', `${n}: la repleción cargada es ${e.replecionGastrica}; debe ser ${alternativas(repleciones.map((x) => x.codigo))}`, 'replecionGastrica'))
   const contenido = e.contenido ?? []
   if (e.replecionGastrica === 0 && contenido.length)
-    h.push(advertencia('BR-SUB-011', `${n}: el estómago está vacío pero tiene contenido`, 'contenido'))
+    h.push(advertencia('BR-SUB-011', `${n}: el estómago está vacío (repleción 0) pero tiene contenido: ${contenido.map((c) => c.grupoCodigo).join(', ')}`, 'contenido'))
   for (const g of repetidos(contenido.map((c) => c.grupoCodigo)))
     h.push(error('BR-SUB-008', `${n}: el grupo ${g} está repetido en el contenido`, 'contenido'))
   if (contenido.reduce((s, c) => s + (c.porcentajeX10 ?? 0), 0) > 1000)
-    h.push(error('BR-SUB-008', `${n}: los porcentajes del contenido suman más de 100 %`, 'contenido'))
+    h.push(error('BR-SUB-008', `${n}: los porcentajes del contenido suman ${num(contenido.reduce((s, c) => s + (c.porcentajeX10 ?? 0), 0) / 10)} %; no pueden pasar de 100 %`, 'contenido'))
   return h
 }
 
@@ -202,7 +202,7 @@ export function validarSubmuestra(ejemplares: DatosEjemplar[], { tipoMuestra, pe
   if (ejemplares.length && tipoMuestra !== 1) h.push(error('BR-SUB-002', 'La submuestra debe colgar de una muestra estándar, no de descarte'))
   const sumaG = ejemplares.reduce((s, e) => s + (e.pesoTotalGX10 ?? 0), 0) / 10
   if (pesoMuestraG != null && sumaG > pesoMuestraG + TOLERANCIA_PESO_G)
-    h.push(advertencia('BR-SUB-003', 'La suma de los pesos individuales supera el peso de la muestra', 'pesoTotalGX10'))
+    h.push(advertencia('BR-SUB-003', `La suma de los pesos individuales (${num(sumaG)} g) supera el peso de la muestra (${num(pesoMuestraG)} g) en más de ${TOLERANCIA_PESO_G} g`, 'pesoTotalGX10'))
   return h
 }
 

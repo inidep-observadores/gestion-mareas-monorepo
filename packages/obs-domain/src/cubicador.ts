@@ -1,6 +1,6 @@
 // Cubicador de pozos (BR-CUB): reglas del dibujo 3D de un pozo y del factor de captura del buque. El cálculo del volumen
 // (CSG) lo hace el paquete `@obs2027/cubicador`; acá solo se validan los datos y se pasa el volumen a toneladas.
-import { advertencia, error, type Hallazgo } from './validacion'
+import { advertencia, error, type Hallazgo, num } from './validacion'
 
 type N = number | null | undefined
 
@@ -16,8 +16,8 @@ export const FACTOR_CAPTURA_X100_POR_OMISION = 80_000
 /** BR-CUB-001: el factor de captura (kg/m³ ×100) es mayor que 0; más de 1500 kg/m³ no es creíble para pescado estibado. */
 export function validarFactorCaptura(factorX100: N): Hallazgo[] {
   if (factorX100 == null) return []
-  if (!Number.isInteger(factorX100) || factorX100 <= 0) return [error('BR-CUB-001', 'El factor de captura debe ser mayor que 0', 'factorCapturaKgM3X100')]
-  if (factorX100 > 150_000) return [advertencia('BR-CUB-001', 'El factor de captura supera 1,5 t/m³: revise el dato', 'factorCapturaKgM3X100')]
+  if (!Number.isInteger(factorX100) || factorX100 <= 0) return [error('BR-CUB-001', `El factor de captura cargado es ${num(factorX100 / 100)} kg/m³; debe ser mayor que 0`, 'factorCapturaKgM3X100')]
+  if (factorX100 > 150_000) return [advertencia('BR-CUB-001', `El factor de captura (${num(factorX100 / 100_000)} t/m³) supera 1,5 t/m³: revise el dato`, 'factorCapturaKgM3X100')]
   return []
 }
 
@@ -40,7 +40,7 @@ export function validarPieza(p: DatosPieza): Hallazgo[] {
     if (typeof v !== 'number' || !Number.isFinite(v)) h.push(error('BR-CUB-002', `La medida ${m} no es un número`, m))
   }
   for (const m of ['largo', 'ancho', 'alto', 'baseA', 'baseB', 'diametroD', 'diametroDMenor'] as const)
-    if (typeof p[m] === 'number' && (p[m] as number) < 0) h.push(error('BR-CUB-002', `La medida ${m} no puede ser negativa`, m))
+    if (typeof p[m] === 'number' && (p[m] as number) < 0) h.push(error('BR-CUB-002', `La medida ${m} es ${num(p[m] as number)}; no puede ser negativa`, m))
   return h
 }
 
@@ -48,7 +48,7 @@ export function validarPieza(p: DatosPieza): Hallazgo[] {
 export function validarDibujo(piezas: DatosPieza[], volumenM3: number): Hallazgo[] {
   const h = piezas.flatMap(validarPieza)
   if (piezas.length > MAX_PIEZAS_POZO) h.push(error('BR-CUB-003', `Un pozo admite hasta ${MAX_PIEZAS_POZO} piezas`, 'piezas'))
-  if (!Number.isFinite(volumenM3) || volumenM3 < 0) h.push(error('BR-CUB-003', 'El volumen del pozo no es válido', 'volumenM3'))
+  if (!Number.isFinite(volumenM3) || volumenM3 < 0) h.push(error('BR-CUB-003', `El volumen del pozo (${num(volumenM3)} m³) no es válido`, 'volumenM3'))
   return h
 }
 

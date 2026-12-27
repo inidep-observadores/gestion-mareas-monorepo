@@ -1,7 +1,7 @@
 // GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 // Ficha del buque en la marea (BR-FIC): datos generales, medidas, motores y frío que el observador
 // relevó a bordo. Todo es opcional; solo se revisa que lo cargado tenga sentido.
-import { advertencia, error, type Hallazgo } from './validacion'
+import { advertencia, error, escalado, type Hallazgo, num } from './validacion'
 
 type N = number | null | undefined
 
@@ -40,20 +40,20 @@ export function validarFichaBuque(f: DatosFichaBuque): Hallazgo[] {
   // BR-FIC-001: lo que se carga es mayor que 0
   for (const [campo, rotulo] of POSITIVOS) {
     const v = f[campo]
-    if (v != null && !(v > 0)) h.push(error('BR-FIC-001', `${rotulo} debe ser mayor que 0`, campo))
+    if (v != null && !(v > 0)) h.push(error('BR-FIC-001', `${rotulo}: el valor cargado es ${escalado(campo, v)}; debe ser mayor que 0`, campo))
   }
   // BR-FIC-002: el neto no supera al bruto
   if (f.trbX100 != null && f.trnX100 != null && f.trnX100 > f.trbX100)
-    h.push(error('BR-FIC-002', 'El tonelaje neto no puede ser mayor que el bruto', 'trnX100'))
+    h.push(error('BR-FIC-002', `El tonelaje neto (${num(f.trnX100 / 100)}) no puede ser mayor que el bruto (${num(f.trbX100 / 100)})`, 'trnX100'))
   // BR-FIC-003: proporciones del casco
   if (f.esloraX100 != null && f.mangaX100 != null && f.mangaX100 >= f.esloraX100)
-    h.push(error('BR-FIC-003', 'La manga tiene que ser menor que la eslora', 'mangaX100'))
+    h.push(error('BR-FIC-003', `La manga (${num(f.mangaX100 / 100)} m) tiene que ser menor que la eslora (${num(f.esloraX100 / 100)} m)`, 'mangaX100'))
   if (f.mangaX100 != null && f.puntalX100 != null && f.puntalX100 >= f.mangaX100 * 2)
-    h.push(advertencia('BR-FIC-003', 'El puntal parece muy grande para esa manga', 'puntalX100'))
+    h.push(advertencia('BR-FIC-003', `El puntal (${num(f.puntalX100 / 100)} m) parece muy grande para una manga de ${num(f.mangaX100 / 100)} m`, 'puntalX100'))
   // BR-FIC-004: valores que se salen de lo habitual en la flota
-  if (f.esloraX100 != null && f.esloraX100 > 20_000) h.push(advertencia('BR-FIC-004', 'La eslora supera los 200 m: revise la medida', 'esloraX100'))
-  if (f.numeroTripulantes != null && f.numeroTripulantes > 200) h.push(advertencia('BR-FIC-004', 'Más de 200 tripulantes: revise el número', 'numeroTripulantes'))
-  if (f.motorPrincipalHp != null && f.motorPrincipalHp > 20_000) h.push(advertencia('BR-FIC-004', 'Más de 20 000 HP: revise la potencia', 'motorPrincipalHp'))
+  if (f.esloraX100 != null && f.esloraX100 > 20_000) h.push(advertencia('BR-FIC-004', `La eslora (${num(f.esloraX100 / 100)} m) supera los 200 m: revise la medida`, 'esloraX100'))
+  if (f.numeroTripulantes != null && f.numeroTripulantes > 200) h.push(advertencia('BR-FIC-004', `Hay cargados ${f.numeroTripulantes} tripulantes (más de 200): revise el número`, 'numeroTripulantes'))
+  if (f.motorPrincipalHp != null && f.motorPrincipalHp > 20_000) h.push(advertencia('BR-FIC-004', `La potencia cargada es de ${f.motorPrincipalHp} HP (más de 20 000): revise el dato`, 'motorPrincipalHp'))
   h.push(...validarValoracion(f))
   return h
 }
@@ -71,7 +71,7 @@ export const VALORACIONES: [keyof DatosFichaBuque, string][] = [
 export function validarValoracion(f: DatosFichaBuque): Hallazgo[] {
   return VALORACIONES.flatMap(([campo, rotulo]) => {
     const v = f[campo]
-    return v != null && !(Number.isInteger(v) && v >= 1 && v <= 4) ? [error('BR-FIC-005', `${rotulo}: la valoración va de 1 a 4`, campo)] : []
+    return v != null && !(Number.isInteger(v) && v >= 1 && v <= 4) ? [error('BR-FIC-005', `${rotulo}: la valoración cargada es ${v}; debe ser de 1 a 4`, campo)] : []
   })
 }
 

@@ -1,7 +1,7 @@
 // GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 import { sumarDias } from './lance'
 import { CODIGO_LANGOSTINO } from './muestra'
-import { advertencia, error, type Hallazgo } from './validacion'
+import { advertencia, alternativas, error, fechaTexto, type Hallazgo, num } from './validacion'
 
 type N = number | null | undefined
 
@@ -14,8 +14,8 @@ export function validarMareaProducto(mp: { factorConversionX100?: N; factorBuque
   for (const [campo, rotulo] of [['factorConversionX100', 'El factor de conversión'], ['factorBuqueX100', 'El factor del buque']] as const) {
     const f = mp[campo]
     if (f == null) continue
-    if (f < 0) h.push(error('BR-PRO-001', `${rotulo} no puede ser negativo`, campo))
-    else if (f > 1000) h.push(advertencia('BR-PRO-003', `${rotulo} es mayor que 10`, campo))
+    if (f < 0) h.push(error('BR-PRO-001', `${rotulo} es ${num(f / 100)}; no puede ser negativo`, campo))
+    else if (f > 1000) h.push(advertencia('BR-PRO-003', `${rotulo} es ${num(f / 100)} (mayor que 10)`, campo))
   }
   return h
 }
@@ -43,9 +43,9 @@ export function validarRegistroLangostino(
   const h: Hallazgo[] = []
   if (permitidas.length) {
     if (!r.categoria) h.push(error('BR-PRO-008', `Falta la categoría (${permitidas.join(', ')})`, 'categoria'))
-    else if (!permitidas.includes(r.categoria)) h.push(error('BR-PRO-008', `La categoría debe ser ${permitidas.join(', ')}`, 'categoria'))
+    else if (!permitidas.includes(r.categoria)) h.push(error('BR-PRO-008', `La categoría cargada es «${r.categoria}»; debe ser ${alternativas(permitidas)}`, 'categoria'))
   } else if (r.categoria) h.push(error('BR-PRO-008', `${codigoProducto} no lleva categoría`, 'categoria'))
-  if (!(r.cajas != null && Number.isInteger(r.cajas) && r.cajas > 0)) h.push(error('BR-PRO-009', 'Las cajas deben ser un número entero mayor que 0', 'cajas'))
+  if (!(r.cajas != null && Number.isInteger(r.cajas) && r.cajas > 0)) h.push(error('BR-PRO-009', r.cajas == null ? 'Faltan las cajas: deben ser un número entero mayor que 0' : `Las cajas cargadas son ${num(r.cajas)}; deben ser un número entero mayor que 0`, 'cajas'))
   return h
 }
 
@@ -68,7 +68,7 @@ export function categoriasDeCombinacion(codigoEspecie: string | null | undefined
 export function validarCategoriaPropia(categoria: string | null | undefined, lista: readonly string[]): Hallazgo[] {
   if (!lista.length) return []
   if (!categoria) return [error('BR-PRO-016', `Falta la categoría (${lista.join(', ')})`, 'categoria')]
-  return lista.includes(categoria) ? [] : [error('BR-PRO-016', `La categoría debe ser ${lista.join(', ')}`, 'categoria')]
+  return lista.includes(categoria) ? [] : [error('BR-PRO-016', `La categoría cargada es «${categoria}»; debe ser ${alternativas(lista)}`, 'categoria')]
 }
 
 /** Las categorías escritas, sin vacías ni repetidas (sin distinguir mayúsculas). */
@@ -108,11 +108,11 @@ export function validarRegistroBolsas(r: { categoria?: string | null; bolsas?: N
   const h: Hallazgo[] = []
   if (r.categoria) {
     if (codigoProducto !== 'TRONCO') h.push(error('BR-PRO-015', `${codigoProducto} no lleva categoría`, 'categoria'))
-    else if (!CATEGORIAS_TRONCO.some((c) => c.categoria === r.categoria)) h.push(error('BR-PRO-015', 'La categoría del tronco va de 0 a 8', 'categoria'))
+    else if (!CATEGORIAS_TRONCO.some((c) => c.categoria === r.categoria)) h.push(error('BR-PRO-015', `La categoría del tronco cargada es «${r.categoria}»; debe ser de 0 a 8`, 'categoria'))
   }
   for (const [campo, rotulo] of [['bolsas', 'Las bolsas'], ['piezas', 'Las piezas']] as const) {
     const n = r[campo]
-    if (n != null && !(Number.isInteger(n) && n >= 0)) h.push(error('BR-PRO-015', `${rotulo} deben ser un número entero`, campo))
+    if (n != null && !(Number.isInteger(n) && n >= 0)) h.push(error('BR-PRO-015', `${rotulo} cargadas son ${num(n)}; deben ser un número entero`, campo))
   }
   return h
 }
@@ -156,8 +156,8 @@ export function validarProduccionDeLance(fecha: string, lance: Parameters<typeof
   const desde = fechaDeCaptura(lance)
   const hasta = lance.palangre && lance.fechaFin && lance.fechaFin > desde ? lance.fechaFin : desde
   const que = lance.palangre ? 'del virado' : 'del lance'
-  if (fecha < desde) return [error('BR-PRO-011', `La producción no puede ser anterior a la fecha ${que}`, 'fecha')]
-  if (fecha > sumarDias(hasta, 1)) return [error('BR-PRO-011', `La producción puede ser del día ${que} o del siguiente, no de más tarde`, 'fecha')]
+  if (fecha < desde) return [error('BR-PRO-011', `La producción (${fechaTexto(fecha)}) no puede ser anterior a la fecha ${que} (${fechaTexto(desde)})`, 'fecha')]
+  if (fecha > sumarDias(hasta, 1)) return [error('BR-PRO-011', `La producción (${fechaTexto(fecha)}) puede ser del día ${que} (${fechaTexto(hasta)}) o del siguiente, no de más tarde`, 'fecha')]
   return []
 }
 
@@ -176,8 +176,8 @@ export function validarRegistroProduccion(r: DatosRegistroProduccion): Hallazgo[
   const h: Hallazgo[] = []
   if (!r.fecha) h.push(error('BR-PRO-001', 'Falta la fecha', 'fecha'))
   if (r.mareaProductoId == null) h.push(error('BR-PRO-001', 'Falta la especie y el producto', 'mareaProductoId'))
-  if (!(r.pesoG != null && r.pesoG > 0)) h.push(error('BR-PRO-001', 'El peso debe ser mayor que 0', 'pesoG'))
-  else if (r.pesoG > PESO_ALTO_G) h.push(advertencia('BR-PRO-003', 'Más de 100 000 kg en un registro', 'pesoG'))
+  if (!(r.pesoG != null && r.pesoG > 0)) h.push(error('BR-PRO-001', r.pesoG == null ? 'Falta el peso: debe ser mayor que 0' : `El peso cargado es ${num(r.pesoG / 1000)} kg; debe ser mayor que 0`, 'pesoG'))
+  else if (r.pesoG > PESO_ALTO_G) h.push(advertencia('BR-PRO-003', `El registro tiene ${num(r.pesoG / 1000)} kg (más de 100 000)`, 'pesoG'))
   return h
 }
 
@@ -281,8 +281,8 @@ export function balanceDiario(
       if (calculadoG < -tolerancia) hallazgos.push(error('BR-PRO-005', `${fecha}: se elaboró más de lo disponible (captura del día y remanente de ayer): ${kgTexto(reconstruidaG)} kg en peso vivo contra ${kgTexto(disponibleG)} kg, ${kgTexto(-calculadoG)} kg de más`))
       let remanenteG = 0
       if (declaradoG !== null) {
-        if (declaradoG > disponibleG + tolerancia) hallazgos.push(error('BR-PRO-012', `${fecha}: el remanente declarado es mayor que lo disponible`))
-        else if (declaradoG - Math.max(0, calculadoG) > tolerancia) hallazgos.push(advertencia('BR-PRO-012', `${fecha}: el remanente declarado es mayor que lo que las cuentas dejan sin elaborar`))
+        if (declaradoG > disponibleG + tolerancia) hallazgos.push(error('BR-PRO-012', `${fecha}: el remanente declarado (${kgTexto(declaradoG)} kg) es mayor que lo disponible (${kgTexto(disponibleG)} kg)`))
+        else if (declaradoG - Math.max(0, calculadoG) > tolerancia) hallazgos.push(advertencia('BR-PRO-012', `${fecha}: el remanente declarado (${kgTexto(declaradoG)} kg) es mayor que lo que las cuentas dejan sin elaborar (${kgTexto(Math.max(0, calculadoG))} kg)`))
         remanenteG = Math.max(0, Math.min(declaradoG, disponibleG))
       }
       const diferenciaG = Math.max(0, calculadoG) - Math.min(remanenteG, Math.max(0, calculadoG))

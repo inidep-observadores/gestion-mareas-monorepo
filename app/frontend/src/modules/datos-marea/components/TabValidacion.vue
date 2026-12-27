@@ -99,7 +99,12 @@
           >
             <td class="px-4 py-3 align-top whitespace-nowrap">
               <div class="flex flex-col gap-1">
-                <span
+                <CodigoRegla
+                  :codigo="h.codigo"
+                  :nivel="h.nivel"
+                  :mensaje="h.mensaje"
+                  :ubicacion="h.etiqueta || h.tabla"
+                  :propia="filtroNivel === 'propias'"
                   :class="[
                     'inline-flex w-fit items-center px-2 py-0.5 rounded-md font-mono font-bold text-[11px] border',
                     h.nivel === 'error'
@@ -110,9 +115,7 @@
                         ? 'bg-success/10 text-success border-success/20'
                         : 'bg-warning/10 text-warning border-warning/20',
                   ]"
-                >
-                  {{ h.codigo }}
-                </span>
+                />
                 <span class="text-[11px] text-text-muted font-medium">
                   {{ nombreModulo(h.modulo) }}
                 </span>
@@ -172,6 +175,7 @@
 import { computed, ref, watch } from 'vue';
 import SelectInput from '@/components/common/SelectInput.vue';
 import Button from '@/components/ui/Button.vue';
+import CodigoRegla from '../reglas/CodigoRegla.vue';
 import { fmtFechaUI, type HallazgoUbicado, type TabCorreccionId } from '../types/correccion.types';
 
 const props = defineProps<{

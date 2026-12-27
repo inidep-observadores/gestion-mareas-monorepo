@@ -212,7 +212,7 @@ export class CorreccionMareaService {
 
         if (!lote) throw new NotFoundException('No se encontró el lote de importación.');
 
-        const [especies, productos, puertos, artesSigma, eqArtes, estadosTiempo, estadosMar, relacionesLargoPeso, validacion] = await Promise.all([
+        const [especies, productos, puertos, artesSigma, eqArtes, estadosTiempo, estadosMar, relacionesLargoPeso, gruposContenido, validacion] = await Promise.all([
             this.prisma.especie.findMany({ where: { activo: true }, orderBy: { nombreVulgar: 'asc' } }),
             this.prisma.productoPesquero.findMany({ where: { activo: true, OR: [{ mareaId: null }, { mareaId: lote.mareaId }] }, orderBy: { orden: 'asc' } }),
             this.prisma.puerto.findMany({ where: { activo: true }, orderBy: { orden: 'asc' } }),
@@ -221,6 +221,7 @@ export class CorreccionMareaService {
             this.prisma.estadoTiempo.findMany({ orderBy: { codigo: 'asc' } }),
             this.prisma.estadoMar.findMany({ orderBy: { codigo: 'asc' } }),
             this.prisma.relacionLargoPeso.findMany(),
+            this.prisma.grupoContenidoGastrico.findMany({ orderBy: { orden: 'asc' } }),
             this.validacionService.validarLote(loteId),
         ]);
 
@@ -244,7 +245,7 @@ export class CorreccionMareaService {
         return {
             lote,
             validacion,
-            catalogos: { especies, productos, puertos, artes, estadosTiempo, estadosMar, relacionesLargoPeso },
+            catalogos: { especies, productos, puertos, artes, estadosTiempo, estadosMar, relacionesLargoPeso, gruposContenido },
         };
     }
 

@@ -1,0 +1,242 @@
+/* Generado a partir de los estilos de formulario de OBS 2027, con los colores del tema de SIGMA.
+   Todo cuelga de .obs-ui para no pisar otras pantallas. */
+.obs-ui {
+  .eyebrow { @apply font-mono text-[0.68rem] font-medium tracking-[0.14em] text-text-muted uppercase; }
+  .numeric { @apply font-mono tabular-nums; }
+  .card { @apply relative rounded-2xl border border-border bg-surface shadow-theme-xs; }
+  .btn-primary, .btn-secondary, .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold whitespace-nowrap transition disabled:opacity-50; }
+  .btn-primary { @apply bg-primary text-primary-fg hover:brightness-110; }
+  .btn-secondary { @apply border border-border bg-surface-muted text-text hover:brightness-95; }
+  .btn-ghost { @apply text-text-muted hover:bg-surface-muted hover:text-text; }
+}
+
+.obs-ui {
+  .segmented {
+    @apply grid w-full gap-1 rounded-xl border border-border bg-surface-muted p-1;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .segmented-item {
+    @apply flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium text-text-muted transition
+      hover:text-text;
+  }
+  .segmented-item[aria-checked='true'] {
+    @apply bg-surface text-text shadow-theme-xs;
+  }
+  .field-label {
+    @apply text-xs font-medium text-text-muted;
+  }
+  .input {
+    @apply h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-base text-text transition outline-none
+      placeholder:text-text-muted focus:border-primary focus:ring-4 focus:ring-primary/15 sm:text-sm;
+  }
+  .data-table {
+    @apply w-full border-separate border-spacing-0 text-sm;
+  }
+  .data-table thead th {
+    @apply sticky top-0 z-20 border-b border-border bg-surface px-3 py-2.5 text-right font-mono text-[0.68rem] font-medium tracking-[0.14em] text-text-muted uppercase whitespace-nowrap;
+  }
+  .data-table tbody th,
+  .data-table td {
+    @apply border-b border-border/70 bg-surface px-3 py-2 text-right whitespace-nowrap text-text;
+  }
+  .data-table td {
+    @apply font-mono tabular-nums text-[0.82rem];
+  }
+  .data-table th:first-child {
+    @apply sticky left-0 text-left;
+  }
+  .data-table thead th:first-child {
+    @apply z-30;
+  }
+  .data-table tbody th {
+    @apply z-10;
+  }
+  .data-table tr[aria-selected='true'] > * {
+    background: color-mix(in oklch, var(--color-primary) 10%, var(--color-surface));
+  }
+  .input[aria-invalid='true'] {
+    @apply border-error focus:border-error focus:ring-error/15;
+  }
+  .field-label {
+    @apply mb-1 block;
+  }
+  .input.text-transparent {
+    color: transparent;
+  }
+  .input-dense {
+    @apply h-9 rounded-lg px-2.5 text-sm sm:text-sm;
+  }
+  .input-num {
+    @apply font-mono tabular-nums text-right text-lg sm:text-lg;
+  }
+  .tabla-captura .input-num,
+  .tabla-captura .campo-opciones {
+    @apply px-2 text-sm sm:text-sm;
+  }
+  .input-aviso {
+    @apply border-warning bg-warning/12;
+  }
+  .input-error {
+    @apply border-error bg-error/10;
+  }
+  .btn-dense {
+    @apply h-9 rounded-lg px-3;
+  }
+  .data-table tfoot td {
+    box-shadow: inset 0 2px 0 var(--color-border);
+    border-top-width: 0;
+  }
+  .data-table.tabla-filas thead th,
+  .data-table.tabla-filas tbody td,
+  .data-table.tabla-filas tfoot td {
+    @apply px-2.5 text-left;
+  }
+  .data-table.tabla-filas tbody tr {
+    @apply cursor-default;
+  }
+  .data-table.tabla-filas tbody tr:hover > td {
+    background: color-mix(in oklch, var(--color-primary) 5%, var(--color-surface));
+  }
+  .data-table.tabla-filas tbody tr[aria-selected='true'] > td {
+    background: color-mix(in oklch, var(--color-primary) 14%, var(--color-surface));
+  }
+  .data-table.tabla-filas tbody tr.fila-activa > td {
+    font-weight: 600;
+  }
+  .data-table.tabla-filas tbody tr.fila-activa > td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-success);
+  }
+  .data-table.tabla-filas tbody tr.fila-activa > td:first-child::before {
+    content: '';
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.45rem;
+    border-radius: 9999px;
+    background: var(--color-success);
+  }
+  .data-table.tabla-filas tbody tr.incoherente > td {
+    background: color-mix(in oklch, var(--color-error) 13%, var(--color-surface));
+    color: var(--color-error);
+  }
+  .data-table.tabla-filas tbody tr.incoherente[aria-selected='true'] > td {
+    background: color-mix(in oklch, var(--color-error) 26%, var(--color-surface));
+  }
+  .desplegable {
+    @apply fixed z-[150] overflow-y-auto rounded-lg border border-border bg-surface text-sm text-text shadow-theme-xs;
+    max-width: calc(100vw - 1rem);
+  }
+  .campo-accion {
+    @apply absolute inset-y-0 grid w-8 place-items-center text-text-muted transition hover:text-text disabled:opacity-50;
+  }
+  .campo-previa {
+    @apply font-mono tabular-nums mt-1 block text-right text-xs leading-snug text-text-muted;
+  }
+  .campo-opciones {
+    @apply cursor-default caret-transparent select-none;
+  }
+  .campo-opciones::selection {
+    background: transparent;
+  }
+  .opcion {
+    @apply cursor-default truncate px-2.5 py-1.5;
+  }
+  .opcion-actual {
+    @apply font-semibold;
+  }
+  .opcion[aria-selected='true'] {
+    @apply bg-primary text-primary-fg;
+  }
+  .opcion-detalle {
+    @apply block text-xs leading-snug whitespace-normal text-text-muted;
+  }
+  .opcion-dato {
+    @apply shrink-0 font-mono text-xs text-text-muted;
+  }
+  .opcion[aria-selected='true'] :is(.opcion-detalle, .opcion-dato) {
+    @apply text-primary-fg/80;
+  }
+  .opcion-nota {
+    @apply px-2.5 py-1.5 text-xs text-text-muted;
+  }
+  .compacto .field-label {
+    @apply mb-0.5;
+  }
+  .compacto .input-num.pl-8 {
+    @apply pl-6! text-base sm:text-base;
+  }
+  .compacto .campo-aviso {
+    @apply hidden!;
+  }
+  .opcion-grupo {
+    @apply font-mono text-[0.68rem] font-medium tracking-[0.14em] text-text-muted uppercase px-2.5 pt-2 pb-1 text-[0.6rem];
+  }
+  .opcion-quitar {
+    @apply grid size-5 shrink-0 place-items-center rounded opacity-60 hover:bg-text/10 hover:opacity-100;
+  }
+  .nombre-cientifico {
+    @apply font-serif italic;
+  }
+  .campo-formato {
+    @apply pointer-events-none absolute inset-y-0 right-8 left-px truncate px-2.5 text-left text-sm leading-9 text-text;
+  }
+  .calendario {
+    @apply w-64 p-2 select-none;
+  }
+  .calendario-cabecera {
+    @apply mb-1 flex items-center justify-between;
+  }
+  .calendario-titulo {
+    @apply text-sm font-semibold;
+  }
+  .calendario-mes {
+    @apply grid size-7 place-items-center rounded-md text-text-muted hover:bg-surface-muted hover:text-text;
+  }
+  .calendario-grilla {
+    @apply grid grid-cols-7 gap-0.5;
+  }
+  .calendario-semana {
+    @apply py-1 text-center text-[0.68rem] font-medium text-text-muted uppercase;
+  }
+  .calendario-dia {
+    @apply font-mono tabular-nums grid h-8 place-items-center rounded-md text-sm text-text hover:bg-surface-muted;
+  }
+  .calendario-hoy {
+    @apply font-semibold text-primary;
+  }
+  .calendario-marcado {
+    @apply ring-2 ring-primary ring-inset;
+  }
+  .calendario-dia[aria-selected='true'] {
+    @apply bg-primary font-semibold text-primary-fg;
+  }
+  .calendario-pie {
+    @apply mt-1 flex items-center justify-between border-t border-border pt-1.5;
+  }
+  .calculadora {
+    @apply w-52 p-2 select-none;
+  }
+  .calculadora-previa {
+    @apply font-mono tabular-nums mb-1.5 h-6 truncate rounded-md bg-surface-muted px-2 text-right leading-6 text-text-muted;
+  }
+  .calculadora-teclas {
+    @apply grid grid-cols-4 gap-1;
+  }
+  .calculadora-tecla {
+    @apply font-mono tabular-nums grid h-9 place-items-center rounded-md border border-border bg-surface-muted text-base text-text transition
+      hover:bg-surface-muted active:scale-95;
+  }
+}
+
+.dark .obs-ui {
+  color-scheme: dark;
+}
+
+/* Columnas por sexo en las grillas */
+.obs-ui .col-macho {
+  background-image: linear-gradient(rgb(56 140 235 / 0.09), rgb(56 140 235 / 0.09));
+}
+.obs-ui .col-hembra {
+  background-image: linear-gradient(rgb(235 90 150 / 0.09), rgb(235 90 150 / 0.09));
+}

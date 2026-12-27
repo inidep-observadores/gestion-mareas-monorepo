@@ -1,8 +1,8 @@
 // GENERADO desde packages/obs-domain: no editar. Las reglas se cambian en OBS 2027 y se traen con scripts/obs-domain.mjs
 import { armarPosicion, finLance, inicioLance, posicionFinal, posicionInicial, proponerFechaFin, validarPosicion, type DatosLance } from './lance'
 import { distanciaMillas, type Posicion } from './posicion'
-import { instante, type Momento } from './tiempo'
-import { advertencia, error, type Hallazgo } from './validacion'
+import { formatearHora, instante, type Momento } from './tiempo'
+import { advertencia, error, fechaTexto, type Hallazgo, num } from './validacion'
 
 type N = number | null | undefined
 
@@ -60,6 +60,7 @@ export function reposoMinutos(l: DatosLance, p: DatosPalangre): number | null {
 }
 
 const PROFUNDIDAD = [50, 5000] as const
+const momentoTexto = (m: Momento) => `${fechaTexto(m.fecha)} ${formatearHora(m.hora)}`
 /** Las profundidades del lance van en décimas de metro; las propias del palangre, en metros. */
 const metros = (x10: number | null | undefined) => (x10 == null ? x10 : x10 / 10)
 const REPOSO_MAXIMO_MIN = 72 * 60
@@ -170,7 +171,7 @@ export function validarPalangre(
   ] as const
   for (const [campo, valor, cual] of profundidades) {
     if (valor != null && (valor < PROFUNDIDAD[0] || valor > PROFUNDIDAD[1]))
-      h.push(error('BR-PAL-001', `La profundidad ${cual} va de ${PROFUNDIDAD[0]} a ${PROFUNDIDAD[1]} m`, campo))
+      h.push(error('BR-PAL-001', `La profundidad ${cual} cargada es ${num(valor)} m; debe ser de ${PROFUNDIDAD[0]} a ${PROFUNDIDAD[1]} m`, campo))
   }
 
   // Sin ella, el fin del virado se tomaría como del día del filado
@@ -183,17 +184,18 @@ export function validarPalangre(
     [m.inicioVirado, m.finVirado, 'El fin del virado debe ser posterior a su inicio', 'horaFin']
   ]
   for (const [antes, despues, mensaje, campo] of orden) {
-    if (antes && despues && instante(despues) <= instante(antes)) h.push(error('BR-PAL-002', mensaje, campo))
+    if (antes && despues && instante(despues) <= instante(antes))
+      h.push(error('BR-PAL-002', `${mensaje} (va de ${momentoTexto(antes)} a ${momentoTexto(despues)})`, campo))
   }
 
   // Puede haber varias líneas en el agua; lo que no se puede es filar dos a la vez
   const finAnterior = anterior ? momentosPalangre(anterior.lance, anterior.palangre).finFilado : null
   if (finAnterior && m.inicioFilado && instante(m.inicioFilado) < instante(finAnterior))
-    h.push(advertencia('BR-PAL-003', 'El filado empieza antes de que termine el filado del lance anterior', 'horaIni'))
+    h.push(advertencia('BR-PAL-003', `El filado empieza (${momentoTexto(m.inicioFilado)}) antes de que termine el filado del lance anterior (${momentoTexto(finAnterior)})`, 'horaIni'))
 
   const reposo = reposoMinutos(l, p)
   if (reposo !== null && (reposo <= 0 || reposo > REPOSO_MAXIMO_MIN))
-    h.push(advertencia('BR-PAL-004', reposo <= 0 ? 'El tiempo de reposo es nulo o negativo' : 'El tiempo de reposo supera las 72 horas', 'horaIniVirado'))
+    h.push(advertencia('BR-PAL-004', reposo <= 0 ? `El tiempo de reposo es nulo o negativo (${num(Math.round(reposo / 6) / 10)} horas)` : `El tiempo de reposo (${num(Math.round(reposo / 6) / 10)} horas) supera las 72 horas`, 'horaIniVirado'))
 
   const intermedias = [
     [armarPosicion(p.gradosLatFinFilado, p.minutosLatFinFiladoX100, p.gradosLonFinFilado, p.minutosLonFinFiladoX100), 'del fin del filado', 'latFinFilado'],
@@ -204,6 +206,6 @@ export function validarPalangre(
 
   if (!(p.anzuelosTotal && p.anzuelosTotal > 0)) h.push(error('BR-PAL-005', 'Falta la cantidad total de anzuelos', 'anzuelosTotal'))
   else if (p.anzuelosConCarnada != null && p.anzuelosSinCarnada != null && p.anzuelosConCarnada + p.anzuelosSinCarnada !== p.anzuelosTotal)
-    h.push(advertencia('BR-PAL-006', 'Anzuelos con carnada más sin carnada no da el total', 'anzuelosTotal'))
+    h.push(advertencia('BR-PAL-006', `Anzuelos con carnada (${p.anzuelosConCarnada}) más sin carnada (${p.anzuelosSinCarnada}) dan ${p.anzuelosConCarnada + p.anzuelosSinCarnada}, no el total (${p.anzuelosTotal})`, 'anzuelosTotal'))
   return h
 }

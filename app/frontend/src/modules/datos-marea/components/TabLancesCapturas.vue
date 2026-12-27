@@ -77,7 +77,19 @@
       </div>
     </template>
 
+    <FormLanceArrastre
+      v-if="modalAbierto && esArrastre"
+      :lote="lote"
+      :catalogos="catalogos"
+      :lance="lanceEditando"
+      :es-propietario="esPropietario"
+      :campo-inicial="campoAlAbrir"
+      :registro-inicial="registroAlAbrir"
+      @cerrar="cerrarForm()"
+      @actualizado="emit('actualizado')"
+    />
     <FormLanceModal
+      v-else
       :show="modalAbierto"
       :lote="lote"
       :catalogos="catalogos"
@@ -100,6 +112,7 @@ import { diezMilesimasATexto } from '../lib/coordenada';
 import datosMareaService from '../services/datos-marea.service';
 import { fmtFechaUI, fmtHora, fmtKg } from '../types/correccion.types';
 import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
+import FormLanceArrastre from './obs/FormLanceArrastre.vue';
 import FormLanceModal from './obs/FormLanceModal.vue';
 import ListaOBS, { type ColumnaOBS } from './obs/ListaOBS.vue';
 import MapaLances from './obs/MapaLances.vue';
@@ -109,6 +122,9 @@ const props = defineProps<{
   catalogos: any;
   esPropietario: boolean;
   lanceInicialId?: string | null;
+  /** Campo y registro del hallazgo desde el que se llegó: el formulario se abre ahí. */
+  campoInicial?: string | null;
+  registroInicial?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -124,6 +140,9 @@ const aEliminar = ref<RegistroAEliminar | null>(null);
 
 const sinEtapas = computed(() => !(props.lote.etapas?.length > 0));
 const esPalangre = computed(() => props.lote.mareaDatos?.tipoArte === 'palangre');
+const esArrastre = computed(() => props.lote.mareaDatos?.tipoArte === 'arrastre');
+const campoAlAbrir = ref<string | null>(null);
+const registroAlAbrir = ref<string | null>(null);
 
 // Divisor y toggle del mapa (persistido en localStorage)
 const CLAVE_MAPA = 'sigma.obs.lances.mapa';
@@ -166,8 +185,13 @@ function teclas(e: KeyboardEvent) {
 watch(
   () => props.lanceInicialId,
   (id) => {
-    if (id && (props.lote.lances ?? []).some((l: any) => l.id === id)) {
-      lanceSeleccionadoId.value = id;
+    const lance = id ? (props.lote.lances ?? []).find((l: any) => l.id === id) : null;
+    if (!lance) return;
+    lanceSeleccionadoId.value = lance.id;
+    if (esArrastre.value && props.campoInicial) {
+      abrirForm(lance);
+      campoAlAbrir.value = props.campoInicial;
+      registroAlAbrir.value = props.registroInicial ?? null;
     }
   },
   { immediate: true },
@@ -274,6 +298,8 @@ function abrirDesdeMapa(id: string) {
 }
 
 function abrirForm(l: any | null) {
+  campoAlAbrir.value = null;
+  registroAlAbrir.value = null;
   lanceEditando.value = l;
   modalAbierto.value = true;
 }

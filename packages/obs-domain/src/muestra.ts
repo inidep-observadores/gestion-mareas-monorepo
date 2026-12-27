@@ -1,4 +1,4 @@
-import { advertencia, error, repetidos, type Hallazgo } from './validacion'
+import { advertencia, alternativas, error, type Hallazgo, num, repetidos } from './validacion'
 
 /** Código INIDEP de *Pleoticus muelleri*: las reglas de langostino se aplican solo a esta especie (D10). */
 export const CODIGO_LANGOSTINO = '5139030101'
@@ -165,25 +165,25 @@ export interface ContextoMuestra {
 export function validarMuestra(m: DatosMuestra, frecuencias: Frecuencia[], ctx: ContextoMuestra = {}, estadios: FrecuenciaEstadio[] = []): Hallazgo[] {
   const h: Hallazgo[] = []
   if (m.especieId == null) h.push(error('BR-MUE-001', 'Falta la especie de la muestra', 'especieId'))
-  if (m.pesoMuestraG != null && m.pesoMuestraG <= 0) h.push(error('BR-MUE-001', 'El peso de la muestra debe ser mayor que 0', 'pesoMuestraG'))
+  if (m.pesoMuestraG != null && m.pesoMuestraG <= 0) h.push(error('BR-MUE-001', `El peso de la muestra cargado es ${num(m.pesoMuestraG / 1000)} kg; debe ser mayor que 0`, 'pesoMuestraG'))
   if (m.pesoMuestraG == null && frecuencias.length)
     h.push(advertencia('BR-MUE-007', 'Hay tallas pero falta el peso de la muestra', 'pesoMuestraG'))
   if (ctx.especieConCaptura === false && m.especieId != null)
     h.push(error('BR-MUE-003', 'La especie muestreada no tiene captura en el lance', 'especieId'))
   if (ctx.capturaEspecieG != null && m.pesoMuestraG != null && m.pesoMuestraG > ctx.capturaEspecieG)
-    h.push(error('BR-MUE-004', 'El peso de la muestra supera la captura de la especie en el lance', 'pesoMuestraG'))
+    h.push(error('BR-MUE-004', `El peso de la muestra (${num(m.pesoMuestraG / 1000)} kg) supera la captura de la especie en el lance (${num(ctx.capturaEspecieG / 1000)} kg)`, 'pesoMuestraG'))
 
-  if (!(m.intervaloX10 > 0 && m.intervaloX10 <= 100)) h.push(error('BR-MUE-005', 'El intervalo de talla debe ser mayor que 0 y no superar 10', 'intervaloX10'))
-  if (frecuencias.some((f) => f.tallaX10 <= 0)) h.push(error('BR-MUE-005', 'Las tallas deben ser mayores que 0', 'tallaX10'))
+  if (!(m.intervaloX10 > 0 && m.intervaloX10 <= 100)) h.push(error('BR-MUE-005', `El intervalo de talla cargado es ${num(m.intervaloX10 / 10)}; debe ser mayor que 0 y no superar 10`, 'intervaloX10'))
+  if (frecuencias.some((f) => f.tallaX10 <= 0)) h.push(error('BR-MUE-005', `Las tallas deben ser mayores que 0; hay cargada una talla ${num(Math.min(...frecuencias.map((f) => f.tallaX10)) / 10)}`, 'tallaX10'))
   for (const t of repetidos(frecuencias.map((f) => f.tallaX10)))
     h.push(error('BR-MUE-006', `La talla ${t / 10} está repetida`, 'tallaX10'))
 
   if (ctx.codigoEspecie === CODIGO_LANGOSTINO) {
     for (const f of frecuencias) {
       if ((f.langostinoMachosMaduros ?? 0) > f.machos)
-        h.push(error('BR-MUE-009', `Talla ${f.tallaX10 / 10}: más machos maduros que machos`, 'langostinoMachosMaduros'))
+        h.push(error('BR-MUE-009', `Talla ${f.tallaX10 / 10}: más machos maduros (${f.langostinoMachosMaduros}) que machos (${f.machos})`, 'langostinoMachosMaduros'))
       if ((f.langostinoHembrasMaduras ?? 0) + (f.langostinoHembrasImpregnadas ?? 0) > f.hembras)
-        h.push(error('BR-MUE-009', `Talla ${f.tallaX10 / 10}: hembras maduras e impregnadas superan a las hembras`, 'langostinoHembrasMaduras'))
+        h.push(error('BR-MUE-009', `Talla ${f.tallaX10 / 10}: hembras maduras e impregnadas (${(f.langostinoHembrasMaduras ?? 0) + (f.langostinoHembrasImpregnadas ?? 0)}) superan a las hembras (${f.hembras})`, 'langostinoHembrasMaduras'))
     }
   }
   // BR-MUE-014: el pie de la planilla de langostino (pesos por sexo y ejemplares descartados)
@@ -192,7 +192,7 @@ export function validarMuestra(m: DatosMuestra, frecuencias: Frecuencia[], ctx: 
     h.push(error('BR-MUE-014', 'Los pesos por sexo y los ejemplares descartados son solo de la muestra de langostino', 'pesoMachosG'))
   // En el langostino el peso de la muestra no se pide: es el de machos más el de hembras (sin los descartados)
   if (ctx.codigoEspecie === CODIGO_LANGOSTINO && (m.pesoMachosG != null || m.pesoHembrasG != null) && m.pesoMuestraG !== (m.pesoMachosG ?? 0) + (m.pesoHembrasG ?? 0))
-    h.push(error('BR-MUE-014', 'El peso de la muestra de langostino es el de los machos más el de las hembras', 'pesoMachosG'))
+    h.push(error('BR-MUE-014', `El peso de la muestra (${num((m.pesoMuestraG ?? 0) / 1000)} kg) no es el de los machos más el de las hembras (${num(((m.pesoMachosG ?? 0) + (m.pesoHembrasG ?? 0)) / 1000)} kg)`, 'pesoMachosG'))
   // BR-MUE-016: la muestra de producción dice a qué producto (y categoría, si es langostino) corresponde
   if (m.origen === 2) {
     if (m.mareaProductoId == null) h.push(error('BR-MUE-016', 'Elija el producto de la muestra de producción', 'mareaProductoId'))
@@ -201,16 +201,16 @@ export function validarMuestra(m: DatosMuestra, frecuencias: Frecuencia[], ctx: 
       if (ctx.producto.especieId !== m.especieId) h.push(error('BR-MUE-016', 'El producto no es de la especie de la muestra', 'mareaProductoId'))
       else if (ctx.producto.categorias?.length) {
         if (!m.categoria) h.push(error('BR-MUE-016', 'Elija la categoría de la muestra', 'categoria'))
-        else if (!ctx.producto.categorias.includes(m.categoria)) h.push(error('BR-MUE-016', `La categoría debe ser ${ctx.producto.categorias.join(', ')}`, 'categoria'))
+        else if (!ctx.producto.categorias.includes(m.categoria)) h.push(error('BR-MUE-016', `La categoría cargada es «${m.categoria}»; debe ser ${alternativas(ctx.producto.categorias)}`, 'categoria'))
       }
       else if (m.categoria) h.push(error('BR-MUE-016', 'Este producto no tiene categorías', 'categoria'))
     }
   } else if (m.mareaProductoId != null || m.categoria) h.push(error('BR-MUE-016', 'El producto y la categoría son solo de las muestras de producción', 'mareaProductoId'))
   // BR-MUE-015: el peso bruto es de las muestras de producción y nunca menor que el neto
   if (m.pesoBrutoG != null) {
-    if (m.pesoBrutoG <= 0) h.push(error('BR-MUE-015', 'El peso bruto debe ser mayor que 0', 'pesoBrutoG'))
+    if (m.pesoBrutoG <= 0) h.push(error('BR-MUE-015', `El peso bruto cargado es ${num(m.pesoBrutoG / 1000)} kg; debe ser mayor que 0`, 'pesoBrutoG'))
     else if (m.origen !== 2) h.push(error('BR-MUE-015', 'El peso bruto es solo de las muestras de producción', 'pesoBrutoG'))
-    else if (m.pesoMuestraG != null && m.pesoBrutoG < m.pesoMuestraG) h.push(error('BR-MUE-015', 'El peso bruto no puede ser menor que el neto', 'pesoBrutoG'))
+    else if (m.pesoMuestraG != null && m.pesoBrutoG < m.pesoMuestraG) h.push(error('BR-MUE-015', `El peso bruto (${num(m.pesoBrutoG / 1000)} kg) no puede ser menor que el neto (${num(m.pesoMuestraG / 1000)} kg)`, 'pesoBrutoG'))
   }
   // BR-MUE-013: nunca una muestra sin ejemplares
   if (m.cargaPorEjemplares) {
@@ -241,7 +241,7 @@ function validarEstadios(m: DatosMuestra, frecuencias: Frecuencia[], ctx: Contex
   for (const t of tallas) {
     const f = frecuencias.find((x) => x.tallaX10 === t)
     if ((f?.machos ?? 0) !== suma(t, 1) || (f?.hembras ?? 0) !== suma(t, 2))
-      h.push(error('BR-MUE-011', `Talla ${t / 10}: machos y hembras no coinciden con sus estadíos`, 'estadio'))
+      h.push(error('BR-MUE-011', `Talla ${t / 10}: hay ${f?.machos ?? 0} machos y ${f?.hembras ?? 0} hembras, pero sus estadíos suman ${suma(t, 1)} y ${suma(t, 2)}`, 'estadio'))
   }
   return h
 }

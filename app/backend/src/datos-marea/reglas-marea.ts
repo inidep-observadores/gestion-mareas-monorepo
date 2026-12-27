@@ -443,7 +443,7 @@ class Revision {
         jornadas.forEach((j: any, i: number) => {
             const h = validarJornada(j, deLances);
             if (!j.fecha) h.push(error('BR-CAL-014', 'Falta la fecha', 'fecha'));
-            else if (!this.caeEnEtapa(j.fecha)) h.push(error('BR-MAR-008', 'La fecha no cae en ninguna etapa.', 'fecha'));
+            else if (!this.caeEnEtapa(j.fecha)) h.push(error('BR-MAR-008', `La fecha ${fechaCorta(j.fecha)} no cae en ninguna etapa.`, 'fecha'));
             if (j.fecha && jornadas.findIndex((o: any) => o.fecha === j.fecha) !== i) h.push(error('BR-CAL-014', 'Ese día ya está cargado', 'fecha'));
             this.agregar(h, { tabla: 'imp_jornadas_sin_pesca', modulo: 'lances', registroId: j.id, fecha: j.fecha, etiqueta: `Día sin pesca ${fechaCorta(j.fecha)}` });
         });
@@ -577,7 +577,7 @@ class Revision {
             else if (lance?.fecha) h.push(...validarProduccionDeLance(r.fecha, lance));
             if (repetidos.has(i)) h.push(error('BR-PRO-004', 'Hay otro registro igual: mismo día, especie, producto y categoría', 'categoria'));
             // Los blocks de un lance llevan su fecha: si está fuera de las etapas, ya se informa en el lance
-            if (r.fecha && !this.caeEnEtapa(r.fecha) && !(this.poteras && lance?.fecha === r.fecha)) h.push(error('BR-MAR-008', 'La fecha no cae en ninguna etapa.', 'fecha'));
+            if (r.fecha && !this.caeEnEtapa(r.fecha) && !(this.poteras && lance?.fecha === r.fecha)) h.push(error('BR-MAR-008', `La fecha ${fechaCorta(r.fecha)} no cae en ninguna etapa.`, 'fecha'));
             this.agregar(h, {
                 tabla: 'imp_producciones', modulo: 'produccion', registroId: r.id, fecha: r.fecha, especieNombre: c?.especie ?? 'Sin especie',
                 etiqueta: `${fechaCorta(r.fecha)} · ${c?.especie ?? 'Sin especie'} ${c?.codigo ?? ''}`.trim(),

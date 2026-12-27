@@ -21,13 +21,22 @@
             ? 'Este lance no tiene muestras. Cargue la primera con «Agregar» (tecla Ins).'
             : 'Todavía no hay muestras en esta marea. Cargue la primera con «Agregar» (tecla Ins).'
         "
-        :ocupada="modalMuestraAbierto || modalSubmuestraAbierto || !!aEliminar"
+        :ocupada="!!calamar || modalMuestraAbierto || modalSubmuestraAbierto || !!aEliminar"
         :readonly="!esPropietario"
         @agregar="abrirFormMuestra(null)"
         @editar="abrirFormMuestra($event)"
         @eliminar="confirmarEliminar($event)"
       >
         <template #herramientas>
+          <button
+            v-if="arrastre && esPropietario"
+            type="button"
+            class="px-3 py-2 rounded-xl border border-border bg-surface-muted hover:bg-surface text-xs font-bold text-text transition-colors"
+            title="Muestra biológica de calamar, ejemplar por ejemplar"
+            @click="abrirCalamar(null)"
+          >
+            Muestra de calamar
+          </button>
           <div class="w-56">
             <SelectInput
               :model-value="lanceFiltro ?? ''"
@@ -106,27 +115,46 @@
       </aside>
     </template>
 
-    <FormMuestraModal
-      :show="modalMuestraAbierto"
+    <FormMuestraCalamar
+      v-if="calamar"
       :lote="lote"
       :catalogos="catalogos"
-      :muestra="muestraEditando"
-      :lance-inicial-id="lanceFiltro"
+      :muestra="calamar.muestra"
+      :lance-inicial-id="calamar.lanceId ?? lanceFiltro"
+      :especie-id="calamar.especieId"
       :es-propietario="esPropietario"
-      @cerrar="modalMuestraAbierto = false"
+      :campo-inicial="campoFoco"
+      :registro-inicial="registroFoco"
+      @otra-especie="aTallas"
+      @cerrar="cerrarFormulario"
       @actualizado="emit('actualizado')"
     />
 
-    <FormSubmuestraModal
-      :show="modalSubmuestraAbierto"
-      :lote-id="lote.id"
+    <FormMuestra
+      v-if="modalMuestraAbierto"
+      :lote="lote"
+      :catalogos="catalogos"
+      :muestra="muestraEditando"
+      :lance-inicial-id="propuesta?.lanceId ?? lanceFiltro"
+      :especie-inicial-id="propuesta?.especieId"
+      :es-propietario="esPropietario"
+      :campo-inicial="campoFoco"
+      @calamar="aCalamar"
+      @cerrar="cerrarFormulario"
+      @actualizado="emit('actualizado')"
+    />
+
+    <FormSubmuestra
+      v-if="modalSubmuestraAbierto && seleccion"
+      :lote="lote"
+      :catalogos="catalogos"
       :muestra="seleccion"
       :ejemplares="ejemplaresSeleccion"
-      :nro-lance="seleccion?.nroLance ?? ''"
-      :nombre-especie="seleccion?.especieLabel ?? ''"
-      :codigo-especie="seleccion?.codigoInidep"
+      :nro-lance="seleccion.nroLance"
       :es-propietario="esPropietario"
-      @cerrar="modalSubmuestraAbierto = false"
+      :campo-inicial="campoFoco"
+      :registro-inicial="registroFoco"
+      @cerrar="cerrarFormulario"
       @actualizado="emit('actualizado')"
     />
 
@@ -135,16 +163,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { toast } from 'vue-sonner';
 import SelectInput from '@/components/common/SelectInput.vue';
+import { esCalamar } from '../domain';
 import { resumenTallas } from '../domain/muestra';
+import { ejemplaresDeMuestra } from '../obs-ui/lote-muestras';
 import datosMareaService from '../services/datos-marea.service';
 import { fmtFechaUI, fmtKg } from '../types/correccion.types';
 import DialogoEliminar, { type RegistroAEliminar } from './DialogoEliminar.vue';
 import HistogramaTallas from './HistogramaTallas.vue';
-import FormMuestraModal from './obs/FormMuestraModal.vue';
-import FormSubmuestraModal from './obs/FormSubmuestraModal.vue';
+import FormMuestra from './obs/FormMuestra.vue';
+import FormMuestraCalamar from './obs/FormMuestraCalamar.vue';
+import FormSubmuestra from './obs/FormSubmuestra.vue';
 import ListaOBS, { type ColumnaOBS } from './obs/ListaOBS.vue';
 
 const props = defineProps<{
@@ -153,9 +184,14 @@ const props = defineProps<{
   esPropietario: boolean;
   muestraInicialId?: string | null;
   lanceFiltroInicial?: string | null;
+  /** Registro señalado desde la validación: se abre su formulario con el cursor en el campo. */
+  foco?: { tabla: string; registroId: string | null; campo: string | null } | null;
 }>();
 
-const emit = defineEmits<{ (e: 'actualizado'): void }>();
+const emit = defineEmits<{ (e: 'actualizado'): void; (e: 'foco-usado'): void }>();
+
+const campoFoco = ref<string | null>(null);
+const registroFoco = ref<string | null>(null);
 
 const lanceFiltro = ref<string | null>(props.lanceFiltroInicial ?? null);
 const muestraSeleccionadaId = ref<string | null>(null);
@@ -266,7 +302,7 @@ const seleccion = computed(() =>
 );
 
 const ejemplaresSeleccion = computed(() =>
-  seleccion.value ? (props.lote.submuestras ?? []).filter((s: any) => s.muestraId === seleccion.value.id) : [],
+  seleccion.value ? ejemplaresDeMuestra(props.lote, seleccion.value.id) : [],
 );
 
 const columnas: ColumnaOBS<any>[] = [
@@ -281,12 +317,65 @@ const columnas: ColumnaOBS<any>[] = [
   { titulo: 'Subm.', valor: (m) => m.cantSubmuestra || '', numerica: true },
 ];
 
+// En un arrastrero conviven las muestras de tallas y las biológicas de calamar (ejemplar por ejemplar, en mm)
+const arrastre = computed(() => props.lote.mareaDatos?.tipoArte === 'arrastre');
+const calamar = ref<{ muestra: any | null; lanceId?: string | null; especieId?: string | null } | null>(null);
+/** Lo que se lleva de un formulario al otro al cambiar de especie en un alta. */
+const propuesta = ref<{ lanceId: string | null; especieId: string } | null>(null);
+
+function deCalamar(m: any) {
+  const especie = (props.catalogos.especies ?? []).find((e: any) => e.id === m.especieId);
+  return arrastre.value && m.origen === 0 && m.cargaPorEjemplares && m.unidadTalla === 'mm' && esCalamar(String(especie?.codigoInidep ?? '').trim());
+}
+function abrirCalamar(m: any | null) {
+  calamar.value = { muestra: m };
+}
+function aCalamar(lanceId: string | null, especieId: string) {
+  modalMuestraAbierto.value = false;
+  calamar.value = { muestra: null, lanceId, especieId };
+}
+function aTallas(lanceId: string, especieId: string) {
+  calamar.value = null;
+  propuesta.value = { lanceId: lanceId || null, especieId };
+  muestraEditando.value = null;
+  modalMuestraAbierto.value = true;
+}
+
 function abrirFormMuestra(m: any | null) {
+  if (m && deCalamar(m)) return abrirCalamar(m);
+  propuesta.value = null;
   muestraEditando.value = m;
   modalMuestraAbierto.value = true;
+}
+
+function cerrarFormulario() {
+  modalMuestraAbierto.value = false;
+  modalSubmuestraAbierto.value = false;
+  calamar.value = null;
+  propuesta.value = null;
+  campoFoco.value = null;
+  registroFoco.value = null;
 }
 
 function confirmarEliminar(m: any) {
   aEliminar.value = { tabla: 'imp_muestras', id: m.id, etiqueta: `la muestra de ${m.especieVulgar} del lance ${m.nroLance}` };
 }
+
+onMounted(() => {
+  const foco = props.foco;
+  if (!foco) return;
+  emit('foco-usado');
+  const ejemplar = foco.tabla === 'imp_submuestras' ? (props.lote.submuestras ?? []).find((s: any) => s.id === foco.registroId) : null;
+  const id = ejemplar?.muestraId ?? (foco.tabla === 'imp_muestras' ? foco.registroId : null);
+  const muestra = (props.lote.muestras ?? []).find((m: any) => m.id === id);
+  if (!muestra) return;
+  muestraSeleccionadaId.value = muestra.id;
+  campoFoco.value = foco.campo;
+  if (ejemplar) {
+    registroFoco.value = ejemplar.id;
+    // El contenido gástrico solo está en la submuestra
+    if (deCalamar(muestra) && !String(foco.campo).startsWith('contenido')) abrirCalamar(muestra);
+    else modalSubmuestraAbierto.value = true;
+  } else abrirFormMuestra(muestra);
+});
 </script>

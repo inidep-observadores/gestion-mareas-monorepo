@@ -1,6 +1,6 @@
 import { posicionFinal, posicionInicial, duracionMinutos, velocidadNudos, VELOCIDAD_MAXIMA_NUDOS, type DatosLance } from './lance'
 import { distanciaMillas, rumbo } from './posicion'
-import { advertencia, error, type Hallazgo } from './validacion'
+import { advertencia, error, type Hallazgo, num } from './validacion'
 
 type N = number | null | undefined
 
@@ -73,7 +73,7 @@ export function validarArrastre(l: DatosLance, a: AparejoArrastre = {}): Hallazg
     ['profundidadFinX10', l.profundidadFinX10, 'final']
   ] as const) {
     if (valor != null && (valor < 0 || valor > PROFUNDIDAD_MAXIMA_ARRASTRE * 10))
-      h.push(error('BR-ARR-001', `La profundidad ${cual} va de 0 a ${PROFUNDIDAD_MAXIMA_ARRASTRE} m`, campo))
+      h.push(error('BR-ARR-001', `La profundidad ${cual} cargada es ${num(valor / 10)} m; debe estar entre 0 y ${PROFUNDIDAD_MAXIMA_ARRASTRE} m`, campo))
   }
   const { profundidadIniX10: ini, profundidadFinX10: fin } = l
   if (ini != null && fin != null && ini > 0) {

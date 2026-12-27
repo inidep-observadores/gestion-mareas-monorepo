@@ -1,4 +1,4 @@
-import { advertencia, error, repetidos, type Hallazgo } from './validacion'
+import { advertencia, error, type Hallazgo, num, repetidos } from './validacion'
 
 /** Método de estimación de la captura de la especie (`ItemCaptura.tipoDatoCaptura`). */
 export const TipoDatoCaptura = { kg: 0, porcentaje: 1, muestra: 2 } as const
@@ -173,7 +173,7 @@ export function validarCapturas(
 
   items.forEach((it, i) => {
     if (it.piezas != null && it.piezas < 1)
-      h.push(error('BR-CAP-011', `El número de individuos de ${nombre(i)} debe ser 1 o más`, `individuos-${renglon(i) - 1}`))
+      h.push(error('BR-CAP-011', `El número de individuos de ${nombre(i)} es ${it.piezas}; debe ser 1 o más`, `individuos-${renglon(i) - 1}`))
     else if (it.piezas == null && pideIndividuos(codigoEspecie?.(it.especieId)))
       h.push(advertencia('BR-CAP-011', `Falta el número de individuos de ${nombre(i)}`, `individuos-${renglon(i) - 1}`))
   })
@@ -181,11 +181,11 @@ export function validarCapturas(
   const calculo = calcularCapturas(items, capturaTotalG)
   calculo.items.forEach((it, i) => {
     if (it.descarteG !== null && it.capturaG !== null && it.descarteG > it.capturaG)
-      h.push(error('BR-CAP-007', `El descarte de ${nombre(i)} supera su captura`, `descarte-${renglon(i) - 1}`))
+      h.push(error('BR-CAP-007', `El descarte de ${nombre(i)} supera su captura: ${num(it.descarteG / 1000)} kg de descarte y ${num(it.capturaG / 1000)} kg de captura`, `descarte-${renglon(i) - 1}`))
   })
   if (c > 0 && items.length && calculo.capturaG !== null && Math.abs(calculo.capturaG - c) > Math.max(items.length, 1))
-    h.push(advertencia('BR-CAP-006', 'La suma de las capturas por especie no coincide con la captura total del lance', 'capturaTotalG'))
+    h.push(advertencia('BR-CAP-006', `La suma de las capturas por especie (${num(calculo.capturaG / 1000)} kg) no coincide con la captura total del lance (${num(c / 1000)} kg)`, 'capturaTotalG'))
   if (calculo.descarteG !== null && calculo.descarteG > Math.max(c, calculo.capturaG ?? 0))
-    h.push(error('BR-CAP-008', 'El descarte total supera la captura total', 'descarteTotalG'))
+    h.push(error('BR-CAP-008', `El descarte total (${num(calculo.descarteG / 1000)} kg) supera la captura total (${num(Math.max(c, calculo.capturaG ?? 0) / 1000)} kg)`, 'descarteTotalG'))
   return h
 }

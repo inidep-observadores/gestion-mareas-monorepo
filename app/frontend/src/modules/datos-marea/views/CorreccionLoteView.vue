@@ -145,6 +145,8 @@
             :lote="detalle.lote"
             :catalogos="detalle.catalogos"
             :es-propietario="puedeEditar"
+            :foco="focoMarea"
+            @foco-usado="focoMarea = null"
             @actualizado="cargarTodo"
           />
 
@@ -154,6 +156,8 @@
             :catalogos="detalle.catalogos"
             :es-propietario="puedeEditar"
             :lance-inicial-id="focoLanceId"
+            :campo-inicial="focoCampo"
+            :registro-inicial="focoRegistro"
             @actualizado="cargarTodo"
             @ver-muestras="irAMuestrasDeLance"
           />
@@ -165,6 +169,8 @@
             :es-propietario="puedeEditar"
             :muestra-inicial-id="focoMuestraId"
             :lance-filtro-inicial="filtroLanceMuestras"
+            :foco="focoDeMuestras"
+            @foco-usado="focoDeMuestras = null"
             @actualizado="cargarTodo"
           />
 
@@ -293,8 +299,12 @@ const detalle = ref<any>(null);
 const tabActiva = ref<TabCorreccionId>('validacion');
 
 const focoLanceId = ref<string | null>(null);
+const focoCampo = ref<string | null>(null);
+const focoMarea = ref<{ tabla: string; registroId: string | null; campo: string | null } | null>(null);
+const focoRegistro = ref<string | null>(null);
 const focoMuestraId = ref<string | null>(null);
 const focoFecha = ref<string | null>(null);
+const focoDeMuestras = ref<{ tabla: string; registroId: string | null; campo: string | null } | null>(null);
 
 const modalAdvAbierto = ref(false);
 const advSeleccionada = ref<HallazgoUbicado | null>(null);
@@ -351,7 +361,8 @@ const puedeExportar = computed(
 );
 
 const cargarTodo = async () => {
-  cargando.value = true;
+  // Al refrescar no se muestra la espera: un formulario abierto (alta continua) debe seguir en pantalla
+  cargando.value = !detalle.value;
   try {
     detalle.value = await datosMareaService.obtenerDetalleLote(loteId.value);
   } catch (error: any) {
@@ -407,9 +418,13 @@ const irARegistro = (h: HallazgoUbicado) => {
     if (matchFecha) fecha = matchFecha[1];
   }
 
+  focoCampo.value = h.campo ?? null;
+  focoRegistro.value = h.registroId ?? null;
   focoLanceId.value = lanceId;
   focoMuestraId.value = muestraId;
   focoFecha.value = fecha;
+  focoMarea.value = moduloDestino === 'marea' && h.tabla ? { tabla: h.tabla, registroId: h.registroId ?? null, campo: h.campo ?? null } : null;
+  focoDeMuestras.value = moduloDestino === 'muestras' && h.tabla ? { tabla: h.tabla, registroId: h.registroId ?? muestraId, campo: h.campo ?? null } : null;
   tabActiva.value = moduloDestino;
 };
 

@@ -36,7 +36,9 @@ const OTRA_REDACCION: [RegExp, string[]][] = [
     [/tiene lances fuera de las nuevas fechas/, ['BR-MAR-008']],
     [/^Ya hay producción de /, ['BR-PRO-004']],
     // En langostino el peso sale de las cajas: sin ellas, falta
-    [/^El peso debe ser mayor que 0$/, ['BR-PRO-001', 'BR-PRO-009']],
+    [/^(Falta el peso:|El peso cargado es .*;) debe ser mayor que 0$/, ['BR-PRO-001', 'BR-PRO-009']],
+    // SIGMA agrega la fecha a este mensaje
+    [/^La fecha no cae en ninguna etapa\.$/, ['BR-MAR-008']],
 ];
 
 const contar = (mensajes: string[]) => {

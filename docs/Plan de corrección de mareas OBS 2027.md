@@ -1,6 +1,6 @@
 # Plan: corrección de mareas de OBS 2027 en SIGMA
 
-**Estado:** en curso. Fases 0 a 3 hechas; la 3, pendiente de revisión (ver «Avance»).
+**Estado:** en curso. Fases 0 a 7 hechas; la 8, en curso (ver «Avance»).
 **Fecha:** 26/12/2026. **Base:** SIGMA `e0544917`, OBS 2027 `0.43.0` (formato de archivo 4).
 
 El análisis inicial se hizo leyendo y comparando código y esquemas, sin ejecutar nada.
@@ -290,3 +290,37 @@ No se consultaron por separado. Si no está de acuerdo con alguno, se cambia ant
 5. Puede exportar quien tiene tomada la marea, además de coordinadores y administradores.
 6. El lance de arrastre sigue tomando de la red elegida sus medidas y mallas. Es parte del dato, no una ayuda de carga.
 7. Un cambio de estructura en las tablas de `public` no modifica los datos de `Marea`: al importar solo cambia su estado.
+
+**Fase 8, primer tramo (27/12/2026): base común y lance de arrastre. Aprobado.**
+
+- Base común en `modules/datos-marea/obs-ui/`, portada de OBS 2027 con los colores del tema de SIGMA y los estilos acotados a `.obs-ui`: campo con unidad, cuentas y calculadora, catálogo, fecha, hora, coordenada, opciones, panel de validación, ventana, avisos y confirmaciones, y `useFormulario` (foco, Enter, errores en el campo, advertencias, alta continua y aviso de descarte).
+- Lance de arrastre (`FormLanceArrastre.vue`): disposición de OBS, grilla de captura, cálculos, minimapa y validación en vivo. Palangre y poteras siguen con el formulario anterior.
+- «Ir a corregir» abre el lance de arrastre y enfoca el campo del hallazgo.
+- La consulta sin tomar la marea muestra el formulario bloqueado (no se probó en pantalla).
+- Probado sobre una base temporal con las mareas de prueba: editar, alta con alta continua, salto desde un hallazgo, descarte, claro, oscuro y móvil (en móvil la grilla de captura se desplaza en horizontal).
+- No se incluye: ventana de escala Beaufort, presión en mmHg, altas de red sin salir del formulario, croquis, cubicador ni voz.
+
+**Fase 8, segundo tramo (27/12/2026): marea, etapa, red, muestra y submuestra. Pendiente de su aprobación.**
+
+- Formularios `FormMarea`, `FormEtapa`, `FormRed`, `FormMuestra` (con estadíos y muestra armada por ejemplares) y `FormSubmuestra` (con contenido gástrico), con la disposición de OBS 2027. Reemplazan a los modales anteriores de muestra y submuestra, que se quitaron.
+- «Ir a corregir» abre la marea, la etapa, la red, la muestra o el ejemplar señalado y enfoca el campo.
+- El detalle del lote incluye los grupos de contenido gástrico.
+- Corregido en el lance de arrastre: el arte se comparaba con la clave de OBS 2027 sin convertirla, y en tangones se ocultaba y se borraba «Nº de redes».
+- Probado sobre la base temporal: abrir los cinco formularios, guardar una muestra con su submuestra y contenido, salto hasta el ejemplar, «Nº de redes» con tangones, y la muestra en claro, oscuro y móvil (las grillas se desplazan en horizontal).
+- Sin probar en pantalla: guardar marea, etapa y red; altas; la consulta sin tomar la marea; el oscuro y el móvil de los demás formularios.
+
+**Muestra de calamar en arrastre (27/12/2026). Pendiente de su aprobación.**
+
+- `FormMuestraCalamar`: la muestra biológica de OBS 2027, con los datos de la toma y un renglón por ejemplar, validado al salir de él.
+- Se abre al editar una muestra de calamar de captura, en milímetros y armada con ejemplares; con el botón «Muestra de calamar»; al elegir calamar en un alta; y desde la validación, en el ejemplar señalado. El contenido gástrico se carga en la submuestra.
+- No se incluyen la lectura en voz alta ni el borrador ante cortes de luz. Las profundidades y la elección del tipo de muestra, propias de poteras, quedan para la fase 10. Ejemplares por kg y edad no se editan: el formulario de OBS tampoco los pide.
+- Probado sobre la base temporal: editar y guardar (con el contenido gástrico conservado), Esc en una celda, alta, paso a otra especie y vuelta, y modo oscuro. Sin probar en pantalla: móvil, consulta sin tomar la marea y salto desde un hallazgo.
+
+**Explicación de las reglas en la validación (27/12/2026).**
+
+- Cada código `BR-…` de la pestaña Validación muestra la regla al pasar el mouse y, al hacer clic, un diálogo con la regla, su fuente y el caso puntual.
+- Los textos se generan del catálogo de OBS 2027 con `node scripts/catalogo-reglas.mjs --desde <repo>`, que quita las referencias internas. No se incluyen las reglas de control interno.
+
+**Mensajes de validación con el dato encontrado (27/12/2026).** Las reglas de OBS 2027 (commits `79501c2` y `fbe4851`) dicen el valor cargado y las cifras que comparan. Las aceptaciones de advertencias cuyo mensaje cambió hay que volver a hacerlas.
+
+**Falta de la fase 8:** producción (dividir `TabProduccionControl`), ficha, equipos, pozos y bitácora.
