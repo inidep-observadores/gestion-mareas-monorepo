@@ -30,7 +30,7 @@ describe('Gráfico de tallas', () => {
 
     it('redondea las escalas', () => {
         const d = distribucion();
-        expect(escalasDelGrafico(d, seriesDelGrafico(d))).toEqual({ minimoX: 20, maximoX: 40, maximoY: 50, paso: 10 });
+        expect(escalasDelGrafico(d, seriesDelGrafico(d))).toEqual({ minimoX: 20, maximoX: 40, pasoX: 5, maximoY: 50, paso: 10 });
     });
 
     it('genera la imagen', () => {

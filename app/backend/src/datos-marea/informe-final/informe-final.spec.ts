@@ -199,6 +199,7 @@ describe('Datos del informe desde la marea consolidada', () => {
                         fechaArribo: new Date('2026-03-09'),
                         especieObjetivo: dbEspecie,
                         produccion_etapa: [],
+                        jornadaSinPesca_etapa: [],
                         lance_etapa: [lanceDb],
                     },
                 ],

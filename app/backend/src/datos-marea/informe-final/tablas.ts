@@ -1,4 +1,5 @@
 /** Las tablas del informe de arrastre y palangre, con las columnas y los anchos de ControlMareas. */
+import type { FilaBlocks, Madurez } from './calamar';
 import type { DistribucionTallas, FilaPesca, FilaProduccion, TablaPesca } from './calculos';
 import { numero } from './narrativa';
 import type { EspecieInforme } from './tipos';
@@ -96,6 +97,74 @@ export function tablaAreasPalangreDocx({ filas, total }: TablaPesca<{ area: stri
         ],
         [...filas.map((f) => ({ celdas: [f.area, ...celdas(f)] })), { celdas: ['Totales', ...celdas(total)], negrita: true }],
         LETRA_PALANGRE,
+    );
+}
+
+const celdasCalamar = (f: FilaPesca) => [...celdasPesca(f), cifra(f.kgPorLineaHora)];
+const columnasCalamar = (primera: Columna, anchos: number[]): Columna[] => [
+    primera,
+    ...[...COLUMNAS_PESCA, 'Kg/línea/h'].map((titulo, i) => derecha(titulo, anchos[i])),
+];
+
+export function tablaEspeciesCalamarDocx({ filas, total }: TablaPesca<{ especie: EspecieInforme }>) {
+    return tabla(
+        columnasCalamar({ titulo: 'Especie', ancho: 28, cursiva: true }, [14, 12, 10, 9, 7, 9, 11]),
+        [
+            ...filas.map((f) => ({ celdas: [f.especie.nombreCientifico, ...celdasCalamar(f)] })),
+            { celdas: ['Totales', ...celdasCalamar(total)], negrita: true },
+        ],
+        10,
+    );
+}
+
+export function tablaAreasCalamarDocx({ filas }: TablaPesca<{ area: string }>) {
+    return tabla(
+        columnasCalamar({ titulo: 'Área', ancho: 14 }, [16, 15, 12, 10, 8, 11, 14]),
+        filas.map((f) => ({ celdas: [f.area, ...celdasCalamar(f)] })),
+        10,
+    );
+}
+
+export function tablaProduccionCalamarDocx(filas: FilaProduccion[]) {
+    return tabla(
+        [
+            { titulo: 'Especie', ancho: 34, cursiva: true },
+            { titulo: 'Producto', ancho: 20 },
+            { titulo: 'Clasificación', ancho: 18 },
+            derecha('Blocks', 12),
+            derecha('Kilos', 16),
+        ],
+        filas.map((f) => ({
+            celdas: [f.especie.nombreCientifico, f.producto, f.categoria ?? '-', numero(f.blocks), cifra(f.kg)],
+        })),
+    );
+}
+
+export function tablaMadurezDocx({ filas, total }: Madurez) {
+    return tabla(
+        [{ titulo: 'Estadío', ancho: 40 }, derecha('Machos', 30), derecha('Hembras', 30)],
+        [
+            ...filas.map((f) => ({ celdas: [numero(f.estadio), numero(f.machos), numero(f.hembras)] })),
+            { celdas: ['Total', numero(total.machos), numero(total.hembras)], negrita: true },
+        ],
+    );
+}
+
+export function tablaBlocksDocx(filas: FilaBlocks[]) {
+    return tabla(
+        [
+            { titulo: 'Producto', ancho: 18 },
+            { titulo: 'Clasificación', ancho: 18 },
+            derecha('Blocks', 11),
+            derecha('Ejemplares', 15),
+            derecha('LM medio (cm)', 18),
+            derecha('Mín.', 10),
+            derecha('Máx.', 10),
+        ],
+        filas.map((f) => ({
+            celdas: [f.producto, f.categoria ?? '-', numero(f.blocks), numero(f.ejemplares), cifra(f.media), cifra(f.minimo), cifra(f.maximo)],
+        })),
+        11,
     );
 }
 

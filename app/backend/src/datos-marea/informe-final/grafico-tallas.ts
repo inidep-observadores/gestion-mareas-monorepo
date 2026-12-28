@@ -48,7 +48,10 @@ export function escalasDelGrafico(d: DistribucionTallas, series: Serie[]) {
     const resto = techo / 5 / magnitud;
     const paso = (resto < 1.5 ? 1 : resto < 3.5 ? 2 : resto < 7.5 ? 5 : 10) * magnitud;
 
-    return { minimoX, maximoX, maximoY: Math.ceil(techo / paso) * paso, paso };
+    // De 5 en 5, salvo rangos tan anchos (calamar, en mm) que los rótulos se pisarían
+    const pasoX = [5, 10, 20, 25, 50].find((p) => (maximoX - minimoX) / p <= 20) ?? 100;
+
+    return { minimoX, maximoX, pasoX, maximoY: Math.ceil(techo / paso) * paso, paso };
 }
 
 function linea(ctx: SKRSContext2D, x1: number, y1: number, x2: number, y2: number) {
@@ -86,7 +89,7 @@ export function graficoTallas(d: DistribucionTallas): Buffer {
     ctx.fillRect(0, 0, ANCHO_GRAFICO, ALTO_GRAFICO);
 
     const series = seriesDelGrafico(d);
-    const { minimoX, maximoX, maximoY, paso } = escalasDelGrafico(d, series);
+    const { minimoX, maximoX, pasoX, maximoY, paso } = escalasDelGrafico(d, series);
     const x = (talla: number) => MARGEN + ((talla - minimoX) / (maximoX - minimoX)) * ANCHO_PLANO;
     const y = (porcentaje: number) => BASE - (porcentaje / maximoY) * ALTO_PLANO;
 
@@ -104,7 +107,7 @@ export function graficoTallas(d: DistribucionTallas): Buffer {
     ctx.strokeStyle = '#000000';
     ctx.lineWidth = 1.5;
     ctx.textAlign = 'center';
-    for (let talla = minimoX; talla <= maximoX; talla += 5) {
+    for (let talla = Math.ceil(minimoX / pasoX) * pasoX; talla <= maximoX; talla += pasoX) {
         ctx.fillText(String(talla), x(talla), BASE + 20);
         linea(ctx, x(talla), BASE, x(talla), BASE + 5);
     }

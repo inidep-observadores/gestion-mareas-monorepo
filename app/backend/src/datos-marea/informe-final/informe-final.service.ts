@@ -11,10 +11,10 @@ export class InformeFinalService {
 
     constructor(private readonly prisma: PrismaService) {}
 
-    /** El informe final en Word, o null si la marea todavía no lo tiene (arrastre y palangre). */
+    /** El informe final en Word, o null si la marea todavía no lo tiene (todas las artes). */
     async generarWord(mareaId: string, preparadoPor: string): Promise<Buffer | null> {
         const marea = await this.prisma.marea.findUnique({ where: { id: mareaId }, include: INCLUIR_PARA_INFORME });
-        if (!marea?.datos || !['arrastre', 'palangre'].includes(marea.datos.tipoArte)) return null;
+        if (!marea?.datos) return null;
 
         const datos = armarDatosInforme(marea);
         // Hasta que la pantalla los muestre antes de generar, los avisos quedan en el registro del servidor

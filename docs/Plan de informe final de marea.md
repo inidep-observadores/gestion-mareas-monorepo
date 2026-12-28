@@ -1,6 +1,6 @@
 # Plan de informe final de marea
 
-Estado: **fases A a D programadas, a revisar** (27/12/2026). Objetivo: que SIGMA genere, desde una marea consolidada, el informe final en Word que hoy genera ControlMareas para arrastre y palangre, y sumar calamar.
+Estado: **fases A a E programadas, a revisar** (27/12/2026). Objetivo: que SIGMA genere, desde una marea consolidada, el informe final en Word que hoy genera ControlMareas para arrastre y palangre, y sumar calamar.
 
 Fuentes, en `ControlMareas.App`: `Services/MareaReportService.cs` (armado, tablas y gráficos), `MareaSummaryService.cs` (cálculos), `MareaSummaryNarrativeBuilder.cs` (textos), `MapRenderingService.cs` (mapa) y `Resources/Templates/Portada_informe.docx` (plantilla). Ejemplos: `ejemplos/plantilla_informe.docx` e `Informe_Marea_3626.docx`.
 
@@ -221,3 +221,23 @@ El botón del informe genera ya el nuevo en **arrastre y palangre**; calamar sig
 - **Diferencia a propósito:** esas tablas van en letra de 9 puntos (ControlMareas, 11), porque con nueve columnas los números se cortaban en dos renglones.
 - Si a un lance le faltan los anzuelos, se avisa: los rendimientos quedarían sobrestimados.
 - Muestra revisada con los DBF de palangre de prueba de OBS 2027 (marea 77, 16 lances). **Pendiente:** compararla con un informe de la misma marea generado por ControlMareas.
+
+## 12. Fase E: calamar (27/12/2026)
+
+El botón del informe genera el nuevo en **las tres artes**. El de calamar sigue la propuesta de la sección 5 y **debe revisarlo el Programa Cefalópodos**.
+
+| Parte | Qué lleva |
+|---|---|
+| Resumen | Como en arrastre, más horas de pesca y días sin pesca por motivo |
+| Arte | Máquinas, poteras por línea, distancia y lámparas, redactados desde la ficha, y el texto de quien observa |
+| Por especie y por área | Columnas de arrastre más kg por línea y hora (captura / suma de líneas × horas) |
+| Producción | Producto, clasificación, blocks y kilos |
+| Longitudes | Largo de manto en mm por sexo, de las muestras biológicas |
+| Madurez | Ejemplares por estadío (1 a 8) y sexo |
+| Blocks | Por producto y clasificación: blocks y ejemplares medidos, largo medio, mínimo y máximo (cm), sin sexo |
+
+El código propio está en `informe-final/calamar.ts`. En el gráfico, si el rango de tallas es muy ancho los rótulos del eje van de 10 en 10 o más.
+
+Muestra revisada con una marea inventada (no hay una real a mano).
+
+**A consultar con el Programa Cefalópodos:** la curva se dibuja milímetro por milímetro y, con datos reales, puede salir muy quebrada; agrupar en clases de 5 o 10 mm la haría legible. Las estadísticas no cambiarían.

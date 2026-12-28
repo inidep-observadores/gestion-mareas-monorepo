@@ -41,6 +41,8 @@ export interface FilaPesca {
     horas: number;
     anzuelos: number;
     capturaPorMilAnzuelos: number;
+    /** Calamar */
+    kgPorLineaHora: number;
     piezasPorMilAnzuelos: number;
 }
 
@@ -49,6 +51,7 @@ function filaPesca(lances: LanceInforme[], items: CapturaInforme[]): FilaPesca {
     const descarte = suma(items, (c) => c.descarteKg);
     const piezas = suma(items, (c) => c.piezas);
     const anzuelos = suma(lances, (l) => l.anzuelos ?? 0);
+    const lineaHoras = suma(lances, (l) => (l.lineas ?? 0) * l.horas);
     return {
         capturaKg: captura,
         descarteKg: descarte,
@@ -58,6 +61,7 @@ function filaPesca(lances: LanceInforme[], items: CapturaInforme[]): FilaPesca {
         dias: diasDePesca(lances),
         horas: suma(lances, (l) => l.horas),
         anzuelos,
+        kgPorLineaHora: lineaHoras > 0 ? captura / lineaHoras : 0,
         capturaPorMilAnzuelos: anzuelos > 0 ? (captura * 1000) / anzuelos : 0,
         piezasPorMilAnzuelos: anzuelos > 0 ? (piezas * 1000) / anzuelos : 0,
     };
@@ -92,6 +96,7 @@ export interface FilaProduccion {
     producto: string;
     categoria: string | null;
     kg: number;
+    blocks: number;
     /** Todos los factores usados con ese producto (ControlMareas mostraba solo el primero) */
     factores: number[];
 }
@@ -104,6 +109,7 @@ export function tablaProduccion(produccion: ProduccionInforme[]): FilaProduccion
             producto: grupo[0].producto,
             categoria: grupo[0].categoria,
             kg: suma(grupo, (p) => p.kg),
+            blocks: suma(grupo, (p) => p.blocks ?? 0),
             factores: [...new Set(grupo.flatMap((p) => (p.factor === null ? [] : [p.factor])))],
         }))
         .sort((a, b) => b.kg - a.kg);

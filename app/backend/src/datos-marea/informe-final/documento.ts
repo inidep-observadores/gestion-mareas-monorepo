@@ -1,13 +1,19 @@
-/** Arma el Word del informe final de arrastre y palangre sobre la portada institucional, como ControlMareas. */
+/** Arma el Word del informe final de arrastre, palangre y calamar sobre la portada institucional, como ControlMareas. */
 import { AlignmentType, ImageRun, PageBreak, Paragraph, patchDocument, PatchType, TextRun, type FileChild } from 'docx';
+import { describirPoteras, madurez, parrafoEsfuerzo, resumenBlocks } from './calamar';
 import { resumirMarea, distribucionesTallas, tablaAreas, tablaEspecies, tablaProduccion } from './calculos';
 import { ALTO_GRAFICO, ANCHO_GRAFICO, graficoTallas } from './grafico-tallas';
 import { mapaLances, type Imagen } from './mapa-lances';
 import { fecha, numero, redactarResumen, type Tramo } from './narrativa';
 import {
+    tablaAreasCalamarDocx,
     tablaAreasDocx,
+    tablaBlocksDocx,
     tablaAreasPalangreDocx,
+    tablaEspeciesCalamarDocx,
     tablaEspeciesDocx,
+    tablaMadurezDocx,
+    tablaProduccionCalamarDocx,
     tablaEspeciesPalangreDocx,
     tablaEstadisticasDocx,
     tablaProduccionDocx,
@@ -66,7 +72,10 @@ function cabeceraTecnica(datos: DatosInforme, opciones: OpcionesInforme): Paragr
 }
 
 function textosGenerales(datos: DatosInforme, opciones: OpcionesInforme): Paragraph[] {
-    const resumen = redactarResumen(resumirMarea(datos.etapas)).map((tramos: Tramo[]) =>
+    const parrafos = redactarResumen(resumirMarea(datos.etapas));
+    // En calamar el esfuerzo va después de la captura total
+    if (datos.calamar) parrafos.splice(2, 0, parrafoEsfuerzo(datos.etapas));
+    const resumen = parrafos.map((tramos: Tramo[]) =>
         parrafo(tramos, { tamano: 10, alineacion: AlignmentType.JUSTIFIED, despues: 4 }),
     );
     const linea = (texto: string, despues = 0) => parrafo([{ texto }], { tamano: 10, despues });
@@ -86,7 +95,11 @@ function textosGenerales(datos: DatosInforme, opciones: OpcionesInforme): Paragr
         subtitulo('Denominación y tipo:'),
         parrafo([{ texto: datos.cabecera.arte ?? '—' }], { despues: 10 }),
         subtitulo('Características generales'),
-        ...textoLibre([t.descripcionArtes], 'Describir en base al Modeinfo', { despues: 12 }),
+        ...textoLibre(
+            [datos.calamar ? describirPoteras(datos.poteras) : null, t.descripcionArtes].filter(Boolean),
+            'Describir en base al Modeinfo',
+            { despues: 12 },
+        ),
         titulo('Metodología de captura, estimación y producción', 14, 6),
         ...textoLibre(
             [t.operatoria, t.tratamientoCaptura, t.planta, t.origenDatos, t.metodologiaEstimacion, t.metodologiaMuestreo, t.comentariosFinales],
@@ -138,18 +151,36 @@ function frecuencias(etapa: EtapaInforme): FileChild[] {
     });
 }
 
-function resultadosEtapa(etapa: EtapaInforme, etapas: EtapaInforme[], palangre: boolean): FileChild[] {
+/** Calamar: madurez de las muestras biológicas y muestreo de blocks, sin sexo. */
+function calamarEtapa(etapa: EtapaInforme): FileChild[] {
+    const titulo = (texto: string) => parrafo([{ texto, negrita: true }], { tamano: 14, antes: 10, despues: 6 });
+    const especie = (nombre: string) => parrafo([{ texto: nombre, cursiva: true }], { antes: 6 });
+    const tablas = madurez(etapa.lances);
+    const blocks = resumenBlocks(etapa.blocks ?? []);
+    return [
+        ...(tablas.length ? [titulo('Madurez sexual')] : []),
+        ...tablas.flatMap((m) => [especie(m.especie.nombreCientifico), tablaMadurezDocx(m)]),
+        ...(blocks.length ? [titulo('Muestreo de blocks (largo de manto)'), tablaBlocksDocx(blocks)] : []),
+    ];
+}
+
+function resultadosEtapa(etapa: EtapaInforme, etapas: EtapaInforme[], datos: DatosInforme): FileChild[] {
+    const [especies, areas] = datos.calamar
+        ? [tablaEspeciesCalamarDocx, tablaAreasCalamarDocx]
+        : datos.palangre
+          ? [tablaEspeciesPalangreDocx, tablaAreasPalangreDocx]
+          : [tablaEspeciesDocx, tablaAreasDocx];
     const seccion = (texto: string, antes: number) => parrafo([{ texto, cursiva: true }], { antes });
     const puntos = etapa.lances.flatMap((l) => (l.posicion ? [l.posicion] : []));
     return [
         ...encabezadoEtapa(etapa, etapas),
         seccion('Captura por especie', 6),
-        (palangre ? tablaEspeciesPalangreDocx : tablaEspeciesDocx)(tablaEspecies(etapa.lances)),
+        especies(tablaEspecies(etapa.lances)),
         seccion('Captura por área', 10),
-        (palangre ? tablaAreasPalangreDocx : tablaAreasDocx)(tablaAreas(etapa.lances)),
+        areas(tablaAreas(etapa.lances)),
         seccion('Producción', 10),
         etapa.produccion.length
-            ? tablaProduccionDocx(tablaProduccion(etapa.produccion))
+            ? (datos.calamar ? tablaProduccionCalamarDocx : tablaProduccionDocx)(tablaProduccion(etapa.produccion))
             : parrafo([{ texto: 'No se registraron datos de producción para esta etapa.' }]),
         ...(puntos.length
             ? [
@@ -159,6 +190,7 @@ function resultadosEtapa(etapa: EtapaInforme, etapas: EtapaInforme[], palangre: 
             : []),
         parrafo([{ texto: 'Distribución de frecuencias de longitudes', negrita: true }], { tamano: 14, antes: 10, despues: 6 }),
         ...frecuencias(etapa),
+        ...(datos.calamar ? calamarEtapa(etapa) : []),
     ];
 }
 
@@ -171,7 +203,7 @@ export async function generarDocumentoInforme(
     const cuerpo: FileChild[] = [
         ...cabeceraTecnica(datos, opciones),
         ...textosGenerales(datos, opciones),
-        ...etapas.flatMap((e) => resultadosEtapa(e, etapas, datos.palangre)),
+        ...etapas.flatMap((e) => resultadosEtapa(e, etapas, datos)),
     ];
     const texto = (valor: string) => ({ type: PatchType.PARAGRAPH, children: [new TextRun(valor)] });
 

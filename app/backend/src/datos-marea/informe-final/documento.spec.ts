@@ -93,6 +93,23 @@ describe('Documento del informe final de arrastre', () => {
         expect(etapas).toContain('ETAPA 3 (COMERCIAL)');
     });
 
+    it('en calamar suma el arte de poteras, el esfuerzo, la madurez y los blocks', async () => {
+        const e = etapa(1);
+        e.lances = e.lances.map((l) => ({
+            ...l,
+            lineas: 80,
+            muestras: l.muestras.map((m) => ({ ...m, estadios: [{ sexo: 2, estadio: 3 }] })),
+        }));
+        e.blocks = [{ producto: 'ENTERO', categoria: 'S', tallas: [{ talla: 20, cantidad: 10 }] }];
+        e.diasSinPesca = [{ fecha: '2026-03-09', nota: 'navegando' }];
+        const poteras = { maquinasSimples: 2, maquinasDobles: 40, poterasPorLinea: 25, distanciaM: 1, lamparas: [] };
+        const doc = await generarDocumentoInforme({ ...datos([e]), calamar: true, poteras }, opciones, portada);
+        const salida = leer(doc, 'word/document.xml');
+        for (const parte of ['40 máquinas dobles', '1 día sin pesca', 'Kg/línea/h', 'Madurez sexual', 'Muestreo de blocks']) {
+            expect(salida).toContain(parte);
+        }
+    });
+
     it('en palangre usa las columnas de piezas y anzuelos', async () => {
         const conAnzuelos = etapa(1);
         conAnzuelos.lances = conAnzuelos.lances.map((l) => ({ ...l, anzuelos: 5000 }));

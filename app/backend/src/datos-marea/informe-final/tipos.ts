@@ -28,6 +28,8 @@ export interface MuestraInforme {
     /** 0 = largo total; con otro largo no se informan juveniles */
     modoMedicion: number;
     frecuencias: FrecuenciaInforme[];
+    /** Calamar: sexo (1 macho, 2 hembra) y estadío de cada ejemplar */
+    estadios?: { sexo: number; estadio: number }[];
 }
 
 export interface LanceInforme {
@@ -41,6 +43,8 @@ export interface LanceInforme {
     /** Arrastre: arrastre efectivo. Palangre: reposo (fin del filado a inicio del virado) */
     horas: number;
     anzuelos: number | null;
+    /** Calamar: líneas de poteras que trabajaron */
+    lineas?: number | null;
     capturas: CapturaInforme[];
     muestras: MuestraInforme[];
 }
@@ -51,6 +55,23 @@ export interface ProduccionInforme {
     categoria: string | null;
     kg: number;
     factor: number | null;
+    /** Calamar: blocks producidos */
+    blocks?: number | null;
+}
+
+/** Un block muestreado: largo de manto en cm */
+export interface BlockInforme {
+    producto: string;
+    categoria: string | null;
+    tallas: { talla: number; cantidad: number }[];
+}
+
+export interface ArtePoterasInforme {
+    maquinasSimples: number | null;
+    maquinasDobles: number | null;
+    poterasPorLinea: number | null;
+    distanciaM: number | null;
+    lamparas: { ubicacion: string; cantidad: number | null; color: string | null; potenciaKw: number | null }[];
 }
 
 export type TipoEtapaInforme = 'EC' | 'EI' | 'EP' | null;
@@ -65,6 +86,9 @@ export interface EtapaInforme {
     especieObjetivo: EspecieInforme | null;
     lances: LanceInforme[];
     produccion: ProduccionInforme[];
+    /** Calamar */
+    blocks?: BlockInforme[];
+    diasSinPesca?: { fecha: string; nota: string }[];
 }
 
 /** Datos generales de la marea. Lo que no está cargado va en null y queda como marcador visible. */
@@ -96,6 +120,8 @@ export interface DatosInforme {
     anio: number;
     numero: number;
     palangre: boolean;
+    calamar?: boolean;
+    poteras?: ArtePoterasInforme | null;
     etapas: EtapaInforme[];
     /** Lo que falta o no se pudo calcular: se muestra antes de generar */
     avisos: string[];

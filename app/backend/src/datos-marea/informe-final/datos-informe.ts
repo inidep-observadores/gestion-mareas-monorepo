@@ -21,6 +21,9 @@ export const INCLUIR_PARA_INFORME = {
     artePrincipal: true,
     datos: {
         include: {
+            artePoteras_marea: {
+                include: { lamparaPotera_artePoteras: { orderBy: [{ ubicacion: 'asc' }, { orden: 'asc' }] } },
+            },
             informeMarea_marea: true,
             etapaObservada_marea: {
                 orderBy: { numero: 'asc' },
@@ -29,14 +32,21 @@ export const INCLUIR_PARA_INFORME = {
                     puertoZarpada: true,
                     puertoArribo: true,
                     especieObjetivo: true,
+                    jornadaSinPesca_etapa: { orderBy: { fecha: 'asc' } },
                     lance_etapa: {
                         orderBy: { nroLance: 'asc' },
                         include: {
                             lancePalangre_lance: true,
+                            lancePotera_lance: true,
                             captura_lance: { orderBy: { numeroOrden: 'asc' }, include: { especie: true } },
                             muestra_lance: {
                                 orderBy: { numeroOrden: 'asc' },
-                                include: { especie: true, muestraDetalleTalla_muestra: true, submuestra_muestra: true },
+                                include: {
+                                    especie: true,
+                                    mareaProducto: { include: { producto: true } },
+                                    muestraDetalleTalla_muestra: true,
+                                    submuestra_muestra: true,
+                                },
                             },
                         },
                     },
@@ -84,7 +94,16 @@ function muestra(m: MuestraDb): MuestraInforme {
                 indeterminados: s.sexo === 1 || s.sexo === 2 ? 0 : 1,
             }));
     }
-    return { especie: especie(m.especie), descarte: m.origen === 1 || m.tipo === 2, modoMedicion: m.modoMedicion, frecuencias };
+    return {
+        especie: especie(m.especie),
+        descarte: m.origen === 1 || m.tipo === 2,
+        modoMedicion: m.modoMedicion,
+        frecuencias,
+        // La madurez por estadío se informa solo del calamar
+        estadios: m.especie.codigoInidep?.startsWith('5702')
+            ? m.submuestra_muestra.flatMap((s) => (s.sexo && s.estadio ? [{ sexo: s.sexo, estadio: s.estadio }] : []))
+            : [],
+    };
 }
 
 function lance(l: LanceDb, avisos: string[]): LanceInforme {
@@ -116,7 +135,11 @@ function lance(l: LanceDb, avisos: string[]): LanceInforme {
           armarPosicion(p!.gradosLatIniVirado, p!.minutosLatIniViradoX100, p!.gradosLonIniVirado, p!.minutosLonIniViradoX100) ??
           posicionInicial(base))
         : posicionInicial(base);
-    const minutos = palangre ? reposoMinutos(base, palangre) : duracionMinutos(base);
+    const potera = l.lancePotera_lance;
+    const minutos = potera ? potera.minutosPesca : palangre ? reposoMinutos(base, palangre) : duracionMinutos(base);
+    if (potera && (!potera.numeroLineas || !potera.minutosPesca)) {
+        avisos.push(`Lance ${l.nroLance}: faltan líneas o tiempo de pesca; el rendimiento por línea y hora queda sobrestimado.`);
+    }
 
     const calculo = calcularCapturas(
         l.captura_lance.map((c) => ({
@@ -145,6 +168,7 @@ function lance(l: LanceDb, avisos: string[]): LanceInforme {
         posicion: posicion && { latitud: -gradosDecimales(posicion.latitud), longitud: -gradosDecimales(posicion.longitud) },
         horas: Math.max(0, minutos ?? 0) / 60,
         anzuelos: p?.anzuelosTotal ?? null,
+        lineas: potera?.numeroLineas ?? null,
         capturas: l.captura_lance.map((c, i) => ({
             especie: especie(c.especie),
             capturaKg: (calculo.items[i].capturaG ?? 0) / 1000,
@@ -177,7 +201,21 @@ export function armarDatosInforme(marea: MareaParaInforme): DatosInforme {
                 categoria: p.categoria,
                 kg: (p.pesoG ?? 0) / 1000,
                 factor: p.mareaProducto.factorConversionX100 === null ? null : p.mareaProducto.factorConversionX100 / 100,
+                blocks: p.cajas,
             })),
+            blocks: e.lance_etapa.flatMap((l) =>
+                l.muestra_lance
+                    .filter((m) => m.origen === 2 && m.mareaProducto)
+                    .map((m) => ({
+                        producto: m.mareaProducto!.producto.codigo,
+                        categoria: m.categoria,
+                        tallas: m.muestraDetalleTalla_muestra.map((f) => ({
+                            talla: (f.tallaX10 / 10) * (m.unidadTalla === 'mm' ? 0.1 : 1),
+                            cantidad: f.machos + f.hembras + f.indeterminados,
+                        })),
+                    })),
+            ),
+            diasSinPesca: e.jornadaSinPesca_etapa.map((j) => ({ fecha: dia(j.fecha), nota: j.nota })),
         };
     });
 
@@ -214,5 +252,21 @@ export function armarDatosInforme(marea: MareaParaInforme): DatosInforme {
         comentariosFinales: t?.comentariosFinales || null,
     };
 
-    return { cabecera, textos, anio: marea.anioMarea, numero: marea.nroMarea, palangre: marea.datos.tipoArte === 'palangre', etapas, avisos };
+    const a = marea.datos.artePoteras_marea;
+    const poteras = a && {
+        maquinasSimples: a.maquinasSimples,
+        maquinasDobles: a.maquinasDobles,
+        poterasPorLinea: a.poterasPorLinea,
+        distanciaM: a.distanciaPoterasMX100 === null ? null : a.distanciaPoterasMX100 / 100,
+        lamparas: a.lamparaPotera_artePoteras.map((l) => ({
+            ubicacion: l.ubicacion,
+            cantidad: l.cantidad,
+            color: l.color,
+            potenciaKw: l.potenciaKwX100 === null ? null : l.potenciaKwX100 / 100,
+        })),
+    };
+    const calamar = marea.datos.tipoArte === 'poteras';
+    if (calamar && !poteras) avisos.push('No está cargada la ficha de poteras (máquinas y lámparas).');
+
+    return { calamar, poteras, cabecera, textos, anio: marea.anioMarea, numero: marea.nroMarea, palangre: marea.datos.tipoArte === 'palangre', etapas, avisos };
 }
