@@ -9,8 +9,6 @@ import { OperacionesMareaService } from './operaciones-marea.service';
 import { CorreccionMareaService } from './correccion-marea.service';
 import { ConsolidacionMareaService } from './consolidacion-marea.service';
 import { ExportacionMareaService } from './exportacion-marea.service';
-import { MapaGraficoService } from './reports/mapa-grafico.service';
-import { InformeWordService } from './reports/informe-word.service';
 import { InformeFinalService } from './informe-final/informe-final.service';
 import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
 
@@ -25,8 +23,6 @@ import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
         CorreccionMareaService,
         ConsolidacionMareaService,
         ExportacionMareaService,
-        MapaGraficoService,
-        InformeWordService,
         InformeFinalService,
         ReciboOtolitosService,
     ],
@@ -35,7 +31,6 @@ import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
         ValidacionMareaService,
         CorreccionMareaService,
         ConsolidacionMareaService,
-        InformeWordService,
         ReciboOtolitosService,
     ],
 })

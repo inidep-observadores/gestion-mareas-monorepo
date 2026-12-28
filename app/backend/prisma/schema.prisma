@@ -323,6 +323,7 @@ model Marea {
   lotesProtocolizacion      ProtocolizacionLoteItem[]
   datos                     MareaDatos?
   lotesImportacion          LoteImportacion[]
+  respuestasInforme         RespuestasInforme?
   productosPropios          ProductoPesquero[]        @relation("ProductoPesquero_marea")
 
   @@unique([anioMarea, nroMarea, tipoMarea], name: "identificadorMarea", map: "identificadorMarea")
@@ -2736,4 +2737,19 @@ model ImpReferenciaPendiente {
   @@index([loteId, entidad, obsUuid])
   @@map("imp_referencias_pendientes")
   @@schema("import")
+}
+
+/// Lo que se pregunta al generar el informe final. Cuelga de la marea y no de sus datos definitivos,
+/// que se borran y se vuelven a crear al consolidar.
+model RespuestasInforme {
+  mareaId               String   @id @map("marea_id") @db.Uuid
+  marea                 Marea    @relation(fields: [mareaId], references: [id], onDelete: Cascade)
+  registroAvesMamiferos String?  @map("registro_aves_mamiferos")
+  aleteo                String?
+  habitabilidad         String?
+  actualizadoPorId      String?  @map("actualizado_por_id") @db.Uuid
+  fechaActualizacion    DateTime @updatedAt @map("fecha_actualizacion") @db.Timestamptz(6)
+
+  @@map("respuestas_informe")
+  @@schema("public")
 }

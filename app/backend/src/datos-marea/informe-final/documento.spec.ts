@@ -70,7 +70,7 @@ describe('Documento del informe final de arrastre', () => {
             'MAREA 2026/06',
             'INFORME FINAL DE MAREA',
             'Fechas de realización: 01/03/2026 al 02/03/2026',
-            'Nombre del Buque: 1.157. Eslora: 52,50 m. Potencia: — HP.',
+            'Nombre del Buque: 1157. Eslora: 52,50 m. Potencia: — HP.',
             'Aleteo de tiburones: {Especificar}',
             'Red descripta por quien observó.',
             'Captura por especie',

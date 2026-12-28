@@ -1,5 +1,5 @@
 import type { DistribucionTallas } from './calculos';
-import { escalasDelGrafico, graficoTallas, seriesDelGrafico } from './grafico-tallas';
+import { curvaDelGrafico, escalasDelGrafico, graficoTallas, seriesDelGrafico } from './grafico-tallas';
 import { encuadre, mapaLances } from './mapa-lances';
 
 const distribucion = (datos: Partial<DistribucionTallas> = {}): DistribucionTallas => ({
@@ -31,6 +31,23 @@ describe('Gráfico de tallas', () => {
     it('redondea las escalas', () => {
         const d = distribucion();
         expect(escalasDelGrafico(d, seriesDelGrafico(d))).toEqual({ minimoX: 20, maximoX: 40, pasoX: 5, maximoY: 50, paso: 10 });
+    });
+
+    it('agrupa el calamar en clases de 10 mm, solo para dibujar', () => {
+        const calamar = distribucion({
+            especie: { id: 'i', codigoInidep: '5702150101', nombreCientifico: 'Illex argentinus', nombreVulgar: 'Calamar' },
+            unidad: 'mm',
+            curva: [
+                { talla: 201, machos: 1, hembras: 0, indeterminados: 0 },
+                { talla: 209, machos: 2, hembras: 4, indeterminados: 0 },
+                { talla: 210, machos: 3, hembras: 0, indeterminados: 0 },
+            ],
+        });
+        expect(curvaDelGrafico(calamar)).toEqual([
+            { talla: 205, machos: 3, hembras: 4, indeterminados: 0 },
+            { talla: 215, machos: 3, hembras: 0, indeterminados: 0 },
+        ]);
+        expect(curvaDelGrafico(distribucion())).toHaveLength(2);
     });
 
     it('genera la imagen', () => {

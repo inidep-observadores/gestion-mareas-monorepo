@@ -28,6 +28,8 @@ export interface OpcionesInforme {
     registroAvesMamiferos?: string | null;
     aleteo?: string | null;
     habitabilidad?: string | null;
+    /** Se llama si algo no se pudo dibujar: el informe sale igual, con un marcador en su lugar */
+    avisar?: (mensaje: string) => void;
 }
 
 const marcador = (texto: string | null | undefined, falta: string) => texto?.trim() || `{${falta}}`;
@@ -53,7 +55,8 @@ function cabeceraTecnica(datos: DatosInforme, opciones: OpcionesInforme): Paragr
         ? periodos.reduce((t, p, i) => (i === 0 ? p : `${t}${i === periodos.length - 1 ? ' y desde el ' : ', '}${p}`), '')
         : '{Fechas}';
 
-    const codigo = (n: number | null, falta: string) => (n === null ? `{${falta}}` : numero(n));
+    // Los códigos identifican: van sin separador de miles
+    const codigo = (n: number | null, falta: string) => (n === null ? `{${falta}}` : String(n));
     return [
         parrafo([{ texto: 'INFORME FINAL DE MAREA', negrita: true }], { tamano: 18, alineacion: centrado }),
         parrafo([{ texto: marcador(opciones.preparadoPor, 'Autor del informe') }], { tamano: 16, alineacion: centrado }),
@@ -134,7 +137,17 @@ function imagen({ png, ancho, alto }: Imagen, anchoEnHoja: number): Paragraph {
     });
 }
 
-function frecuencias(etapa: EtapaInforme): FileChild[] {
+/** El dibujo, o un marcador y un aviso si falla. */
+function dibujo(crear: () => Paragraph, que: string, opciones: OpcionesInforme): Paragraph {
+    try {
+        return crear();
+    } catch (error) {
+        opciones.avisar?.(`No se pudo generar ${que}: ${(error as Error).message}`);
+        return parrafo([{ texto: `{Falta ${que}}` }], { alineacion: AlignmentType.CENTER });
+    }
+}
+
+function frecuencias(etapa: EtapaInforme, opciones: OpcionesInforme): FileChild[] {
     const distribuciones = distribucionesTallas(etapa.lances);
     return distribuciones.flatMap((d, i) => {
         const { nombreVulgar, nombreCientifico } = d.especie;
@@ -145,7 +158,11 @@ function frecuencias(etapa: EtapaInforme): FileChild[] {
             parrafo([{ texto: 'Especie: ', negrita: true }, ...nombre, { texto: ` - ${d.descarte ? 'Descarte' : 'Captura'}` }], { despues: 5 }),
             tablaEstadisticasDocx(d),
             parrafo([], { despues: 10 }),
-            imagen({ png: graficoTallas(d), ancho: ANCHO_GRAFICO, alto: ALTO_GRAFICO }, 500),
+            dibujo(
+                () => imagen({ png: graficoTallas(d), ancho: ANCHO_GRAFICO, alto: ALTO_GRAFICO }, 500),
+                `el gráfico de ${nombreCientifico}`,
+                opciones,
+            ),
             ...(i < distribuciones.length - 1 ? [new Paragraph({ children: [new PageBreak()] })] : []),
         ];
     });
@@ -164,7 +181,12 @@ function calamarEtapa(etapa: EtapaInforme): FileChild[] {
     ];
 }
 
-function resultadosEtapa(etapa: EtapaInforme, etapas: EtapaInforme[], datos: DatosInforme): FileChild[] {
+function resultadosEtapa(
+    etapa: EtapaInforme,
+    etapas: EtapaInforme[],
+    datos: DatosInforme,
+    opciones: OpcionesInforme,
+): FileChild[] {
     const [especies, areas] = datos.calamar
         ? [tablaEspeciesCalamarDocx, tablaAreasCalamarDocx]
         : datos.palangre
@@ -185,11 +207,11 @@ function resultadosEtapa(etapa: EtapaInforme, etapas: EtapaInforme[], datos: Dat
         ...(puntos.length
             ? [
                   parrafo([{ texto: 'Localización del área de pesca', negrita: true }], { antes: 10, alineacion: AlignmentType.CENTER }),
-                  imagen(mapaLances(puntos), 450),
+                  dibujo(() => imagen(mapaLances(puntos), 450), 'el mapa de lances', opciones),
               ]
             : []),
         parrafo([{ texto: 'Distribución de frecuencias de longitudes', negrita: true }], { tamano: 14, antes: 10, despues: 6 }),
-        ...frecuencias(etapa),
+        ...frecuencias(etapa, opciones),
         ...(datos.calamar ? calamarEtapa(etapa) : []),
     ];
 }
@@ -203,7 +225,7 @@ export async function generarDocumentoInforme(
     const cuerpo: FileChild[] = [
         ...cabeceraTecnica(datos, opciones),
         ...textosGenerales(datos, opciones),
-        ...etapas.flatMap((e) => resultadosEtapa(e, etapas, datos)),
+        ...etapas.flatMap((e) => resultadosEtapa(e, etapas, datos, opciones)),
     ];
     const texto = (valor: string) => ({ type: PatchType.PARAGRAPH, children: [new TextRun(valor)] });
 

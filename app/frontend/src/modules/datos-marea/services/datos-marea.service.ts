@@ -3,6 +3,19 @@ import type { AccionMasiva, CambioRegistro, HistorialOperaciones, ResultadoOpera
 import type { ArchivoExportado, ConciliacionLote, EquivalenciaItem, ResultadoIngestaMarea } from '../types/importacion.types';
 
 /** El componente que llama muestra el error: sin esto saldría dos veces. */
+export interface PedidoInforme {
+    preparadoPorId: string;
+    registroAvesMamiferos: string;
+    aleteo: string;
+    habitabilidad: string;
+}
+
+export interface PreparacionInforme {
+    autores: { id: string; fullName: string }[];
+    avisos: string[];
+    respuestas: Omit<PedidoInforme, 'preparadoPorId'>;
+}
+
 const SIN_AVISO = { skipToast: true } as object;
 
 async function operar(loteId: string, ruta: string, cuerpo: unknown, simular = false) {
@@ -195,22 +208,38 @@ const datosMareaService = {
         window.URL.revokeObjectURL(url);
     },
 
-    descargarInformeWord: async (mareaId: string, nombreArchivo = 'Informe_Marea.docx') => {
-        const { data } = await httpClient.get(`/datos-marea/marea/${mareaId}/informe-word`, {
-            responseType: 'blob',
-        });
-        const url = window.URL.createObjectURL(
-            new Blob([data], {
-                type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            }),
-        );
+    /** Autores posibles, avisos y respuestas guardadas, antes de generar el informe final. */
+    prepararInformeFinal: async (mareaId: string) => {
+        const { data } = await httpClient.get<PreparacionInforme>(`/datos-marea/marea/${mareaId}/informe-final`);
+        return data;
+    },
+
+    /** Genera y descarga el informe; devuelve lo que no se pudo dibujar. */
+    generarInformeFinal: async (mareaId: string, pedido: PedidoInforme) => {
+        let respuesta;
+        try {
+            respuesta = await httpClient.post(`/datos-marea/marea/${mareaId}/informe-final`, pedido, {
+                responseType: 'blob',
+            });
+        } catch (error: any) {
+            // Con respuesta binaria, el mensaje del servidor también llega como archivo
+            if (error?.data instanceof Blob) {
+                const { message } = JSON.parse(await error.data.text());
+                throw new Error(Array.isArray(message) ? message.join('. ') : message);
+            }
+            throw error;
+        }
+        const { data, headers } = respuesta;
+        const nombre = /filename\*=UTF-8''([^;]+)/.exec(headers['content-disposition'] ?? '')?.[1];
+        const url = window.URL.createObjectURL(new Blob([data]));
         const link = document.createElement('a');
         link.href = url;
-        link.setAttribute('download', nombreArchivo);
+        link.setAttribute('download', nombre ? decodeURIComponent(nombre) : 'Informe_Marea.docx');
         document.body.appendChild(link);
         link.click();
         link.remove();
         window.URL.revokeObjectURL(url);
+        return JSON.parse(decodeURIComponent(headers['x-informe-avisos'] ?? '%5B%5D')) as string[];
     },
 
     descargarReciboOtolitos: async (mareaId: string, nombreArchivo = 'Recibo_Otolitos.pdf') => {

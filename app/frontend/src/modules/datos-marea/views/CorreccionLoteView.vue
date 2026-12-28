@@ -60,8 +60,8 @@
             {{ exportando ? 'Exportando…' : 'Exportar a OBS 2027' }}
           </Button>
 
-          <Button v-if="detalle.lote.estado === 'CONSOLIDADO'" size="sm" variant="primary" :onClick="descargarInformeWord">
-            Informe Word (.docx)
+          <Button v-if="detalle.lote.estado === 'CONSOLIDADO'" size="sm" variant="primary" :onClick="() => (dialogoInforme = true)">
+            Informe final (.docx)
           </Button>
 
           <Button v-if="detalle.lote.estado === 'CONSOLIDADO'" size="sm" variant="outline" :onClick="descargarReciboOtolitos">
@@ -278,12 +278,19 @@
     </BaseModal>
 
   </AdminLayout>
+  <DialogoInformeFinal
+    v-if="detalle"
+    :show="dialogoInforme"
+    :marea-id="detalle.lote.marea.id"
+    @cerrar="dialogoInforme = false"
+  />
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { toast } from 'vue-sonner';
+import DialogoInformeFinal from '../components/DialogoInformeFinal.vue';
 import AdminLayout from '@/components/layout/AdminLayout.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
 import Button from '@/components/ui/Button.vue';
@@ -551,15 +558,7 @@ const exportarMarea = async () => {
   }
 };
 
-const descargarInformeWord = async () => {
-  if (!detalle.value) return;
-  try {
-    const m = detalle.value.lote.marea;
-    await datosMareaService.descargarInformeWord(m.id, `Informe_Marea_${m.anioMarea}-${m.nroMarea}.docx`);
-  } catch (error: any) {
-    toast.error(error?.message || 'No se pudo generar el informe Word.');
-  }
-};
+const dialogoInforme = ref(false);
 
 const descargarReciboOtolitos = async () => {
   if (!detalle.value) return;

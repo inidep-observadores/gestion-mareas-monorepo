@@ -183,12 +183,13 @@ describe('Datos del informe desde la marea consolidada', () => {
             anioMarea: 2026,
             nroMarea: 36,
             iniciaEnProspeccion: false,
-            buque: { codigoInterno: 1157, esloraM: null, potenciaHp: 1200, tipoBuque: 'Fresquero' },
+            buque: { codigoInterno: 1157, esloraM: null, potenciaHp: 1200, tipoBuque: '16' },
             observadorPrincipal: { codigoInterno: 42 },
             pesqueria: null,
             artePrincipal: null,
             datos: {
                 tipoArte: 'palangre',
+                tipoBuque: 'congelador',
                 etapaObservada_marea: [
                     {
                         numero: 1,
@@ -247,6 +248,7 @@ describe('Datos del informe desde la marea consolidada', () => {
 
     it('en palangre usa el fin del virado, el reposo y la captura calculada', () => {
         const datos = armarDatosInforme(marea(palangre));
+        expect(datos.cabecera.tipoBuque).toBe('Congelador');
         const [l] = datos.etapas[0].lances;
         expect(datos.palangre).toBe(true);
         expect(l).toMatchObject({ cuadrado: '5561', horas: 27, anzuelos: 5000 });

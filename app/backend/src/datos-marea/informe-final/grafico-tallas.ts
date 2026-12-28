@@ -20,6 +20,24 @@ export interface Serie {
     valor: (f: FrecuenciaInforme) => number;
 }
 
+/** Ancho de clase, en mm, con que se dibuja la curva del calamar: milímetro por milímetro sale en serrucho. */
+const CLASE_CALAMAR_MM = 10;
+
+/** La curva a dibujar; en calamar, sumada en clases y ubicada en el centro de cada una. */
+export function curvaDelGrafico(d: DistribucionTallas): FrecuenciaInforme[] {
+    if (!d.especie.codigoInidep?.startsWith('5702') || d.unidad !== 'mm') return d.curva;
+    const clases = new Map<number, FrecuenciaInforme>();
+    for (const f of d.curva) {
+        const talla = Math.floor(f.talla / CLASE_CALAMAR_MM) * CLASE_CALAMAR_MM + CLASE_CALAMAR_MM / 2;
+        const clase = clases.get(talla) ?? { talla, machos: 0, hembras: 0, indeterminados: 0 };
+        clase.machos += f.machos;
+        clase.hembras += f.hembras;
+        clase.indeterminados += f.indeterminados;
+        clases.set(talla, clase);
+    }
+    return [...clases.values()].sort((a, b) => a.talla - b.talla);
+}
+
 const total = (f: FrecuenciaInforme) => f.machos + f.hembras + f.indeterminados;
 
 /** Qué líneas se dibujan. El total va solo si no se separa por sexo, salvo en el langostino. */
@@ -38,11 +56,12 @@ export function seriesDelGrafico(d: DistribucionTallas): Serie[] {
 
 /** Escalas: tallas de 5 en 5 (20 como mínimo) y un paso redondo de 1, 2 o 5 en el porcentaje. */
 export function escalasDelGrafico(d: DistribucionTallas, series: Serie[]) {
-    const tallas = d.curva.map((f) => f.talla);
+    const puntos = curvaDelGrafico(d);
+    const tallas = puntos.map((f) => f.talla);
     const minimoX = Math.floor(Math.min(...tallas) / 5) * 5;
     const maximoX = Math.max(Math.ceil(Math.max(...tallas) / 5) * 5, minimoX + 20);
 
-    const mayor = Math.max(...d.curva.flatMap((f) => series.map((s) => s.valor(f))), 0);
+    const mayor = Math.max(...puntos.flatMap((f) => series.map((s) => s.valor(f))), 0);
     const techo = mayor > 0 ? mayor * 1.15 : 10;
     const magnitud = 10 ** Math.floor(Math.log10(techo / 5));
     const resto = techo / 5 / magnitud;
@@ -89,6 +108,7 @@ export function graficoTallas(d: DistribucionTallas): Buffer {
     ctx.fillRect(0, 0, ANCHO_GRAFICO, ALTO_GRAFICO);
 
     const series = seriesDelGrafico(d);
+    const puntos = curvaDelGrafico(d);
     const { minimoX, maximoX, pasoX, maximoY, paso } = escalasDelGrafico(d, series);
     const x = (talla: number) => MARGEN + ((talla - minimoX) / (maximoX - minimoX)) * ANCHO_PLANO;
     const y = (porcentaje: number) => BASE - (porcentaje / maximoY) * ALTO_PLANO;
@@ -128,10 +148,10 @@ export function graficoTallas(d: DistribucionTallas): Buffer {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const serie of series) {
-        if (d.curva.length < 2) break;
+        if (puntos.length < 2) break;
         ctx.lineWidth = serie.grosor;
         ctx.setLineDash(serie.trazo);
-        curva(ctx, d.curva.map((f) => [x(f.talla), y(serie.valor(f))]));
+        curva(ctx, puntos.map((f) => [x(f.talla), y(serie.valor(f))]));
     }
 
     // Referencias, centradas al pie

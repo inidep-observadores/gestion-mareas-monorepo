@@ -1,6 +1,6 @@
 # Plan de informe final de marea
 
-Estado: **fases A a E programadas, a revisar** (27/12/2026). Objetivo: que SIGMA genere, desde una marea consolidada, el informe final en Word que hoy genera ControlMareas para arrastre y palangre, y sumar calamar.
+Estado: **fases A a F programadas, a revisar** (27/12/2026). Objetivo: que SIGMA genere, desde una marea consolidada, el informe final en Word que hoy genera ControlMareas para arrastre y palangre, y sumar calamar.
 
 Fuentes, en `ControlMareas.App`: `Services/MareaReportService.cs` (armado, tablas y gráficos), `MareaSummaryService.cs` (cálculos), `MareaSummaryNarrativeBuilder.cs` (textos), `MapRenderingService.cs` (mapa) y `Resources/Templates/Portada_informe.docx` (plantilla). Ejemplos: `ejemplos/plantilla_informe.docx` e `Informe_Marea_3626.docx`.
 
@@ -240,4 +240,15 @@ El código propio está en `informe-final/calamar.ts`. En el gráfico, si el ran
 
 Muestra revisada con una marea inventada (no hay una real a mano).
 
-**A consultar con el Programa Cefalópodos:** la curva se dibuja milímetro por milímetro y, con datos reales, puede salir muy quebrada; agrupar en clases de 5 o 10 mm la haría legible. Las estadísticas no cambiarían.
+**Curva de tallas:** el calamar se dibuja en clases de 10 mm, con cada punto en el centro de su clase (decisión del 27/12/2026); la tabla de estadísticas sigue calculándose con la talla en mm.
+
+## 13. Fase F: pantalla y cierre (27/12/2026)
+
+- El botón «Informe final (.docx)» abre un diálogo con los faltantes, «Preparado por» (quien genera o quien consolidó) y las tres preguntas. Las respuestas se guardan en `respuestas_informe`, colgada de la marea y no de sus datos definitivos, que se rehacen al consolidar.
+- Rutas `GET` y `POST /datos-marea/marea/:mareaId/informe-final`. El archivo lleva el nombre institucional. Como SIGMA guarda el nombre en un solo campo, se toma como apellido lo que precede a la coma o, sin coma, la última palabra.
+- Si no se puede dibujar el mapa o un gráfico, el informe sale con un marcador y la pantalla lo avisa.
+- Imagen Docker: suma `font-liberation`. **Sin verificar:** la imagen no se construyó.
+- Se quitó el informe anterior (`reports/informe-word.service.ts` y `mapa-grafico.service.ts`).
+- **Al desplegar:** aplicar la migración `20261227160000_respuestas_informe`.
+
+**Prueba en la app (27/12/2026)**, con una copia de la base de desarrollo y una marea de arrastre consolidada: diálogo, descarga, nombre, respuestas guardadas, autor doble y 8 hojas revisadas. Para consolidarla se quitaron en la copia las filas con errores. Se corrigieron los códigos de observador y buque (van sin separador de miles) y «Tipo de buque», que ahora es el de la marea y no el código del padrón.

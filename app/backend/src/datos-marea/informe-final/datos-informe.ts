@@ -180,6 +180,8 @@ function lance(l: LanceDb, avisos: string[]): LanceInforme {
     };
 }
 
+const nombreTipoBuque = (tipo: string | null) => (tipo ? tipo[0].toUpperCase() + tipo.slice(1) : null);
+
 export function armarDatosInforme(marea: MareaParaInforme): DatosInforme {
     if (!marea.datos) throw new Error('La marea no tiene datos consolidados.');
     const avisos: string[] = [];
@@ -231,7 +233,8 @@ export function armarDatosInforme(marea: MareaParaInforme): DatosInforme {
         buqueCodigo: marea.buque.codigoInterno,
         esloraM: marea.buque.esloraM === null ? null : Number(marea.buque.esloraM),
         potenciaHp: marea.buque.potenciaHp,
-        tipoBuque: marea.buque.tipoBuque || marea.datos.tipoBuque || null,
+        // El de la marea (congelador | fresquero); el del padrón de buques es un código
+        tipoBuque: nombreTipoBuque(marea.datos.tipoBuque),
         pesqueria: marea.pesqueria?.nombre ?? null,
         arte: marea.artePrincipal?.nombre ?? null,
     };

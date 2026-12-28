@@ -27,7 +27,6 @@ import { OperacionesMareaService } from './operaciones-marea.service';
 import { CorreccionMareaService } from './correccion-marea.service';
 import { ConsolidacionMareaService } from './consolidacion-marea.service';
 import { ExportacionMareaService } from './exportacion-marea.service';
-import { InformeWordService } from './reports/informe-word.service';
 import { InformeFinalService } from './informe-final/informe-final.service';
 import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
 import { ConciliarCatalogosDto, ImportarMareaOpcionesDto } from './dto/importar-marea.dto';
@@ -45,6 +44,7 @@ import { ControlLargoPesoDto,
     ReemplazarEspecieDto,
     UnificarArtesDto,
 } from './dto/correccion-marea.dto';
+import { GenerarInformeFinalDto } from './dto/informe-final.dto';
 
 @Controller('datos-marea')
 @Auth(ValidRoles.tecnico, ValidRoles.coordinador, ValidRoles.admin)
@@ -57,7 +57,6 @@ export class DatosMareaController {
         private readonly operacionesService: OperacionesMareaService,
         private readonly consolidacionService: ConsolidacionMareaService,
         private readonly exportacionService: ExportacionMareaService,
-        private readonly informeWordService: InformeWordService,
         private readonly informeFinalService: InformeFinalService,
         private readonly reciboOtolitosService: ReciboOtolitosService,
     ) {}
@@ -278,21 +277,25 @@ export class DatosMareaController {
         return this.exportacionService.exportar(loteId, user);
     }
 
-    @Get('marea/:mareaId/informe-word')
-    async descargarInformeWord(
+    @Get('marea/:mareaId/informe-final')
+    prepararInformeFinal(@Param('mareaId', ParseUUIDPipe) mareaId: string, @GetUser() user: User) {
+        return this.informeFinalService.preparar(mareaId, user);
+    }
+
+    @Post('marea/:mareaId/informe-final')
+    async generarInformeFinal(
         @Param('mareaId', ParseUUIDPipe) mareaId: string,
+        @Body() dto: GenerarInformeFinalDto,
         @GetUser() user: User,
         @Res() res: Response,
     ) {
-        // El informe final institucional cubre el arrastre; los demás artes siguen con el anterior
-        const buffer =
-            (await this.informeFinalService.generarWord(mareaId, user.fullName)) ??
-            (await this.informeWordService.generarInformeWord(mareaId, user.fullName));
+        const { buffer, nombre, avisos } = await this.informeFinalService.generar(mareaId, dto, user);
         res.setHeader(
             'Content-Type',
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         );
-        res.setHeader('Content-Disposition', `attachment; filename="Informe_Marea_${mareaId}.docx"`);
+        res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(nombre)}`);
+        res.setHeader('X-Informe-Avisos', encodeURIComponent(JSON.stringify(avisos)));
         return res.send(buffer);
     }
 

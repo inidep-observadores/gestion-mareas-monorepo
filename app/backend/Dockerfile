@@ -18,6 +18,7 @@ RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
 # postgresql-client: migraciones y healthchecks
 # cairo, pango, libjpeg-turbo, giflib: requeridos por @napi-rs/canvas en runtime
 # fontconfig, ttf-dejavu: gestión de fuentes y fallback sans-serif para Chart.js (Calibri no disponible en Linux)
+# font-liberation: equivalentes de Arial y Times New Roman para los dibujos del informe final
 RUN apk add --no-cache \
     postgresql-client \
     cairo \
@@ -25,7 +26,8 @@ RUN apk add --no-cache \
     libjpeg-turbo \
     giflib \
     fontconfig \
-    ttf-dejavu
+    ttf-dejavu \
+    font-liberation
 COPY package.json pnpm-lock.yaml* ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
