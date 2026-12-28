@@ -93,8 +93,14 @@ describe('Documento del informe final de arrastre', () => {
         expect(etapas).toContain('ETAPA 3 (COMERCIAL)');
     });
 
-    it('todavía no arma el palangre', async () => {
-        await expect(generarDocumentoInforme({ ...datos([etapa(1)]), palangre: true }, opciones, portada)).rejects.toThrow('palangre');
+    it('en palangre usa las columnas de piezas y anzuelos', async () => {
+        const conAnzuelos = etapa(1);
+        conAnzuelos.lances = conAnzuelos.lances.map((l) => ({ ...l, anzuelos: 5000 }));
+        const doc = await generarDocumentoInforme({ ...datos([conAnzuelos]), palangre: true }, opciones, portada);
+        const xml = new AdmZip(doc).readAsText('word/document.xml');
+        expect(xml).toContain('Capt./mil anz.');
+        expect(xml).toContain('Pzas./mil anz.');
+        expect(xml).not.toContain('Desc.%');
     });
 
     it('nombra el archivo según la norma', () => {

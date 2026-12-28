@@ -133,6 +133,9 @@ function lance(l: LanceDb, avisos: string[]): LanceInforme {
         avisos.push(`Lance ${l.nroLance}: falta la captura total; no se pudo calcular la captura de alguna especie.`);
     }
     if (!posicion) avisos.push(`Lance ${l.nroLance}: sin posición; figura como «S/D» en la captura por área.`);
+    if (palangre && !p!.anzuelosTotal) {
+        avisos.push(`Lance ${l.nroLance}: faltan los anzuelos; los rendimientos por mil anzuelos quedan sobrestimados.`);
+    }
     if (minutos === null) avisos.push(`Lance ${l.nroLance}: faltan horas; no suma al tiempo de pesca.`);
 
     return {

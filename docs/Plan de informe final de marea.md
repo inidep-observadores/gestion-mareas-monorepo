@@ -1,6 +1,6 @@
 # Plan de informe final de marea
 
-Estado: **fases A, B y C programadas, a revisar** (27/12/2026). Objetivo: que SIGMA genere, desde una marea consolidada, el informe final en Word que hoy genera ControlMareas para arrastre y palangre, y sumar calamar.
+Estado: **fases A a D programadas, a revisar** (27/12/2026). Objetivo: que SIGMA genere, desde una marea consolidada, el informe final en Word que hoy genera ControlMareas para arrastre y palangre, y sumar calamar.
 
 Fuentes, en `ControlMareas.App`: `Services/MareaReportService.cs` (armado, tablas y gráficos), `MareaSummaryService.cs` (cálculos), `MareaSummaryNarrativeBuilder.cs` (textos), `MapRenderingService.cs` (mapa) y `Resources/Templates/Portada_informe.docx` (plantilla). Ejemplos: `ejemplos/plantilla_informe.docx` e `Informe_Marea_3626.docx`.
 
@@ -212,3 +212,12 @@ Portados de `RenderFrequencyChart` y `MapRenderingService` actuales, con las mis
 **Pendiente:**
 - ~~Talla de juvenil de la centolla~~: **70 mm, machos y hembras** (commits `ab19354` y `dc1e460` de OBS 2027). Corrige la decisión 8: 110 mm es la talla mínima comercial de los machos, no la de juvenil. ControlMareas usa 70 mm en el Excel y 110 mm en el Word.
 - **Fuentes en Docker** (fase F): la imagen no tiene Arial ni Times New Roman; agregar `font-liberation`. Sin eso, en el servidor los textos de los dibujos saldrían con otra letra.
+
+## 11. Fase D: palangre (27/12/2026)
+
+El botón del informe genera ya el nuevo en **arrastre y palangre**; calamar sigue con el anterior.
+
+- Tablas por especie y por área con piezas y rendimiento por mil anzuelos, con totales en las dos. El área es la del fin del virado y las horas, el reposo (fin del filado → inicio del virado). El resto del documento es común con arrastre.
+- **Diferencia a propósito:** esas tablas van en letra de 9 puntos (ControlMareas, 11), porque con nueve columnas los números se cortaban en dos renglones.
+- Si a un lance le faltan los anzuelos, se avisa: los rendimientos quedarían sobrestimados.
+- Muestra revisada con los DBF de palangre de prueba de OBS 2027 (marea 77, 16 lances). **Pendiente:** compararla con un informe de la misma marea generado por ControlMareas.

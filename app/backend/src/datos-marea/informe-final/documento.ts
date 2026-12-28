@@ -1,10 +1,17 @@
-/** Arma el Word del informe final de arrastre sobre la portada institucional, como ControlMareas. */
+/** Arma el Word del informe final de arrastre y palangre sobre la portada institucional, como ControlMareas. */
 import { AlignmentType, ImageRun, PageBreak, Paragraph, patchDocument, PatchType, TextRun, type FileChild } from 'docx';
 import { resumirMarea, distribucionesTallas, tablaAreas, tablaEspecies, tablaProduccion } from './calculos';
 import { ALTO_GRAFICO, ANCHO_GRAFICO, graficoTallas } from './grafico-tallas';
 import { mapaLances, type Imagen } from './mapa-lances';
 import { fecha, numero, redactarResumen, type Tramo } from './narrativa';
-import { tablaAreasDocx, tablaEspeciesDocx, tablaEstadisticasDocx, tablaProduccionDocx } from './tablas';
+import {
+    tablaAreasDocx,
+    tablaAreasPalangreDocx,
+    tablaEspeciesDocx,
+    tablaEspeciesPalangreDocx,
+    tablaEstadisticasDocx,
+    tablaProduccionDocx,
+} from './tablas';
 import { parrafo, type OpcionesParrafo } from './word';
 import type { DatosInforme, EtapaInforme } from './tipos';
 
@@ -131,15 +138,15 @@ function frecuencias(etapa: EtapaInforme): FileChild[] {
     });
 }
 
-function resultadosEtapa(etapa: EtapaInforme, etapas: EtapaInforme[]): FileChild[] {
+function resultadosEtapa(etapa: EtapaInforme, etapas: EtapaInforme[], palangre: boolean): FileChild[] {
     const seccion = (texto: string, antes: number) => parrafo([{ texto, cursiva: true }], { antes });
     const puntos = etapa.lances.flatMap((l) => (l.posicion ? [l.posicion] : []));
     return [
         ...encabezadoEtapa(etapa, etapas),
         seccion('Captura por especie', 6),
-        tablaEspeciesDocx(tablaEspecies(etapa.lances)),
+        (palangre ? tablaEspeciesPalangreDocx : tablaEspeciesDocx)(tablaEspecies(etapa.lances)),
         seccion('Captura por área', 10),
-        tablaAreasDocx(tablaAreas(etapa.lances)),
+        (palangre ? tablaAreasPalangreDocx : tablaAreasDocx)(tablaAreas(etapa.lances)),
         seccion('Producción', 10),
         etapa.produccion.length
             ? tablaProduccionDocx(tablaProduccion(etapa.produccion))
@@ -160,13 +167,11 @@ export async function generarDocumentoInforme(
     opciones: OpcionesInforme,
     portada: Buffer,
 ): Promise<Buffer> {
-    if (datos.palangre) throw new Error('El informe final de palangre todavía no está disponible.');
-
     const etapas = [...datos.etapas].sort((a, b) => a.fechaZarpada.localeCompare(b.fechaZarpada) || a.numero - b.numero);
     const cuerpo: FileChild[] = [
         ...cabeceraTecnica(datos, opciones),
         ...textosGenerales(datos, opciones),
-        ...etapas.flatMap((e) => resultadosEtapa(e, etapas)),
+        ...etapas.flatMap((e) => resultadosEtapa(e, etapas, datos.palangre)),
     ];
     const texto = (valor: string) => ({ type: PatchType.PARAGRAPH, children: [new TextRun(valor)] });
 

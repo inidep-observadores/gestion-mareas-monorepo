@@ -40,7 +40,7 @@ export interface Fila {
 }
 
 /** Tabla con cuadrícula, encabezado gris que se repite en cada hoja. */
-export function tabla(columnas: Columna[], filas: Fila[]): Table {
+export function tabla(columnas: Columna[], filas: Fila[], tamano = 12): Table {
     const total = columnas.reduce((s, c) => s + c.ancho, 0);
     const anchos = columnas.map((c) => Math.round((ANCHO_UTIL * c.ancho) / total));
     const fila = (celdas: string[], encabezado: boolean, negrita: boolean) =>
@@ -51,9 +51,10 @@ export function tabla(columnas: Columna[], filas: Fila[]): Table {
                     new TableCell({
                         width: { size: anchos[i], type: WidthType.DXA },
                         shading: encabezado ? { fill: GRIS } : undefined,
-                        margins: { left: 80, right: 80 },
+                        margins: tamano < 12 ? { left: 40, right: 40 } : { left: 80, right: 80 },
                         children: [
                             parrafo([{ texto: celdas[i] ?? '', negrita, cursiva: c.cursiva && !negrita }], {
+                                tamano,
                                 alineacion: c.derecha ? AlignmentType.RIGHT : AlignmentType.LEFT,
                             }),
                         ],
