@@ -374,3 +374,18 @@ No se consultaron por separado. Si no está de acuerdo con alguno, se cambia ant
 - **Diferencias con OBS 2027**, las mismas que en arrastre: la presión se muestra en hPa (la unidad cargada se conserva) y no hay ventana con la escala de Beaufort.
 - **Probado con la marea real de palangre:** lance (ver, guardar, alta), palangre (ver y alta desde el lance), «Ir a corregir», bolsas del día y muestra. Al guardar un lance solo cambia lo editado.
 - **Pendiente para la fase 11:** en pantallas angostas, el pie de la grilla de captura encima el botón «Agregar especie» con el total.
+
+## Posiciones contra el recorrido del buque (27/12/2026)
+
+Control propio de SIGMA (`validacion-track.ts`), portado de ControlMareas, que lo hacía con el archivo «T». SIGMA usa el recorrido que ya guarda (`datos_api.buque_trayectoria_puntos`). Va en «Controles de SIGMA»: no se acepta ni impide consolidar.
+
+- `CM-TRK-001`: por cada inicio y fin de lance se toman los puntos de hasta 2 horas antes o después; si navegando a 11 nudos desde el que mejor la explica faltan más de 10 millas, se advierte.
+- `CM-TRK-002` (nuevo respecto de la app anterior): avisa que una posición no se controló. Si no hay ningún punto para la marea, sale un solo aviso.
+- La hora del lance se toma como hora argentina (UTC−3).
+- En calamar solo se controla el inicio: el fin del lance no se guarda.
+- Probado con un recorrido inventado sobre una copia de la base; falta contrastarlo con una marea que tenga recorrido real.
+
+### Recorrido sobre el mapa de lances (28/12/2026)
+
+En «Lances y Capturas», el lance elegido muestra el recorrido del buque desde 1, 3 (por defecto), 6, 12 o 24 horas antes de su inicio hasta las mismas horas después de su fin (`TrackLance.vue`, `lib/track.ts`). Al tocar un extremo en el mapa, el buque se ubica en el punto más cercano a esa hora y una tarjeta muestra fecha, hora, posición, rumbo y velocidad reales, con la diferencia respecto de lo declarado. En palangre se suman el fin del filado y el inicio del virado. Usa `GET /tracking/history/:buqueId`. Probado en una marea de arrastre con un recorrido inventado; falta probarlo con recorrido real y en palangre.
+

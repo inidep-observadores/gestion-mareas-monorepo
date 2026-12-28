@@ -63,6 +63,12 @@ for (const linea of md.split('\n')) {
     reglas[codigo] = { area: AREAS[m[1]], texto, ...(niveles.length && { niveles }), ...(fuente && { fuente }) };
   }
 }
+// Controles propios de SIGMA: no están en el catálogo de OBS 2027
+for (const [codigo, texto] of Object.entries({
+  'CM-PAL-001': 'El filado de un lance no debería empezar antes de que termine el virado del anterior.',
+  'CM-TRK-001': 'La posición de inicio o de fin del lance debe poder alcanzarse desde el recorrido satelital del buque: navegando a 11 nudos desde los puntos de hasta 2 horas antes o después, no deben faltar más de 10 millas.',
+  'CM-TRK-002': 'Sin puntos del recorrido satelital a menos de 2 horas, la posición del lance no se puede controlar.',
+})) reglas[codigo] = { area: 'Controles de SIGMA', texto, niveles: ['advertencia'] };
 reglas['BR-MAR-000'] = { area: AREAS.MAR, texto: 'La marea importada debe tener sus datos generales.', niveles: ['error'] };
 // Reglas generales: su área no se toma del catálogo (casi todas son de uso del programa), pero estas dos acompañan hallazgos
 reglas['BR-GEN-003'] = {

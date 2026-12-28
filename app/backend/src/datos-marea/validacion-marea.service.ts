@@ -3,6 +3,7 @@ import { relacionesDeMarea } from './curva-largo-peso';
 import { PrismaService } from '../prisma/prisma.service';
 import { armarMarea } from './armado-marea';
 import { HallazgoDeMarea, revisarMarea } from './reglas-marea';
+import { rangoDelTrack, revisarTrack } from './validacion-track';
 import { ARBOL, nodosDe, nombreDelegado } from './volcado-marea';
 
 export interface HallazgoUbicado extends HallazgoDeMarea {
@@ -105,7 +106,18 @@ export class ValidacionMareaService {
             },
             hoyEnArgentina(),
         );
-        return armarResultado(loteId, hallazgos, propios, lote.advertenciasAceptadas);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const lances: any[] = marea.etapas.flatMap((e: any) => e.lances);
+        const rango = rangoDelTrack(lances);
+        const puntos = rango
+            ? await this.prisma.buqueTrayectoriaPunto.findMany({
+                  where: { buqueId: lote.marea.buqueId, timestamp: { gte: rango.desde, lte: rango.hasta } },
+                  select: { timestamp: true, lat: true, lon: true },
+              })
+            : [];
+        const delTrack = revisarTrack(lances, puntos, loteId);
+
+        return armarResultado(loteId, hallazgos, [...propios, ...delTrack], lote.advertenciasAceptadas);
     }
 
     private sinDatos(loteId: string, codigo: string, mensaje: string, tabla: string): ResultadoValidacionLote {

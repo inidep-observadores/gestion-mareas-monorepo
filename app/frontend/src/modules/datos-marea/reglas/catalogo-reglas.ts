@@ -1192,5 +1192,26 @@ export const REGLAS: Record<string, ReglaNegocio> = {
     "niveles": [
       "error"
     ]
+  },
+  "CM-PAL-001": {
+    "area": "Controles de SIGMA",
+    "texto": "El filado de un lance no debería empezar antes de que termine el virado del anterior.",
+    "niveles": [
+      "advertencia"
+    ]
+  },
+  "CM-TRK-001": {
+    "area": "Controles de SIGMA",
+    "texto": "La posición de inicio o de fin del lance debe poder alcanzarse desde el recorrido satelital del buque: navegando a 11 nudos desde los puntos de hasta 2 horas antes o después, no deben faltar más de 10 millas.",
+    "niveles": [
+      "advertencia"
+    ]
+  },
+  "CM-TRK-002": {
+    "area": "Controles de SIGMA",
+    "texto": "Sin puntos del recorrido satelital a menos de 2 horas, la posición del lance no se puede controlar.",
+    "niveles": [
+      "advertencia"
+    ]
   }
 };

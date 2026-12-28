@@ -85,6 +85,8 @@
         <MapaLances
           :lances="lote.lances ?? []"
           :elegido="lanceSeleccionadoId"
+          :buque-id="lote.marea?.buqueId"
+          :palangres="lote.lancesPalangre ?? []"
           @elegir="elegirDesdeMapa"
           @abrir="abrirDesdeMapa"
         />

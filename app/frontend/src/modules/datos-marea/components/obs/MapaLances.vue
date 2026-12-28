@@ -8,26 +8,43 @@
       :show-scale="!mini"
       @map-ready="onMapReady"
     />
+    <TrackLance
+      v-if="!mini && mapa && buqueId && lanceElegido"
+      :key="lanceElegido.id"
+      :map="mapa"
+      :buque-id="buqueId"
+      :lance="lanceElegido"
+      :palangre="palangres.find((p) => p.lanceId === lanceElegido.id)"
+      :extremo="extremo?.lanceId === lanceElegido.id ? extremo!.cual : null"
+      @extremo="(cual) => (extremo = { lanceId: lanceElegido.id, cual })"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import L from 'leaflet';
 import NauticalMap from '@/components/common/NauticalMap.vue';
 import { gradosDecimales } from '../../domain/posicion';
 import { diezMilesimasATexto } from '../../lib/coordenada';
 import { fmtFechaUI, fmtHora } from '../../types/correccion.types';
+import type { CualExtremo } from '../../lib/track';
+import TrackLance from './TrackLance.vue';
 
 const props = withDefaults(
   defineProps<{
     lances: any[];
     elegido?: string | null;
     mini?: boolean;
+    /** Con el buque, el lance elegido muestra su recorrido */
+    buqueId?: string | null;
+    palangres?: any[];
   }>(),
   {
     elegido: null,
     mini: false,
+    buqueId: null,
+    palangres: () => [],
   },
 );
 
@@ -38,6 +55,9 @@ const emit = defineEmits<{
 
 const contenedor = ref<HTMLElement | null>(null);
 let map: L.Map | null = null;
+const mapa = shallowRef<L.Map | null>(null);
+const extremo = ref<{ lanceId: string; cual: CualExtremo } | null>(null);
+const lanceElegido = computed(() => (props.lances ?? []).find((l) => l.id === props.elegido) ?? null);
 let capaLances: L.LayerGroup | null = null;
 let resizeObserver: ResizeObserver | null = null;
 let encuadradoInicial = false;
@@ -165,7 +185,10 @@ function redibujar(encuadrar = false) {
       l.minutosLonIniX100,
     );
     marcaIni.bindTooltip(htmlIni, { direction: 'top', offset: [0, -4] });
-    marcaIni.on('click', () => emit('elegir', l.id));
+    marcaIni.on('click', () => {
+      extremo.value = { lanceId: l.id, cual: 'inicio' };
+      emit('elegir', l.id);
+    });
     marcaIni.on('dblclick', () => emit('abrir', l.id));
     marcaIni.addTo(capaLances);
     if (activo) marcaIni.bringToFront();
@@ -195,7 +218,10 @@ function redibujar(encuadrar = false) {
         l.minutosLonFinX100,
       );
       marcaFin.bindTooltip(htmlFin, { direction: 'top', offset: [0, -4] });
-      marcaFin.on('click', () => emit('elegir', l.id));
+      marcaFin.on('click', () => {
+        extremo.value = { lanceId: l.id, cual: 'fin' };
+        emit('elegir', l.id);
+      });
       marcaFin.on('dblclick', () => emit('abrir', l.id));
       marcaFin.addTo(capaLances);
     }
@@ -209,6 +235,7 @@ function redibujar(encuadrar = false) {
 
 function onMapReady(m: L.Map) {
   map = m;
+  mapa.value = m;
   capaLances = L.layerGroup().addTo(map);
   redibujar(true);
 }
