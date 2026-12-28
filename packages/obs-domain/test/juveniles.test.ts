@@ -12,10 +12,13 @@ describe('juveniles de una muestra', () => {
     expect(juvenilesDe([f(3490, 1), f(3500, 1)], 'mm', '7210040101')?.cantidad).toBe(1)
   })
   it('no informa sin la especie en la tabla, con otro largo medido o sin ejemplares', () => {
-    expect(juvenilesDe([f(100, 1)], 'cm', '5139440101')).toBeNull()
+    expect(juvenilesDe([f(100, 1)], 'cm', '5702150101')).toBeNull()
     expect(juvenilesDe([f(100, 1)], 'cm', null)).toBeNull()
     expect(juvenilesDe([f(100, 1)], 'cm', '7210040101', 1)).toBeNull()
     expect(juvenilesDe([], 'cm', '7210040101')).toBeNull()
+  })
+  it('cuenta como juveniles las centollas menores de 70 mm', () => {
+    expect(juvenilesDe([f(690, 1), f(700, 1)], 'mm', '5139440101')).toMatchObject({ limiteCm: 7, cantidad: 1 })
   })
   it('usa 56 cm para el gatuzo', () => expect(TALLA_JUVENIL_CM['7106020201']).toBe(56))
 })

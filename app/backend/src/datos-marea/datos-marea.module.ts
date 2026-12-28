@@ -11,6 +11,7 @@ import { ConsolidacionMareaService } from './consolidacion-marea.service';
 import { ExportacionMareaService } from './exportacion-marea.service';
 import { MapaGraficoService } from './reports/mapa-grafico.service';
 import { InformeWordService } from './reports/informe-word.service';
+import { InformeFinalService } from './informe-final/informe-final.service';
 import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
 
 @Module({
@@ -26,6 +27,7 @@ import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
         ExportacionMareaService,
         MapaGraficoService,
         InformeWordService,
+        InformeFinalService,
         ReciboOtolitosService,
     ],
     exports: [

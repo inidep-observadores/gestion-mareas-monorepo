@@ -4,6 +4,7 @@ import { ejemplaresDe, type Frecuencia } from './muestra'
 
 /** Código INIDEP → talla en cm; los ejemplares menores cuentan como juveniles. */
 export const TALLA_JUVENIL_CM: Readonly<Record<string, number>> = {
+  '5139440101': 7, // Centolla (70 mm, ambos sexos). No es la talla mínima comercial (machos, 110 mm)
   '7204020101': 9, // Anchoíta
   '7218360101': 24, // Caballa
   '7218390102': 29, // Savorín

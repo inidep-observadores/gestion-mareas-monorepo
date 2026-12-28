@@ -28,6 +28,7 @@ import { CorreccionMareaService } from './correccion-marea.service';
 import { ConsolidacionMareaService } from './consolidacion-marea.service';
 import { ExportacionMareaService } from './exportacion-marea.service';
 import { InformeWordService } from './reports/informe-word.service';
+import { InformeFinalService } from './informe-final/informe-final.service';
 import { ReciboOtolitosService } from './reports/recibo-otolitos.service';
 import { ConciliarCatalogosDto, ImportarMareaOpcionesDto } from './dto/importar-marea.dto';
 import { ControlLargoPesoDto,
@@ -57,6 +58,7 @@ export class DatosMareaController {
         private readonly consolidacionService: ConsolidacionMareaService,
         private readonly exportacionService: ExportacionMareaService,
         private readonly informeWordService: InformeWordService,
+        private readonly informeFinalService: InformeFinalService,
         private readonly reciboOtolitosService: ReciboOtolitosService,
     ) {}
 
@@ -282,7 +284,10 @@ export class DatosMareaController {
         @GetUser() user: User,
         @Res() res: Response,
     ) {
-        const buffer = await this.informeWordService.generarInformeWord(mareaId, user.fullName);
+        // El informe final institucional cubre el arrastre; los demás artes siguen con el anterior
+        const buffer =
+            (await this.informeFinalService.generarWord(mareaId, user.fullName)) ??
+            (await this.informeWordService.generarInformeWord(mareaId, user.fullName));
         res.setHeader(
             'Content-Type',
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

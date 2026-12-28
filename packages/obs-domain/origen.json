@@ -1,6 +1,6 @@
 {
   "version": "0.43.0",
-  "commit": "0aed88e7a78460072e988d107ec8e8ae0fadd54f",
+  "commit": "dc1e46038551aa233f0366b6d6a7361d8411cc88",
   "archivos": {
     "contrato/catalogos.json": "ecd04038683e1f7874ae0c619ad7c8eb406dea2480884664b2bf0793988d60e6",
     "contrato/ejemplo-marea.json": "8cd1b5b51c0ed2f87e7b69aea50f52827e87fdf375c2d999e642b95d1002e0ec",
@@ -28,7 +28,7 @@
     "src/index.ts": "6e3a8c8410feaae397607fc8a61c3c5f0e737634462226b4efc26bbbfca0b0bc",
     "src/informe.ts": "68da111e698dc186a592e0df10f7ead6fe5111ecc51640a07d52747053f787e3",
     "src/instrumental.ts": "a87ed9acee9d63225cb950cd0584751cee8bb406710f6904ee2d0464733766cb",
-    "src/juveniles.ts": "f671fb58e77a4cf31c00f8c16f66b36f2ddaa6987eb6d1c351c5a8abb61e5e5c",
+    "src/juveniles.ts": "7df21b2e2ef0d5c8e9bc8fc5d36c38c899982376c3474cc65ddb0c2170f598db",
     "src/lance.ts": "6f451726541440b07b084b160dff56854250e387a5edbef8b464065ebc441188",
     "src/marea.ts": "bf0c063e39efca77baf947d6b86c122caf6da78a1702dc99ad10ca252d732adb",
     "src/merluza.ts": "17de2bccb873167d0346023ed7c6b565d5904466c8666bd082131ce87757f1de",
@@ -50,7 +50,7 @@
     "test/dominio.test.ts": "e1c1555b13a4fa8d5cfcbe3972c44aec037d7078483e48ab0f73f7b1038e2912",
     "test/exportacion-dbf.test.ts": "f4c11be96bae333751cbb81c06e3dcb24395e0ec05b7a67da82f7792e38c84c7",
     "test/herramientas.test.ts": "e3dc472146ea2da3813ec1fe2ba7cfba73ad9d71ca65a96bb1477da1f13b14c8",
-    "test/juveniles.test.ts": "ac01760ef19d99af0c3bdb16a6188ad28fb2d01ad66fc36d69ab8c3f5291e550",
+    "test/juveniles.test.ts": "ccd1e25de2d8f34b14a98f3cdb03001fe54dcefeb4406e3d6791a0118f516044",
     "test/lance.test.ts": "bf86413d5b20cef183864def42837cb96be6bbaf5aa52948b8558638dfc227e1",
     "test/marea-muestras.test.ts": "ed6788b7209a4de1be0e50335053f260a9f74d703c627fe207b51972aa61fd0a",
     "test/merluza.test.ts": "fd0c5515a4d4b1725f8b043137970705a6cbafccb4bd0550c62471c798c2d0e9",

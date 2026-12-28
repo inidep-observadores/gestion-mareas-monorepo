@@ -286,7 +286,7 @@ Probada en una base temporal: las tres mareas reales entran con todos sus datos 
 - **Pantallas angostas:** la pestaña de producción se apila y la grilla de captura se desplaza sin encimar el botón.
 - **Recorrido de las tres mareas de prueba** sobre una copia temporal: errores resueltos, advertencias aceptadas, consolidar, reabrir, volver a consolidar, exportar, informe Word y recibo de otolitos. La tabla `Marea` solo cambia el estado y su fecha de actualización. En arrastre y palangre los errores se resolvieron borrando los registros observados: el ensayo no evalúa cómo corregirlos.
 - **Criterios 1, 2, 3 y 5:** cubiertos por los tests automáticos de `datos-marea`. Criterio 6: un segundo usuario no puede aceptar advertencias ni consolidar.
-- **Ensayo de la migración:** sobre la copia de desarrollo anterior a los cambios, las seis migraciones se aplican y `mareas`, etapas y movimientos quedan idénticos. **Falta sobre la copia de producción** (está cifrada).
+- **Ensayo de la migración:** sobre la copia de desarrollo anterior a los cambios, las seis migraciones se aplican y `mareas`, etapas y movimientos quedan idénticos. Sobre la copia de producción del 15/12 (solo el esquema `public`; base temporal, ya borrada) las seis migraciones se aplican; las 39 tablas que conservan sus columnas quedan idénticas y las 6 cuyas columnas cambian (lances, capturas, producciones, muestras, tallas y submuestras) estaban vacías. La carga de catálogos solo modifica `especies` (de 10 a 1.335). El desvío de esquema es el mismo que en desarrollo (`novedades_email_logs`). No cubre los esquemas `audit` (sus disparadores no se crearon en la copia) ni `datos_api`, ni puede decir si en el servidor existe `import`.
 
 **Para el despliegue**
 
