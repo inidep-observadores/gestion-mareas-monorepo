@@ -23,34 +23,7 @@
     </div>
 
     <!-- Year Selector -->
-    <div :class="[
-      'mb-6 px-1 transition-all duration-300',
-      !isExpanded && !isHovered ? 'lg:opacity-0 lg:h-0 overflow-hidden' : 'opacity-100',
-    ]">
-      <div class="flex flex-col gap-1.5 p-3 rounded-xl bg-surface-muted/50 border border-border">
-        <label class="text-[10px] font-bold uppercase tracking-wider text-text-muted">
-          Año Operativo
-        </label>
-        <div class="relative flex items-center group">
-          <div class="absolute left-0 pl-3 flex items-center pointer-events-none text-text-muted group-hover:text-primary transition-colors">
-            <CalenderIcon class="w-4 h-4" />
-          </div>
-          <select v-model="configStore.selectedYear"
-            class="w-full pl-10 pr-10 py-2.5 bg-background border border-border rounded-lg text-sm font-semibold text-text outline-none focus:border-primary transition-all appearance-none cursor-pointer">
-            <option v-for="option in availableYearsOptions" :key="option.value" :value="option.value" class="bg-surface text-text">
-              {{ option.label }}
-            </option>
-          </select>
-          <span class="absolute right-0 pr-3 flex items-center pointer-events-none text-text-muted group-hover:text-primary transition-colors">
-            <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd"
-                d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                clip-rule="evenodd" />
-            </svg>
-          </span>
-        </div>
-      </div>
-    </div>
+    <OperatingYearSelector />
     <div class="flex flex-col flex-1 overflow-y-auto duration-300 ease-linear custom-scrollbar">
       <nav class="mb-6" @click="closeMobileSidebar">
         <div class="flex flex-col gap-4">
@@ -142,6 +115,7 @@ import {
   SettingsIcon,
 } from '../../icons'
 import SigmaLogo from '../brand/SigmaLogo.vue'
+import OperatingYearSelector from './OperatingYearSelector.vue'
 import { useSidebar } from '@/composables/useSidebar'
 import { useAuthStore } from '@/modules/auth/stores/auth.store'
 import { useConfigStore } from '@/modules/shared/stores/config.store'
@@ -152,18 +126,6 @@ const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const configStore = useConfigStore()
-
-const currentYear = new Date().getFullYear()
-
-// Generar array de años desde el actual regresivamente hasta el 2024
-const minYear = 2024
-const availableYearsOptions = computed(() => {
-  const years = []
-  for (let y = currentYear; y >= minYear; y--) {
-    years.push({ label: y.toString(), value: y })
-  }
-  return years
-})
 
 const { isExpanded, isMobileOpen, isHovered } = useSidebar()
 
